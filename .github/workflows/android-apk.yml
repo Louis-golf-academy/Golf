@@ -74,3 +74,23 @@ jobs:
           name: smoke
           path: smoke
           retention-days: 7
+
+  # Đưa APK vào một bản phát hành nháp: chỉ chủ kho thấy, chưa công khai cho tới khi bấm Publish
+  draft-release:
+    needs: smoke-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: Create draft release
+        run: |
+          zip -qr smoke.zip smoke
+          gh release create "android-${{ github.run_number }}" --draft --target "$COMMIT" \
+            --title "Android ${{ github.run_number }} (chưa ký lại)" \
+            --notes "Phải ký lại bằng khóa của học viện trước khi gửi, xem HUONG_DAN.md mục 9." \
+            apk/app-release.apk smoke.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}

@@ -94,7 +94,7 @@ Hãy xác minh đúng người trước khi đặt lại. Địa chỉ đuôi `.
 Kiểm tra quy tắc tài khoản và gộp tiến độ: `npm run test:auth`.
 
 ## 9. File APK cài trực tiếp (không cần tài khoản Expo)
-1. Tab **Actions** trên GitHub > **Build Android APK** > **Run workflow**. Khoảng 20 phút sau tải mục `apk` ở cuối trang. Bước `smoke-test` tự mở app trên máy Android ảo và chụp màn hình.
+1. Tab **Actions** trên GitHub > **Build Android APK** > **Run workflow**. Khoảng 20 phút sau, tải `app-release.apk` trong bản nháp mới ở mục **Releases** (chỉ chủ kho thấy). Bước `smoke-test` tự mở app trên máy Android ảo và chụp màn hình.
 2. File tải về mới được ký bằng khóa thử. Ký lại bằng khóa riêng của học viện trước khi gửi: `apksigner sign --ks <file khóa> --out LouisGolfAcademy.apk app-release.apk`.
 3. **Giữ kỹ file khóa và mật khẩu, không đưa vào kho mã.** Mất khóa thì học viên phải gỡ app cũ mới cài được bản mới.
 4. Đăng nhập Google trong app cần có `golflouis://**` trong Redirect URLs của Supabase (mục 8, bước 4).
