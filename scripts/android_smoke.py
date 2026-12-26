@@ -1,4 +1,4 @@
-"""Cài APK lên máy Android ảo, mở app và thử đăng nhập bằng tài khoản không tồn tại.
+"""Cài APK lên máy Android ảo, mở app, thử đăng nhập sai và thử đường về app sau khi đăng nhập Google.
 
 Dùng: python3 scripts/android_smoke.py app-release.apk thu-muc-ket-qua
 """
@@ -60,7 +60,18 @@ try:
     adb("shell", "input", "keyevent", "KEYCODE_ENTER")
     wait_for("Sai tên tài khoản hoặc mật khẩu", 45)
     shot("2-may-chu-tra-loi")
-    print("OK: app mở được và nối được máy chủ đăng nhập")
+
+    # Đăng nhập Google: mở trình duyệt rồi giả lập đường về app với mã sai. App phải nhận mã và báo lỗi
+    adb("shell", "input", "keyevent", "KEYCODE_ESCAPE")
+    tap(nodes(wait_for("Tiếp tục với Google"), "Tiếp tục với Google")[0])
+    end = time.time() + 40
+    while PACKAGE in screen() and time.time() < end:
+        time.sleep(2)
+    shot("3-trinh-duyet-google")
+    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "golflouis://sign-in?code=ma-thu", PACKAGE)
+    wait_for("Có lỗi xảy ra", 45)
+    shot("4-google-quay-ve-app")
+    print("OK: app mở được, nối được máy chủ và nhận được đường về từ Google")
 finally:
     shot("cuoi-cung")
     (out / "logcat.txt").write_bytes(adb("logcat", "-d", check=False))
