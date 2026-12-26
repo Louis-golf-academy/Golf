@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { NewsFeed, TournamentFeed } from '../content/live';
 
 /** Nơi GitHub Actions phát hành news.json và tournaments.json */
-const BASE = process.env.EXPO_PUBLIC_DATA_URL ?? 'https://thatgreat.github.io/Golf/data';
+const BASE = process.env.EXPO_PUBLIC_DATA_URL ?? 'https://louis-golf-academy.github.io/Golf/data';
 const KEY = 'golf-louis/live/v1';
 const TIMEOUT_MS = 12000;
 
