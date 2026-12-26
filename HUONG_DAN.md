@@ -76,11 +76,11 @@ Khi chưa làm mục này, app mở tự do như cũ. Làm xong thì mọi ngư�
 1. Tạo dự án tại https://supabase.com, chọn khu vực Singapore.
 2. **SQL Editor**: dán toàn bộ `supabase/schema.sql`, bấm Run.
 3. **Authentication > Sign In / Providers > Email**: bật Email, **tắt Confirm email**. Nếu để bật thì không ai tạo được tài khoản, vì tên tài khoản không có hộp thư thật.
-4. **Authentication > URL Configuration**: Site URL là `https://thatgreat.github.io/Golf/`. Thêm vào Redirect URLs: `https://thatgreat.github.io/Golf/` và `golflouis://**`.
+4. **Authentication > URL Configuration**: Site URL là `https://louis-golf-academy.github.io/Golf/`. Thêm vào Redirect URLs: `https://louis-golf-academy.github.io/Golf/` và `golflouis://**`.
 5. **Google**: tại https://console.cloud.google.com tạo OAuth client loại *Web application*, điền Authorized redirect URI là `https://<mã dự án>.supabase.co/auth/v1/callback`. Dán Client ID và Client Secret vào Providers > Google. Chỉ dán Secret vào Supabase, không đưa vào mã nguồn.
 6. **Apple** (chỉ iPhone, cần Apple Developer): bật Providers > Apple, điền Client IDs là `com.louisgolf.foundations`.
 7. Lấy **Project URL** và **Publishable key** trong Project Settings > API Keys. Hai giá trị này công khai được. Không dùng Secret key.
-   - Web: GitHub > Settings > Secrets and variables > Actions > **Variables**, tạo `EXPO_PUBLIC_SUPABASE_URL` và `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, rồi chạy lại workflow.
+   - Web: hai giá trị nằm trong `.github/workflows/static.yml`. Khi đổi dự án Supabase thì sửa ở đó.
    - Bản cài điện thoại: tạo hai biến cùng tên trên Expo bằng `npx eas-cli@latest env:create`, cho cả `preview` và `production`, rồi build bản mới.
 
 **Đặt lại mật khẩu cho học viên quên**: chạy trong SQL Editor, sau đó nhắc học viên đổi lại ở màn hình Tài khoản.
