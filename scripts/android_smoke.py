@@ -48,6 +48,8 @@ def nodes(xml, pattern):
 
 
 try:
+    # Máy ảo chậm hay hiện hộp "Pixel Launcher isn't responding" che mất app. Lỗi của chính app vẫn bị bắt ở cuối
+    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
     adb("install", "-r", apk)
     adb("logcat", "-c", check=False)
     # Mở 3 lần từ đầu để bắt lỗi lúc khởi động
@@ -82,3 +84,7 @@ finally:
     (out / "logcat.txt").write_bytes(log)
     crashes = [line for line in log.decode("utf-8", "replace").splitlines() if re.search(r"FATAL|ANR in|E AndroidRuntime|has died", line)]
     print("Dòng lỗi trong logcat:", *crashes[-30:], sep="\n")
+
+broken = [line for line in crashes if f"ANR in {PACKAGE}" in line or f"Process: {PACKAGE}" in line]
+if broken:
+    raise SystemExit(f"App bị treo hoặc văng: {broken}")
