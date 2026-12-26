@@ -50,8 +50,11 @@ def nodes(xml, pattern):
 try:
     adb("install", "-r", apk)
     adb("logcat", "-c", check=False)
-    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
-    wait_for("Tiếp tục với Google")
+    # Mở 3 lần từ đầu để bắt lỗi lúc khởi động
+    for _ in range(3):
+        adb("shell", "am", "force-stop", PACKAGE)
+        print(adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity").decode(), flush=True)
+        wait_for("Tiếp tục với Google")
     shot("1-dang-nhap")
 
     for index, value in enumerate(["khong.ton.tai", "saimatkhau123"]):
@@ -75,4 +78,7 @@ try:
     print("OK: app mở được, nối được máy chủ và nhận được đường về từ Google")
 finally:
     shot("cuoi-cung")
-    (out / "logcat.txt").write_bytes(adb("logcat", "-d", check=False))
+    log = adb("logcat", "-d", check=False)
+    (out / "logcat.txt").write_bytes(log)
+    crashes = [line for line in log.decode("utf-8", "replace").splitlines() if re.search(r"FATAL|ANR in|E AndroidRuntime|has died", line)]
+    print("Dòng lỗi trong logcat:", *crashes[-30:], sep="\n")

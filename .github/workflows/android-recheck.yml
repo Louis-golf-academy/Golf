@@ -1,4 +1,4 @@
-# Tạm thời: thử lại APK đã build của lần chạy 51977542348, sẽ xóa trước khi merge
+# Tạm thời: thử lại APK đã build của lần chạy 51978196709, sẽ xóa trước khi merge
 name: Recheck built APK
 on:
   push:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: apk
-          run-id: 51977542348
+          run-id: 51978196709
           github-token: ${{ github.token }}
       - name: Enable KVM
         run: |
@@ -39,32 +39,3 @@ jobs:
           path: smoke
           retention-days: 7
 
-  # Đưa APK vào một bản phát hành nháp: chỉ chủ kho thấy, chưa công khai cho tới khi bấm Publish
-  draft-release:
-    needs: smoke-test
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: apk
-          path: apk
-          run-id: 51977542348
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: smoke
-          path: smoke
-      - name: Create draft release
-        run: |
-          zip -qr smoke.zip smoke
-          gh release create "android-r${{ github.run_number }}" --draft --target "$COMMIT" \
-            --title "Android ${{ github.run_number }} (chưa ký lại)" \
-            --notes "Phải ký lại bằng khóa của học viện trước khi gửi, xem HUONG_DAN.md mục 9." \
-            apk/app-release.apk smoke.zip
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
