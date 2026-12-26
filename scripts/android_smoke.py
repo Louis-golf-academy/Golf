@@ -28,12 +28,14 @@ def shot(name):
 
 def wait_for(text, seconds=90):
     end = time.time() + seconds
+    xml = ""
     while time.time() < end:
         xml = screen()
         if text in xml:
             return xml
         time.sleep(2)
-    raise SystemExit(f"Không thấy trên màn hình: {text}")
+    seen = re.findall(r'(?:text|content-desc)="([^"]+)"', xml)
+    raise SystemExit(f"Không thấy trên màn hình: {text}. Đang hiện: {seen}")
 
 
 def tap(node):
@@ -62,7 +64,6 @@ try:
     shot("2-may-chu-tra-loi")
 
     # Đăng nhập Google: mở trình duyệt rồi giả lập đường về app với mã sai. App phải nhận mã và báo lỗi
-    adb("shell", "input", "keyevent", "KEYCODE_ESCAPE")
     tap(nodes(wait_for("Tiếp tục với Google"), "Tiếp tục với Google")[0])
     end = time.time() + 40
     while PACKAGE in screen() and time.time() < end:
