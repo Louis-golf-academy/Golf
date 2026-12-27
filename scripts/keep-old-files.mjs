@@ -1,5 +1,6 @@
 // Mỗi lần đăng, GitHub Pages xóa hết file của bản trước. Máy đang mở bản cũ sẽ thiếu file và trắng màn hình,
 // nên chép lại file của các bản gần đây từ trang đang chạy. Tên file có mã băm nên không đè lên file mới.
+import { Buffer } from 'node:buffer';
 import { access, mkdir, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
