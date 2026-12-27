@@ -1,0 +1,134 @@
+# Tạo file APK để cài trực tiếp trên điện thoại Android.
+# File này được ký tạm bằng khóa thử của Expo. Trước khi gửi cho học viên phải ký lại bằng khóa riêng
+# của học viện (không đặt trong kho mã vì kho công khai), xem HUONG_DAN.md mục 9.
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  # Mỗi lần main đổi: chỉ build khi phần native đổi (chưa có APK cho mã native đó).
+  # Còn lại app đã cài tự nhận qua bản cập nhật trong static.yml
+  push:
+    branches: ["main"]
+  pull_request:
+    paths:
+      - .github/workflows/android-apk.yml
+      - app.json
+      - package-lock.json
+      - src/lib/auth.tsx
+      - src/lib/appUpdate.ts
+      - fingerprint.config.js
+      - scripts/android_smoke.py
+
+permissions:
+  contents: read
+
+jobs:
+  native-version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # quyền đọc bản phát hành nháp
+    outputs:
+      runtime: ${{ steps.check.outputs.runtime }}
+      needed: ${{ steps.check.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: check
+        run: |
+          runtime=$(npx expo-updates runtimeversion:resolve --platform android | jq -er .runtimeVersion)
+          found=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq ".[] | select(.name == \"Android native $runtime\") | .id")
+          needed=true
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$found" ]; then needed=false; fi
+          echo "Native $runtime, cần build APK: $needed"
+          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  build:
+    needs: native-version
+    if: needs.native-version.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - name: Create Android project
+        run: npx expo prebuild --platform android --no-install
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64
+        env:
+          # Hai giá trị Supabase này công khai theo thiết kế
+          EXPO_PUBLIC_SUPABASE_URL: https://fmydgcermhphcritcics.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_TicAyqxiGhMvrWk8G-O5LA_lvPBsFKb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 7
+
+  # Mở app trên máy Android ảo và thử đăng nhập sai, để biết app chạy được và nối được máy chủ
+  smoke-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 scripts/android_smoke.py app-release.apk smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke
+          path: smoke
+          retention-days: 7
+
+  # Đưa APK vào một bản phát hành nháp: chỉ chủ kho thấy, chưa công khai cho tới khi bấm Publish
+  draft-release:
+    needs: [native-version, smoke-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: Create draft release
+        run: |
+          zip -qr smoke.zip smoke
+          # Không đặt --target là commit của PR: GitHub từ chối (403) khi PR có sửa file workflow
+          gh release create "android-${{ github.run_number }}" --draft \
+            --title "Android native $RUNTIME" \
+            --notes "Phải ký lại bằng khóa của học viện trước khi gửi, xem HUONG_DAN.md mục 9. Commit $COMMIT" \
+            apk/app-release.apk smoke.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUNTIME: ${{ needs.native-version.outputs.runtime }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}

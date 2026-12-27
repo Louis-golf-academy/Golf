@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAlertTaps } from '../lib/alerts';
+import { useAppUpdate } from '../lib/appUpdate';
 import { AuthProvider, authEnabled, useAuth } from '../lib/auth';
 import { LiveProvider } from '../lib/live';
 import { ProgressProvider } from '../lib/progress';
@@ -11,6 +12,7 @@ import { colors } from '../lib/theme';
 export { CrashScreen as ErrorBoundary } from '../components/CrashScreen';
 
 export default function RootLayout() {
+  useAppUpdate();
   return (
     <SafeAreaProvider>
       <AuthProvider>
