@@ -49,6 +49,31 @@ jobs:
           # Hai giá trị Supabase này công khai theo thiết kế
           EXPO_PUBLIC_SUPABASE_URL: https://fmydgcermhphcritcics.supabase.co
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_TicAyqxiGhMvrWk8G-O5LA_lvPBsFKb
+      # Bản thử của nhánh video-home tại /Golf/thu/. Bước này lỗi cũng không ảnh hưởng app chính.
+      # Gộp nhánh video-home xong thì xóa hai bước này.
+      - name: Checkout preview branch
+        id: preview
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: video-home
+          path: preview
+      - name: Build preview
+        if: steps.preview.outcome == 'success'
+        continue-on-error: true
+        working-directory: preview
+        run: |
+          npm ci
+          npm run build:news
+          node -e "const fs=require('fs');const a=JSON.parse(fs.readFileSync('app.json'));a.expo.experiments.baseUrl='/Golf/thu';fs.writeFileSync('app.json',JSON.stringify(a))"
+          npm run build:web
+          mv dist ../dist/thu
+        env:
+          NEWS_LIVE_URL: https://louis-golf-academy.github.io/Golf/thu/data/news.json
+          EXPO_PUBLIC_DATA_URL: https://louis-golf-academy.github.io/Golf/thu/data
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          EXPO_PUBLIC_SUPABASE_URL: https://fmydgcermhphcritcics.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_TicAyqxiGhMvrWk8G-O5LA_lvPBsFKb
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
