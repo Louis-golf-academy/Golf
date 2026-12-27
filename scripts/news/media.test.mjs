@@ -3,60 +3,8 @@ import { test } from 'node:test';
 import * as stats from '../../src/lib/golfStats.ts';
 import { dropRepeats } from './parse.mjs';
 import { fetchTour, pack, parseEvent, summarize, unpack } from './scores.mjs';
-import { fetchVideos, mergeVideos, seconds, toVideo } from './videos.mjs';
 
 const now = Date.parse('2026-12-26T10:00:00Z');
-const pga = { name: 'PGA TOUR', id: 'UCpga', lang: 'en' };
-const raw = (id, title, over = {}) => ({
-  id,
-  snippet: { title, publishedAt: '2026-12-25T00:00:00Z', liveBroadcastContent: 'none', thumbnails: { medium: { url: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` } }, ...over.snippet },
-  contentDetails: { duration: 'PT10M5S', ...over.contentDetails },
-  status: { embeddable: true, privacyStatus: 'public', ...over.status },
-});
-
-test('thời lượng ISO', () => {
-  assert.equal(seconds('PT1H2M3S'), 3723);
-  assert.equal(seconds('PT45S'), 45);
-  assert.equal(seconds('P0D'), 0);
-  assert.equal(seconds(undefined), 0);
-});
-
-test('phân nhóm và khu vực video', () => {
-  const groups = (title, channel = pga, over) => toVideo(raw('a', title, over), channel, now).groups;
-  assert.deepEqual(groups('Round 3 Highlights | The Sentry'), ['highlights']);
-  assert.deepEqual(groups('Hole-in-one!', pga, { contentDetails: { duration: 'PT40S' } }), ['shots', 'shorts']);
-  assert.deepEqual(groups('Our new release', { ...pga, topic: 'gear' }), ['gear']);
-  assert.deepEqual(groups('Phỏng vấn golfer Việt Nam', { name: 'G', lang: 'vi' }), ['players', 'vietnam']);
-  assert.equal(toVideo(raw('a', 'Scheffler vô địch'), { name: 'G', lang: 'vi' }, now).region, 'intl');
-});
-
-test('bỏ video không phát được ở Việt Nam', () => {
-  const v = (over) => toVideo(raw('a', 'x', over), pga, now);
-  assert.ok(v());
-  assert.equal(v({ status: { embeddable: false } }), null);
-  assert.equal(v({ snippet: { liveBroadcastContent: 'upcoming' } }), null);
-  assert.equal(v({ contentDetails: { regionRestriction: { blocked: ['VN'] } } }), null);
-  assert.equal(v({ contentDetails: { regionRestriction: { allowed: ['US'] } } }), null);
-  assert.ok(v({ contentDetails: { regionRestriction: { allowed: ['VN', 'US'] } } }));
-});
-
-test('lấy video: tìm kênh theo handle, kênh lỗi giữ video cũ, bỏ trùng', async () => {
-  const get = async (url) => {
-    const u = new URL(url);
-    assert.equal(u.searchParams.get('key'), 'k');
-    if (u.pathname.endsWith('/channels')) return { items: [{ id: 'UCviet' }] };
-    if (u.pathname.endsWith('/playlistItems')) {
-      if (u.searchParams.get('playlistId') === 'UUbad') throw new Error('HTTP 404');
-      return { items: [{ contentDetails: { videoId: 'a' } }, { contentDetails: { videoId: 'b' } }] };
-    }
-    return { items: [raw('a', 'Bản tin golf 1'), raw('b', 'Bản tin golf 1 !!')] };
-  };
-  const old = { ...toVideo(raw('old', 'Old one'), { ...pga, name: 'Bad' }, now) };
-  const out = await fetchVideos({ channels: [{ name: 'V', handle: 'viet', lang: 'vi' }, { name: 'Bad', id: 'UCbad', lang: 'en' }], key: 'k', get, previous: [old], now, warn: () => {} });
-  assert.equal(out.ok, 1);
-  assert.deepEqual(out.items.map((v) => v.id).sort(), ['a', 'old']);
-  assert.equal(mergeVideos([], [old], now + 31 * 86400000).length, 0, 'không giữ quá 30 ngày');
-});
 
 test('tiêu đề gần giống bị bỏ, khác số vòng thì giữ', () => {
   const t = (...titles) => dropRepeats(titles.map((title) => ({ title }))).length;

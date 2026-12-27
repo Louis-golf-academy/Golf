@@ -1,10 +1,10 @@
 // Gom dữ liệu bản tin vào public/data/: tin từ RSS (news.json), video YouTube (videos.json),
-// bảng điểm (scores.json, results-<tour>.json) và lịch giải Việt Nam (tournaments.json).
+// bảng điểm (scores.json, results-<tour>.json), kết quả nhập tay (results.json) và lịch giải Việt Nam (tournaments.json).
 // GitHub Actions chạy script này trước mỗi lần build web. Nguồn lỗi chỉ bị bỏ qua, không làm hỏng build.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { mergeNews, parseFeed } from './parse.mjs';
 import { TOURS, fetchTour, pack, summarize, unpack } from './scores.mjs';
-import { fetchVideos, mergeVideos } from './videos.mjs';
+import { collectVideos } from './videos.mjs';
 
 const root = new URL('../../', import.meta.url);
 const json = async (p) => JSON.parse(await readFile(new URL(p, root), 'utf8'));
@@ -17,7 +17,6 @@ const get = async (url) => {
 const sources = await json('scripts/news/sources.json');
 const seed = await json('src/content/live/news-seed.json');
 const LIVE = process.env.NEWS_LIVE_URL;
-const YOUTUBE_KEY = process.env.YOUTUBE_API_KEY;
 
 /** File đang phát hành trên web, hoặc null khi chưa có */
 async function published(file) {
@@ -68,19 +67,14 @@ await mkdir(new URL('public/data/', root), { recursive: true });
 // Mọi nguồn đều lỗi → giữ giờ cập nhật cũ để app không báo nhầm là tin mới
 await publish('news.json', { generatedAt: ok ? new Date().toISOString() : previous.generatedAt, items });
 await publish('tournaments.json', await json('src/content/live/tournaments.json'));
+await publish('results.json', await json('src/content/live/results.json'));
 console.log(`Tin: ${items.length} tin, ${ok}/${sources.length} nguồn hoạt động`);
 
 const oldVideos = await published('videos.json');
-let videos = { generatedAt: oldVideos?.generatedAt ?? null, items: mergeVideos([], oldVideos?.items ?? []) };
-if (YOUTUBE_KEY) {
-  const channels = await json('scripts/news/video-channels.json');
-  const got = await fetchVideos({ channels, key: YOUTUBE_KEY, get: getJson, previous: videos.items });
-  if (got.ok) videos = { generatedAt: new Date().toISOString(), items: got.items };
-  console.log(`Video: ${videos.items.length} video, ${got.ok}/${channels.length} kênh hoạt động`);
-} else {
-  console.log('::warning::Chưa có YOUTUBE_API_KEY, bỏ qua phần video (xem HUONG_DAN.md mục 6)');
-}
-await publish('videos.json', videos);
+const channels = await json('scripts/news/videos.json');
+const videos = await collectVideos(channels, { generatedAt: oldVideos?.generatedAt ?? new Date(0).toISOString(), items: oldVideos?.items ?? [] }, process.env.YOUTUBE_API_KEY);
+await publish('videos.json', videos.feed);
+console.log(`Video: ${videos.feed.items.length} video, ${videos.ok}/${channels.channels.length} kênh hoạt động`);
 
 const oldScores = await published('scores.json');
 let scoresOk = 0;

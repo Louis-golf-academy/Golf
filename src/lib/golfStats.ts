@@ -1,4 +1,6 @@
 // Bảng điểm và thành tích theo mùa. File results-<tour>.json do scripts/news/scores.mjs tạo (test: npm run test:news).
+import type { Result, ResultFeed, TourName } from '../content/live';
+
 export type TourKey = 'pga' | 'eur' | 'lpga';
 export type Row = { id: string; name: string; country: string; team: boolean; pos: number | null; tied: boolean; score: number; rounds: number[] };
 export type GolfEvent = { id: string; name: string; start: string; end: string; season: number; state: 'pre' | 'in' | 'post' | 'canceled'; rows: Row[] };
@@ -62,4 +64,41 @@ export function eventDates(e: { start: string; end: string }) {
   const [ey, em, ed] = e.end.slice(0, 10).split('-').map(Number);
   if (y === ey && m === em) return d === ed ? `${d}/${m}/${y}` : `${d}–${ed}/${m}/${y}`;
   return `${d}/${m}–${ed}/${em}/${ey}`;
+}
+
+const NAMES: Record<TourKey, TourName> = { pga: 'PGA Tour', eur: 'DP World Tour', lpga: 'LPGA' };
+const ROWS = 10;
+const DAY = 86400000;
+
+export type BoardResult = Result & { live?: boolean };
+
+/** Giải đang đấu hoặc vừa xong của từng tour. Giải nào báo chí đã có kết quả chung cuộc thì dùng bản đó vì có thêm sân và ghi chú */
+export function boardResults({ results }: ResultFeed, { tours }: ScoreFeed): BoardResult[] {
+  const out: BoardResult[] = [...results];
+  for (const { key, current } of tours) {
+    if (!current?.rows.length) continue;
+    const start = Date.parse(current.start.slice(0, 10));
+    const end = Date.parse(current.end.slice(0, 10));
+    const sameWeek = (r: Result) => r.tour === NAMES[key] && Date.parse(r.end) >= start && Date.parse(r.end) <= end + DAY;
+    if (out.some(sameWeek)) continue;
+    const live = current.state === 'in';
+    out.push({
+      id: current.id,
+      tour: NAMES[key],
+      event: current.name,
+      start: current.start.slice(0, 10),
+      end: current.end.slice(0, 10),
+      live,
+      rows: current.rows.slice(0, ROWS).map((r) => ({
+        pos: posText(r),
+        name: r.name,
+        score: parText(r.score),
+        // Đang đấu thì vòng dở dang làm tổng gậy sai lệch
+        ...(live ? {} : { total: r.rounds.reduce((a, b) => a + b, 0) }),
+      })),
+      source: 'ESPN',
+      url: `https://www.espn.com/golf/leaderboard?tournamentId=${current.id}`,
+    });
+  }
+  return out.sort((a, b) => Number(!!b.live) - Number(!!a.live) || b.end.localeCompare(a.end));
 }
