@@ -28,7 +28,8 @@ export const groupLabel = (g: VideoGroup) => VIDEO_GROUPS.find((x) => x.key === 
 
 /** Khóa dùng cho "đã xem" và "đã lưu" */
 export const videoKey = (id: string) => `yt:${id}`;
-export const thumbnail = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+/** Ảnh 'mq' đúng tỉ lệ 16:9; ảnh 'hq' nét hơn nhưng có viền đen trên dưới, chỉ hợp khung bị cắt đúng 16:9 hoặc khung dọc */
+export const thumbnail = (id: string, size: 'mq' | 'hq') => `https://i.ytimg.com/vi/${id}/${size}default.jpg`;
 export const watchUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
 export function clock(seconds: number) {

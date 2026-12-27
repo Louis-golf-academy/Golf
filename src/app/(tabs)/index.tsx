@@ -78,7 +78,7 @@ export default function Home() {
   const rows = useMemo<Row[]>(() => {
     if (filter === 'scores') return [];
     if (filter === 'video') {
-      const chosen = videos.items.filter((v) => (group === 'all' ? true : group === 'saved' ? saved[videoKey(v.id)] : v.group === group));
+      const chosen = videos.items.filter((v) => (group === 'all' ? true : group === 'saved' ? saved[videoKey(v.id)] : group === 'shorts' ? v.short : v.group === group));
       return chosen.map((video) => ({ key: video.id, video }));
     }
     return mix(long.slice(TOP_VIDEOS), items.slice(TOP_NEWS));

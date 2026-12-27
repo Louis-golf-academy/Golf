@@ -1,6 +1,6 @@
 // Lấy video mới từ các kênh YouTube đã duyệt trong videos.json.
-// Có YOUTUBE_API_KEY thì dùng YouTube Data API (đủ thời lượng, bỏ video không cho nhúng).
-// Chưa có khóa thì đọc RSS công khai của kênh; RSS cần "id" (UC...) và không có thời lượng.
+// Có YOUTUBE_API_KEY thì dùng YouTube Data API (đủ thời lượng, bỏ video không cho nhúng hoặc không xem được ở Việt Nam).
+// Chưa có khóa thì đọc RSS công khai của kênh; RSS không có thời lượng.
 import { decode } from './parse.mjs';
 
 const DAY = 86400000;
@@ -11,11 +11,11 @@ const SHORT_MAX_S = 90;
 
 // Xét theo thứ tự: nhóm đứng trước được ưu tiên. Không khớp thì dùng nhóm mặc định của kênh.
 const RULES = [
-  ['bestshots', /best shots?|top \d+ shots|top shots|shots? of the|hole[- ]in[- ]one|\bace[sd]?\b|albatross|walk-?off|luckiest|cú đánh (?:đẹp|xuất sắc|hay)|điểm ace/i],
+  ['bestshots', /best (?:golf )?(?:shots?|moments)|(?:un)?lucky (?:golf )?shots|crazy golf moments|dramatic finishes|top \d+ shots|top shots|shots? of the|hole[- ]in[- ]one|\bace[sd]?\b|albatross|walk-?off|luckiest|cú đánh (?:đẹp|xuất sắc|hay)|điểm ace/i],
   ['highlights', /highlight|condensed|final round|round \d|recap|vòng \d|vòng cuối|chung kết|diễn biến/i],
   ['equipment', /what'?s in the bag|\bwitb\b|equipment|new (?:drivers?|irons?|putters?|wedges?|golf balls?|clubs)|clubs? test|\breview\b|gậy mới|thiết bị/i],
   ['strategy', /strateg|course management|how (?:to|he|she|they) play|breakdown|analysis|playing lesson|chiến thuật|phân tích/i],
-  ['stories', /interview|story|stories|journey|documentary|feature|podcast|life of|phỏng vấn|hành trình|nhân vật|trò chuyện/i],
+  ['stories', /interview|story|stories|journey|documentary|feature|podcast|life of|inside the|emotional|phỏng vấn|hành trình|nhân vật|trò chuyện/i],
 ];
 
 /** Video trong nước luôn vào Golf Vietnam, video ngắn vào Golf Shorts */
@@ -47,9 +47,12 @@ export function parseVideoFeed(xml, channel) {
   });
 }
 
+/** Nhiều video giải đấu chỉ xem được ở vài nước; người xem chủ yếu ở Việt Nam */
+const playsInVietnam = ({ allowed, blocked } = {}) => (allowed ? allowed.includes('VN') : !blocked?.includes('VN'));
+
 export function fromApi(videos, channel) {
   return videos
-    .filter((v) => v.status?.embeddable && v.status.privacyStatus === 'public' && v.snippet.liveBroadcastContent === 'none')
+    .filter((v) => v.status?.embeddable && v.status.privacyStatus === 'public' && v.snippet.liveBroadcastContent === 'none' && playsInVietnam(v.contentDetails.regionRestriction))
     .map((v) => {
       const duration = seconds(v.contentDetails.duration);
       const title = v.snippet.title;
@@ -79,12 +82,11 @@ async function api(path, params, key) {
 
 async function loadChannel(channel, key) {
   if (!key) {
-    if (!channel.id) throw new Error('chưa có "id" kênh, cần YOUTUBE_API_KEY');
     const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channel.id}`, { signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return parseVideoFeed(await res.text(), channel);
   }
-  const [info] = await api('channels', { part: 'contentDetails', ...(channel.id ? { id: channel.id } : { forHandle: channel.handle }) }, key);
+  const [info] = await api('channels', { part: 'contentDetails', id: channel.id }, key);
   if (!info) throw new Error('không tìm thấy kênh');
   const uploads = await api('playlistItems', { part: 'contentDetails', playlistId: info.contentDetails.relatedPlaylists.uploads, maxResults: String(PER_CHANNEL) }, key);
   if (!uploads.length) return [];

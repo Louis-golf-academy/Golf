@@ -1,13 +1,14 @@
 {
   "featured": null,
   "channels": [
-    { "name": "Vietnam Golf Association", "handle": "@VietnamGolfAssociation", "lang": "vi", "region": "vn", "group": "vietnam" },
-    { "name": "On Golf TV", "handle": "@OnGolfTV", "lang": "vi", "region": "vn", "group": "vietnam" },
-    { "name": "PGA TOUR", "handle": "@PGATOUR", "id": "UCKwGZZMrhNYKzucCtTPY2Nw", "lang": "en", "region": "intl", "group": "highlights" },
-    { "name": "DP World Tour", "handle": "@dpworldtour", "lang": "en", "region": "intl", "group": "highlights" },
-    { "name": "LPGA", "handle": "@LPGA", "lang": "en", "region": "intl", "group": "highlights" },
-    { "name": "Golf Channel", "handle": "@GolfChannel", "lang": "en", "region": "intl", "group": "highlights" },
-    { "name": "Golf Digest", "handle": "@GolfDigest", "lang": "en", "region": "intl", "group": "strategy" },
-    { "name": "Golf Monthly", "handle": "@golfmonthly", "lang": "en", "region": "intl", "group": "equipment" }
+    {"name": "Vietnam Golf Association", "id": "UCg1V3nvpMRpYOAVMCD63SDQ", "lang": "vi", "region": "vn", "group": "vietnam"},
+    {"name": "On Golf TV", "id": "UC_yLhdfEbezMEX4tQ6RpCJQ", "lang": "vi", "region": "vn", "group": "vietnam"},
+    {"name": "GolfNewsVN", "id": "UC_JLQRxxbLUTNrtHn_Cj91w", "lang": "vi", "region": "vn", "group": "vietnam"},
+    {"name": "PGA TOUR", "id": "UCKwGZZMrhNYKzucCtTPY2Nw", "lang": "en", "region": "intl", "group": "highlights"},
+    {"name": "DP World Tour", "id": "UCvZwbZt6YZQ4wj_7qyjPDZw", "lang": "en", "region": "intl", "group": "highlights"},
+    {"name": "LPGA", "id": "UCWZbPo5_riXyCFDyaMl2yRA", "lang": "en", "region": "intl", "group": "highlights"},
+    {"name": "Golf Channel", "id": "UC5igJFdBQVqg7hXFI7075OQ", "lang": "en", "region": "intl", "group": "highlights"},
+    {"name": "Golf Digest", "id": "UCkMOtD7MMYs1H55XH6CkWEw", "lang": "en", "region": "intl", "group": "strategy"},
+    {"name": "Golf Monthly", "id": "UCHs_XdW23ArpXSfYUiscoRA", "lang": "en", "region": "intl", "group": "equipment"}
   ]
 }

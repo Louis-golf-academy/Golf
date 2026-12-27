@@ -26,7 +26,7 @@ export function NewsVideoCard({ item, variant = 'row', replace = false }: { item
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Xem video: ${item.title}`} onPress={open} style={({ pressed }) => [st.base, st[variant], pressed && { opacity: 0.85 }]}>
       <View style={st[`${variant}Img`]}>
-        {!broken && <Image source={thumbnail(item.id)} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} recyclingKey={item.id} onError={() => setBroken(true)} />}
+        {!broken && <Image source={thumbnail(item.id, variant === 'row' ? 'mq' : 'hq')} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} recyclingKey={item.id} onError={() => setBroken(true)} />}
         <View style={[st.play, hero && st.playHero]}>
           <Ionicons name="play" size={hero ? 30 : 16} color="#fff" style={{ marginLeft: 2 }} />
         </View>
