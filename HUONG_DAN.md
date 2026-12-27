@@ -97,6 +97,14 @@ Hãy xác minh đúng người trước khi đặt lại. Địa chỉ đuôi `.
 
 Kiểm tra quy tắc tài khoản và gộp tiến độ: `npm run test:auth`.
 
+## 9. File APK cài trực tiếp (không cần tài khoản Expo)
+1. Tab **Actions** trên GitHub > **Build Android APK** > **Run workflow**. Khoảng 20 phút sau, tải `app-release.apk` trong bản nháp mới ở mục **Releases** (chỉ chủ kho thấy). Bước `smoke-test` tự mở app trên máy Android ảo và chụp màn hình.
+2. File tải về mới được ký bằng khóa thử. Ký lại bằng khóa riêng của học viện trước khi gửi: `apksigner sign --ks <file khóa> --out LouisGolfAcademy.apk app-release.apk`.
+3. **Giữ kỹ file khóa và mật khẩu, không đưa vào kho mã.** Mất khóa thì học viên phải gỡ app cũ mới cài được bản mới.
+4. Đăng nhập Google trong app cần có `golflouis://**` trong Redirect URLs của Supabase (mục 8, bước 4).
+
+iPhone không cho cài app từ file nếu chưa có tài khoản Apple Developer. Trong lúc chờ, dùng hồ sơ cài đặt (`.mobileconfig`) để đưa bản web ra màn hình chính.
+
 ## Cấu trúc mã
 - `src/app/` các màn hình (Expo Router): `(tabs)/index` Trang chủ, `(tabs)/learn` Học tập, `watch` xem video bản tin, `scores` bảng điểm, `golfer` thành tích golfer, `tournaments` lịch giải, `reference` Tra cứu, `(tabs)/progress` Tiến độ, `lesson/[id]` đọc bài, `ref/[key]` trang phụ lục.
 - `src/components/PageView.tsx` hiển thị đoạn văn, hình, bảng, khung ghi chú.

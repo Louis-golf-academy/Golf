@@ -12,7 +12,8 @@ export type AuthUser = { id: string; name: string; method: 'password' | 'google'
 type Ctx = { status: 'loading' | 'in' | 'out'; user: AuthUser | null };
 
 const USER_KEY = 'golf-louis/auth-user/v1';
-const NATIVE_REDIRECT = 'golflouis://';
+// Cần tên màn hình phía sau: Supabase rút gọn 'golflouis://' thành 'golflouis:' nên Android không nhận ra đường về app
+const NATIVE_REDIRECT = 'golflouis://sign-in';
 export const authEnabled = !!supabase;
 const AuthContext = createContext<Ctx | null>(null);
 
