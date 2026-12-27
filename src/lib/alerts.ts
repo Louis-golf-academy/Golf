@@ -10,7 +10,7 @@ import { AppState, Platform } from 'react-native';
 import type { NewsItem, Tournament } from '../content/live';
 import { isQuiet, pickNews, reminders } from './alertRules';
 import { alertsOff, type AlertSettings, type SaveResult } from './alertSettings';
-import { fetchLive, type LiveData } from './liveData';
+import { fetchLive, type AlertData } from './liveData';
 import { openLink } from './openLink';
 
 const TASK = 'golf-louis-news-check';
@@ -90,7 +90,7 @@ TaskManager.defineTask(TASK, () =>
 );
 
 /** Lưu lựa chọn. 'restricted': đã bật nhưng máy đang chặn kiểm tra tin chạy nền */
-export const saveAlertSettings = (next: AlertSettings, data: Pick<LiveData, 'news' | 'tournaments'>): Promise<SaveResult> =>
+export const saveAlertSettings = (next: AlertSettings, data: AlertData): Promise<SaveResult> =>
   enqueue(async () => {
     const on = next.news || next.tournaments;
     if (on) {
@@ -115,7 +115,7 @@ export const saveAlertSettings = (next: AlertSettings, data: Pick<LiveData, 'new
   });
 
 /** Gọi mỗi khi app có dữ liệu mới lúc đang mở */
-export function onLiveData(data: Pick<LiveData, 'news' | 'tournaments'>) {
+export function onLiveData(data: AlertData) {
   enqueue(async () => {
     const s = await getAlertSettings();
     if (s.news && AppState.currentState === 'active') await markSeen(data.news.items);

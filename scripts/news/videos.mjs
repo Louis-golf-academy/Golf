@@ -1,94 +1,107 @@
-// Chọn và phân nhóm video từ YouTube Data API v3. Hàm thuần, trừ fetchVideos nhận `get` từ ngoài (test: npm run test:news).
-import { VIETNAM, dropRepeats } from './parse.mjs';
+// Lấy video mới từ các kênh YouTube đã duyệt trong videos.json.
+// Có YOUTUBE_API_KEY thì dùng YouTube Data API (đủ thời lượng, bỏ video không cho nhúng hoặc không xem được ở Việt Nam).
+// Chưa có khóa thì đọc RSS công khai của kênh; RSS không có thời lượng.
+import { decode, dropRepeats } from './parse.mjs';
 
-const API = 'https://www.googleapis.com/youtube/v3/';
 const DAY = 86400000;
+/** YouTube chỉ cho giữ dữ liệu API tối đa 30 ngày nếu không làm mới */
+const KEEP_MS = 29 * DAY;
 const PER_CHANNEL = 20;
-const SHORT_MAX_SECONDS = 90;
-// Điều khoản YouTube API: không giữ dữ liệu quá 30 ngày mà không tải lại
-const KEEP_DAYS = 30;
-/** Kênh trong nước đăng thưa hơn nên được giữ lâu hơn */
-const MAX_AGE_DAYS = { vi: 180, en: 45 };
+const SHORT_MAX_S = 90;
 
-/** Xếp theo thứ tự ưu tiên: mỗi video chỉ nhận chủ đề khớp đầu tiên */
-const TOPICS = [
-  ['shots', /hole.?in.?one|\baces?\b|\beagles?\b|albatross|best shots?|shots? of the|top \d+ shots|cú đánh|\bHIO\b/i],
-  ['highlights', /highlights?|\bround (?:\d|one|two|three|four)\b|final round|recap|diễn biến|vòng (?:\d|chung kết)|vô địch|bản tin/i],
-  ['gear', /\b(?:drivers?|irons?|wedges?|putters?|shafts?|golf balls?|equipment|what'?s in the bag|witb|club fitting)\b|gậy|thiết bị|bóng golf/i],
-  ['strategy', /strategy|course management|breakdown|how to play|analysis|hole by hole|chiến thuật|phân tích|xử lý/i],
-  ['players', /interview|press conference|stor(?:y|ies)|journey|feature|documentary|behind the scenes|phỏng vấn|hành trình|chân dung|gặp gỡ/i],
+// Xét theo thứ tự: nhóm đứng trước được ưu tiên. Không khớp thì dùng nhóm mặc định của kênh.
+const RULES = [
+  ['bestshots', /best (?:golf )?(?:shots?|moments)|(?:un)?lucky (?:golf )?shots|crazy golf moments|dramatic finishes|top \d+ shots|top shots|shots? of the|hole[- ]in[- ]one|\bace[sd]?\b|albatross|walk-?off|luckiest|cú đánh (?:đẹp|xuất sắc|hay)|điểm ace/i],
+  ['highlights', /highlight|condensed|final round|round \d|recap|vòng \d|vòng cuối|chung kết|diễn biến/i],
+  ['equipment', /what'?s in the bag|\bwitb\b|equipment|new (?:drivers?|irons?|putters?|wedges?|golf balls?|clubs)|clubs? test|\breview\b|gậy mới|thiết bị/i],
+  ['strategy', /strateg|course management|how (?:to|he|she|they) play|breakdown|analysis|playing lesson|chiến thuật|phân tích/i],
+  ['stories', /interview|story|stories|journey|documentary|feature|podcast|life of|inside the|emotional|phỏng vấn|hành trình|nhân vật|trò chuyện/i],
 ];
 
+/** Video trong nước luôn vào Golf Vietnam, video ngắn vào Golf Shorts */
+export function groupOf({ title, short }, channel) {
+  if (channel.region === 'vn') return 'vietnam';
+  if (short) return 'shorts';
+  return RULES.find(([, re]) => re.test(title))?.[0] ?? channel.group;
+}
+
+/** PT1H2M3S → 3723 giây */
 export function seconds(iso) {
-  const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(iso ?? '');
+  const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso ?? '');
   return m ? Number(m[1] ?? 0) * 86400 + Number(m[2] ?? 0) * 3600 + Number(m[3] ?? 0) * 60 + Number(m[4] ?? 0) : 0;
 }
 
-/** Người xem ở Việt Nam mở được trong trình phát nhúng */
-function playable(v) {
-  const limit = v.contentDetails?.regionRestriction;
-  return (
-    v.status?.embeddable === true &&
-    v.status.privacyStatus === 'public' &&
-    v.snippet?.liveBroadcastContent === 'none' &&
-    v.contentDetails?.contentRating?.ytRating !== 'ytAgeRestricted' &&
-    !limit?.blocked?.includes('VN') &&
-    (!limit?.allowed || limit.allowed.includes('VN'))
-  );
-}
+const make = (channel, v) => {
+  const item = { id: v.id, title: v.title, channel: channel.name, lang: channel.lang, region: channel.region, publishedAt: v.publishedAt, ...(v.duration ? { duration: v.duration } : {}), ...(v.short ? { short: true } : {}) };
+  return { ...item, group: groupOf(item, channel) };
+};
 
-/** Tài nguyên `video` của API → video trong bản tin, hoặc null nếu không phát được */
-export function toVideo(v, channel, now = Date.now()) {
-  const duration = seconds(v.contentDetails?.duration);
-  if (!playable(v) || !duration) return null;
-  const { title, publishedAt, thumbnails = {} } = v.snippet;
-  const region = channel.lang === 'vi' && (channel.region === 'vn' || VIETNAM.test(title)) ? 'vn' : 'intl';
-  const topic = TOPICS.find(([, re]) => re.test(title))?.[0] ?? channel.topic;
-  return {
-    id: v.id,
-    title,
-    channel: channel.name,
-    lang: channel.lang,
-    region,
-    groups: [topic, region === 'vn' && 'vietnam', duration <= SHORT_MAX_SECONDS && 'shorts'].filter(Boolean),
-    duration,
-    publishedAt,
-    // Chỉ hai cỡ này đúng tỉ lệ 16:9, các cỡ khác có viền đen
-    image: (thumbnails.maxres ?? thumbnails.medium)?.url ?? `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`,
-    fetchedAt: new Date(now).toISOString(),
-  };
-}
-
-/** Bỏ video trùng, quá cũ hoặc giữ quá hạn; mới nhất lên đầu */
-export function mergeVideos(fresh, previous, now = Date.now()) {
-  const ids = new Set();
-  const list = [...fresh, ...previous].filter((v) => {
-    if (ids.has(v.id)) return false;
-    ids.add(v.id);
-    return now - Date.parse(v.fetchedAt) < KEEP_DAYS * DAY && now - Date.parse(v.publishedAt) < MAX_AGE_DAYS[v.lang] * DAY;
+export function parseVideoFeed(xml, channel) {
+  const tag = (e, name) => decode(e.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))?.[1] ?? '').trim();
+  return (xml.match(/<entry>[\s\S]*?<\/entry>/g) ?? []).flatMap((e) => {
+    const id = tag(e, 'yt:videoId');
+    const title = tag(e, 'title');
+    const time = Date.parse(tag(e, 'published'));
+    if (!/^[\w-]{11}$/.test(id) || !title || Number.isNaN(time)) return [];
+    return [make(channel, { id, title, publishedAt: new Date(time).toISOString(), short: /\/shorts\//.test(e) || /#shorts?\b/i.test(title) })];
   });
-  return dropRepeats(list.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)));
 }
 
-/** `get(url)` trả về JSON. Kênh lỗi thì giữ video cũ của kênh đó */
-export async function fetchVideos({ channels, key, get, previous = [], now = Date.now(), warn = console.log }) {
-  const call = (path, params) => get(`${API}${path}?${new URLSearchParams({ ...params, key })}`);
-  const results = await Promise.all(
+/** Nhiều video giải đấu chỉ xem được ở vài nước; người xem chủ yếu ở Việt Nam */
+const playsInVietnam = ({ allowed, blocked } = {}) => (allowed ? allowed.includes('VN') : !blocked?.includes('VN'));
+
+export function fromApi(videos, channel) {
+  return videos
+    .filter((v) => v.status?.embeddable && v.status.privacyStatus === 'public' && v.snippet.liveBroadcastContent === 'none' && playsInVietnam(v.contentDetails.regionRestriction))
+    .map((v) => {
+      const duration = seconds(v.contentDetails.duration);
+      const title = v.snippet.title;
+      return make(channel, { id: v.id, title, publishedAt: v.snippet.publishedAt, duration, short: duration > 0 && duration <= SHORT_MAX_S });
+    });
+}
+
+/** Bỏ trùng theo mã video và tiêu đề gần giống, mới nhất lên đầu, giữ tối đa `perGroup` video mỗi nhóm */
+export function mergeVideos(items, perGroup = 15) {
+  const seen = new Set();
+  const count = {};
+  const sorted = [...items].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).filter((v) => !seen.has(v.id) && seen.add(v.id));
+  return dropRepeats(sorted).filter((v) => (count[v.group] = (count[v.group] ?? 0) + 1) <= perGroup);
+}
+
+async function api(path, params, key) {
+  const res = await fetch(`https://www.googleapis.com/youtube/v3/${path}?${new URLSearchParams(params)}`, { headers: { 'X-Goog-Api-Key': key }, signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`YouTube API HTTP ${res.status}`);
+  return (await res.json()).items ?? [];
+}
+
+async function loadChannel(channel, key) {
+  if (!key) {
+    const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channel.id}`, { signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return parseVideoFeed(await res.text(), channel);
+  }
+  const [info] = await api('channels', { part: 'contentDetails', id: channel.id }, key);
+  if (!info) throw new Error('không tìm thấy kênh');
+  const uploads = await api('playlistItems', { part: 'contentDetails', playlistId: info.contentDetails.relatedPlaylists.uploads, maxResults: String(PER_CHANNEL) }, key);
+  if (!uploads.length) return [];
+  return fromApi(await api('videos', { part: 'snippet,contentDetails,status', id: uploads.map((u) => u.contentDetails.videoId).join(',') }, key), channel);
+}
+
+/** Kênh lỗi thì giữ video cũ của kênh đó, nhưng không quá thời hạn YouTube cho phép */
+export async function collectVideos({ featured, channels }, previous, key, now = Date.now()) {
+  let ok = 0;
+  const all = await Promise.all(
     channels.map(async (c) => {
       try {
-        const id = c.id ?? (await call('channels', { part: 'id', forHandle: c.handle })).items?.[0]?.id;
-        if (!id) throw new Error('không tìm thấy kênh');
-        // Danh sách "đã tải lên" của kênh UCxxx luôn là UUxxx
-        const list = await call('playlistItems', { part: 'contentDetails', playlistId: `UU${id.slice(2)}`, maxResults: PER_CHANNEL });
-        const ids = (list.items ?? []).map((i) => i.contentDetails.videoId);
-        if (!ids.length) return { ok: true, items: [] };
-        const { items = [] } = await call('videos', { part: 'snippet,contentDetails,status', id: ids.join(',') });
-        return { ok: true, items: items.map((v) => toVideo(v, c, now)).filter(Boolean) };
+        const items = await loadChannel(c, key);
+        ok++;
+        console.log(`Video ${c.name}: ${items.length}`);
+        return items.map((v) => ({ ...v, fetchedAt: new Date(now).toISOString() }));
       } catch (e) {
-        warn(`::warning::Kênh ${c.name} lỗi: ${e.message}`);
-        return { ok: false, items: previous.filter((v) => v.channel === c.name) };
+        console.log(`::warning::Kênh ${c.name} lỗi: ${e.message}`);
+        return previous.items.filter((v) => v.channel === c.name && now - Date.parse(v.fetchedAt) < KEEP_MS);
       }
     }),
   );
-  return { ok: results.filter((r) => r.ok).length, items: mergeVideos(results.flatMap((r) => r.items), [], now) };
+  return { feed: { generatedAt: ok ? new Date(now).toISOString() : previous.generatedAt, featured, items: mergeVideos(all.flat()) }, ok };
 }

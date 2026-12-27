@@ -152,8 +152,8 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
   const markWatched = useCallback((url: string, value = true) => {
     setState((s) => (s.watched[url] === value ? s : { ...s, watched: { ...s.watched, [url]: value } }));
   }, [setState]);
-  const toggleSaved = useCallback(({ id, title, channel, duration, publishedAt, image, lang, region }: SavedVideo) => {
-    setState((s) => ({ ...s, saved: { ...s.saved, [id]: s.saved[id] ? null : { id, title, channel, duration, publishedAt, image, lang, region } } }));
+  const toggleSaved = useCallback(({ id, title, channel, lang, region, group, publishedAt, duration, short }: SavedVideo) => {
+    setState((s) => ({ ...s, saved: { ...s.saved, [id]: s.saved[id] ? null : { id, title, channel, lang, region, group, publishedAt, duration, short } } }));
   }, [setState]);
   const reset = useCallback(() => setSaved({ state: empty, pending: 'reset' }), []);
 
