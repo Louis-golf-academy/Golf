@@ -4,7 +4,7 @@ import { unpack, type PackedResults, type ScoreFeed, type TourKey } from './golf
 
 /** Nơi GitHub Actions phát hành các file dữ liệu */
 const BASE = process.env.EXPO_PUBLIC_DATA_URL ?? 'https://louis-golf-academy.github.io/Golf/data';
-const KEY = 'golf-louis/live/v1';
+export const LIVE_KEY = 'golf-louis/live/v1';
 const TIMEOUT_MS = 12000;
 
 export type LiveData = { news: NewsFeed; tournaments: TournamentFeed; videos: VideoFeed; results: ResultFeed; scores: ScoreFeed };
@@ -39,7 +39,7 @@ export async function fetchLive(): Promise<Partial<LiveData>> {
   if (videos.status === 'fulfilled' && Array.isArray(videos.value.items)) fresh.videos = videos.value;
   if (results.status === 'fulfilled' && Array.isArray(results.value.results)) fresh.results = results.value;
   if (scores.status === 'fulfilled' && Array.isArray(scores.value.tours)) fresh.scores = scores.value;
-  if (Object.keys(fresh).length) await AsyncStorage.setItem(KEY, JSON.stringify({ ...(await readCache()), ...fresh })).catch(() => {});
+  if (Object.keys(fresh).length) await AsyncStorage.setItem(LIVE_KEY, JSON.stringify({ ...(await readCache()), ...fresh })).catch(() => {});
   return fresh;
 }
 
@@ -48,7 +48,7 @@ export const fetchResults = async (tour: TourKey) => unpack(await load<PackedRes
 
 export async function readCache(): Promise<Partial<LiveData>> {
   try {
-    return JSON.parse((await AsyncStorage.getItem(KEY)) ?? '{}');
+    return JSON.parse((await AsyncStorage.getItem(LIVE_KEY)) ?? '{}');
   } catch {
     return {};
   }

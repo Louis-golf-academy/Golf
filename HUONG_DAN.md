@@ -99,6 +99,13 @@ Hãy xác minh đúng người trước khi đặt lại. Địa chỉ đuôi `.
 
 Kiểm tra quy tắc tài khoản và gộp tiến độ: `npm run test:auth`.
 
+## Khi đưa bản web mới lên
+GitHub Pages xóa file của bản trước, nên máy đang mở bản cũ có thể thiếu file. Có hai lớp chống trắng màn hình:
+- `scripts/keep-old-files.mjs` giữ file của các bản trong 7 ngày gần nhất (danh sách ở `build-files.json` trên trang web). Kiểm tra: `npm run test:pages`.
+- `scripts/reload-when-missing.js` nằm sẵn trong trang, tự tải lại một lần khi thiếu file, không được thì hiện nút **Tải lại**.
+
+Lỗi khác lúc vẽ màn hình thì hiện `src/components/CrashScreen.tsx` thay cho màn hình trắng.
+
 ## Cấu trúc mã
 - `src/app/` các màn hình (Expo Router): `(tabs)/index` Trang chủ, `(tabs)/learn` Học tập, `watch` xem video bản tin, `scores` bảng điểm, `golfer` thành tích golfer, `tournaments` lịch giải, `reference` Tra cứu, `(tabs)/progress` Tiến độ, `lesson/[id]` đọc bài, `ref/[key]` trang phụ lục.
 - `src/components/PageView.tsx` hiển thị đoạn văn, hình, bảng, khung ghi chú.

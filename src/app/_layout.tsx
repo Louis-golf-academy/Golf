@@ -8,6 +8,8 @@ import { LiveProvider } from '../lib/live';
 import { ProgressProvider } from '../lib/progress';
 import { colors } from '../lib/theme';
 
+export { CrashScreen as ErrorBoundary } from '../components/CrashScreen';
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
