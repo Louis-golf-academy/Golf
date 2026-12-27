@@ -122,9 +122,10 @@ jobs:
       - name: Create draft release
         run: |
           zip -qr smoke.zip smoke
-          gh release create "android-${{ github.run_number }}" --draft --target "$COMMIT" \
+          # Không đặt --target là commit của PR: GitHub từ chối (403) khi PR có sửa file workflow
+          gh release create "android-${{ github.run_number }}" --draft \
             --title "Android native $RUNTIME" \
-            --notes "Phải ký lại bằng khóa của học viện trước khi gửi, xem HUONG_DAN.md mục 9." \
+            --notes "Phải ký lại bằng khóa của học viện trước khi gửi, xem HUONG_DAN.md mục 9. Commit $COMMIT" \
             apk/app-release.apk smoke.zip
         env:
           GH_TOKEN: ${{ github.token }}
