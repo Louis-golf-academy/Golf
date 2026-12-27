@@ -36,6 +36,10 @@
     "experiments": {
       "baseUrl": "/Golf"
     },
-    "scheme": "golflouis"
+    "scheme": "golflouis",
+    "runtimeVersion": { "policy": "fingerprint" },
+    "updates": {
+      "url": "https://fmydgcermhphcritcics.supabase.co/functions/v1/app-update"
+    }
   }
 }

@@ -1,4 +1,7 @@
 node_modules/
 .expo/
 dist/
+dist-update/
 public/data/
+/android/
+/ios/
