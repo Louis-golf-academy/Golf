@@ -35,3 +35,8 @@ test('gộp tiến độ không mất kết quả', () => {
   assert.deepEqual(m.kpi[1].logs.map((l) => l.date), ['2', '1']);
   assert.deepEqual(m.last, { lesson: 3, page: 1 });
 });
+
+test('video đã lưu: bỏ lưu trên máy không bị bản trên tài khoản khôi phục', () => {
+  const m = mergeProgress({ ...emptyProgress, saved: { a: false, b: true } }, { ...emptyProgress, saved: { a: true, c: true } });
+  assert.deepEqual(m.saved, { a: false, b: true, c: true });
+});

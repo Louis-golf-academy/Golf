@@ -1,0 +1,67 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { clock, groupLabel, thumbnail, timeAgo, videoKey, type NewsVideo } from '../content/live';
+import { useProgress } from '../lib/progress';
+import { colors, radius } from '../lib/theme';
+
+type Variant = 'hero' | 'row' | 'short';
+
+/** `replace` dùng trong màn hình xem, để nút quay lại luôn về bản tin */
+export function NewsVideoCard({ item, variant = 'row', replace = false }: { item: NewsVideo; variant?: Variant; replace?: boolean }) {
+  const { watched } = useProgress();
+  const [broken, setBroken] = useState(false);
+  const seen = !!watched[videoKey(item.id)];
+  const hero = variant === 'hero';
+  const short = variant === 'short';
+  const meta = [item.channel, timeAgo(item.publishedAt), seen && 'Đã xem'].filter(Boolean).join(' · ');
+  const open = () => {
+    const to = { pathname: '/watch/[id]' as const, params: { id: item.id } };
+    if (replace) router.replace(to);
+    else router.push(to);
+  };
+
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Xem video: ${item.title}`} onPress={open} style={({ pressed }) => [st.base, st[variant], pressed && { opacity: 0.85 }]}>
+      <View style={st[`${variant}Img`]}>
+        {!broken && <Image source={thumbnail(item.id)} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} recyclingKey={item.id} onError={() => setBroken(true)} />}
+        <View style={[st.play, hero && st.playHero]}>
+          <Ionicons name="play" size={hero ? 30 : 16} color="#fff" style={{ marginLeft: 2 }} />
+        </View>
+        {!!item.duration && <Text style={st.time}>{clock(item.duration)}</Text>}
+      </View>
+      <View style={hero ? st.heroBody : short ? st.shortBody : st.rowBody}>
+        {!short && <Text style={st.group}>{groupLabel(item.group)}</Text>}
+        <Text style={hero ? st.heroTitle : st.title} numberOfLines={hero ? 3 : 2}>
+          {item.title}
+        </Text>
+        <Text style={st.meta} numberOfLines={short ? 1 : 2}>
+          {short ? item.channel : meta}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const img = { backgroundColor: colors.green, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' } as const;
+const st = StyleSheet.create({
+  base: { backgroundColor: colors.card, borderRadius: radius, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  hero: { marginBottom: 12 },
+  row: { flexDirection: 'row', marginBottom: 10 },
+  short: { width: 148 },
+  heroImg: { ...img, width: '100%', aspectRatio: 16 / 9 },
+  rowImg: { ...img, width: 152, minHeight: 86 },
+  shortImg: { ...img, width: '100%', aspectRatio: 9 / 14 },
+  heroBody: { padding: 14, gap: 4 },
+  rowBody: { flex: 1, padding: 10, gap: 3, justifyContent: 'center' },
+  shortBody: { padding: 10, gap: 3 },
+  play: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
+  playHero: { width: 64, height: 64, borderRadius: 32 },
+  time: { position: 'absolute', right: 6, bottom: 6, backgroundColor: 'rgba(0,0,0,0.8)', color: '#fff', fontSize: 11, fontWeight: '700', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4, overflow: 'hidden' },
+  group: { fontSize: 12, fontWeight: '700', color: colors.greenMid },
+  heroTitle: { fontSize: 20, lineHeight: 27, fontWeight: '800', color: colors.ink },
+  title: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: colors.ink },
+  meta: { fontSize: 12, lineHeight: 16, color: colors.muted },
+});

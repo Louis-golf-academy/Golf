@@ -1,0 +1,111 @@
+// Lấy video mới từ các kênh YouTube đã duyệt trong videos.json.
+// Có YOUTUBE_API_KEY thì dùng YouTube Data API (đủ thời lượng, bỏ video không cho nhúng).
+// Chưa có khóa thì đọc RSS công khai của kênh; RSS cần "id" (UC...) và không có thời lượng.
+import { decode } from './parse.mjs';
+
+const DAY = 86400000;
+/** YouTube chỉ cho giữ dữ liệu API tối đa 30 ngày nếu không làm mới */
+const KEEP_MS = 29 * DAY;
+const PER_CHANNEL = 20;
+const SHORT_MAX_S = 90;
+
+// Xét theo thứ tự: nhóm đứng trước được ưu tiên. Không khớp thì dùng nhóm mặc định của kênh.
+const RULES = [
+  ['bestshots', /best shots?|top \d+ shots|top shots|shots? of the|hole[- ]in[- ]one|\bace[sd]?\b|albatross|walk-?off|luckiest|cú đánh (?:đẹp|xuất sắc|hay)|điểm ace/i],
+  ['highlights', /highlight|condensed|final round|round \d|recap|vòng \d|vòng cuối|chung kết|diễn biến/i],
+  ['equipment', /what'?s in the bag|\bwitb\b|equipment|new (?:drivers?|irons?|putters?|wedges?|golf balls?|clubs)|clubs? test|\breview\b|gậy mới|thiết bị/i],
+  ['strategy', /strateg|course management|how (?:to|he|she|they) play|breakdown|analysis|playing lesson|chiến thuật|phân tích/i],
+  ['stories', /interview|story|stories|journey|documentary|feature|podcast|life of|phỏng vấn|hành trình|nhân vật|trò chuyện/i],
+];
+
+/** Video trong nước luôn vào Golf Vietnam, video ngắn vào Golf Shorts */
+export function groupOf({ title, short }, channel) {
+  if (channel.region === 'vn') return 'vietnam';
+  if (short) return 'shorts';
+  return RULES.find(([, re]) => re.test(title))?.[0] ?? channel.group;
+}
+
+/** PT1H2M3S → 3723 giây */
+export function seconds(iso) {
+  const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso ?? '');
+  return m ? Number(m[1] ?? 0) * 86400 + Number(m[2] ?? 0) * 3600 + Number(m[3] ?? 0) * 60 + Number(m[4] ?? 0) : 0;
+}
+
+const make = (channel, v) => {
+  const item = { id: v.id, title: v.title, channel: channel.name, lang: channel.lang, region: channel.region, publishedAt: v.publishedAt, ...(v.duration ? { duration: v.duration } : {}), ...(v.short ? { short: true } : {}) };
+  return { ...item, group: groupOf(item, channel) };
+};
+
+export function parseVideoFeed(xml, channel) {
+  const tag = (e, name) => decode(e.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))?.[1] ?? '').trim();
+  return (xml.match(/<entry>[\s\S]*?<\/entry>/g) ?? []).flatMap((e) => {
+    const id = tag(e, 'yt:videoId');
+    const title = tag(e, 'title');
+    const time = Date.parse(tag(e, 'published'));
+    if (!/^[\w-]{11}$/.test(id) || !title || Number.isNaN(time)) return [];
+    return [make(channel, { id, title, publishedAt: new Date(time).toISOString(), short: /\/shorts\//.test(e) || /#shorts?\b/i.test(title) })];
+  });
+}
+
+export function fromApi(videos, channel) {
+  return videos
+    .filter((v) => v.status?.embeddable && v.status.privacyStatus === 'public' && v.snippet.liveBroadcastContent === 'none')
+    .map((v) => {
+      const duration = seconds(v.contentDetails.duration);
+      const title = v.snippet.title;
+      return make(channel, { id: v.id, title, publishedAt: v.snippet.publishedAt, duration, short: duration > 0 && duration <= SHORT_MAX_S });
+    });
+}
+
+/** Bỏ trùng theo mã video và tiêu đề, mới nhất lên đầu, giữ tối đa `perGroup` video mỗi nhóm */
+export function mergeVideos(items, perGroup = 15) {
+  const seen = new Set();
+  const count = {};
+  return [...items]
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+    .filter((v) => {
+      const title = v.title.toLowerCase();
+      if (seen.has(v.id) || seen.has(title)) return false;
+      seen.add(v.id).add(title);
+      return (count[v.group] = (count[v.group] ?? 0) + 1) <= perGroup;
+    });
+}
+
+async function api(path, params, key) {
+  const res = await fetch(`https://www.googleapis.com/youtube/v3/${path}?${new URLSearchParams(params)}`, { headers: { 'X-Goog-Api-Key': key }, signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`YouTube API HTTP ${res.status}`);
+  return (await res.json()).items ?? [];
+}
+
+async function loadChannel(channel, key) {
+  if (!key) {
+    if (!channel.id) throw new Error('chưa có "id" kênh, cần YOUTUBE_API_KEY');
+    const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channel.id}`, { signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return parseVideoFeed(await res.text(), channel);
+  }
+  const [info] = await api('channels', { part: 'contentDetails', ...(channel.id ? { id: channel.id } : { forHandle: channel.handle }) }, key);
+  if (!info) throw new Error('không tìm thấy kênh');
+  const uploads = await api('playlistItems', { part: 'contentDetails', playlistId: info.contentDetails.relatedPlaylists.uploads, maxResults: String(PER_CHANNEL) }, key);
+  if (!uploads.length) return [];
+  return fromApi(await api('videos', { part: 'snippet,contentDetails,status', id: uploads.map((u) => u.contentDetails.videoId).join(',') }, key), channel);
+}
+
+/** Kênh lỗi thì giữ video cũ của kênh đó, nhưng không quá thời hạn YouTube cho phép */
+export async function collectVideos({ featured, channels }, previous, key, now = Date.now()) {
+  let ok = 0;
+  const all = await Promise.all(
+    channels.map(async (c) => {
+      try {
+        const items = await loadChannel(c, key);
+        ok++;
+        console.log(`Video ${c.name}: ${items.length}`);
+        return items.map((v) => ({ ...v, fetchedAt: new Date(now).toISOString() }));
+      } catch (e) {
+        console.log(`::warning::Kênh ${c.name} lỗi: ${e.message}`);
+        return previous.items.filter((v) => v.channel === c.name && now - Date.parse(v.fetchedAt) < KEEP_MS);
+      }
+    }),
+  );
+  return { feed: { generatedAt: ok ? new Date(now).toISOString() : previous.generatedAt, featured, items: mergeVideos(all.flat()) }, ok };
+}

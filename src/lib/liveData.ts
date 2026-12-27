@@ -1,12 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { NewsFeed, TournamentFeed } from '../content/live';
+import type { NewsFeed, ResultFeed, TournamentFeed, VideoFeed } from '../content/live';
 
-/** Nơi GitHub Actions phát hành news.json và tournaments.json */
+/** Nơi GitHub Actions phát hành các file dữ liệu */
 const BASE = process.env.EXPO_PUBLIC_DATA_URL ?? 'https://louis-golf-academy.github.io/Golf/data';
 const KEY = 'golf-louis/live/v1';
 const TIMEOUT_MS = 12000;
 
-export type LiveData = { news: NewsFeed; tournaments: TournamentFeed };
+export type LiveData = { news: NewsFeed; tournaments: TournamentFeed; videos: VideoFeed; results: ResultFeed };
+/** Phần dữ liệu mà thông báo cần */
+export type AlertData = Pick<LiveData, 'news' | 'tournaments'>;
 
 async function load<T>(file: string): Promise<T> {
   const ctrl = new AbortController();
@@ -21,13 +23,20 @@ async function load<T>(file: string): Promise<T> {
   }
 }
 
-/** Tải bản mới và lưu lại để đọc khi mất mạng. Phần nào lỗi thì bỏ trống */
+/** Tải bản mới và lưu lại để đọc khi mất mạng. Phần nào lỗi thì bỏ trống và giữ bản đã lưu */
 export async function fetchLive(): Promise<Partial<LiveData>> {
-  const [news, tournaments] = await Promise.allSettled([load<NewsFeed>('news.json'), load<TournamentFeed>('tournaments.json')]);
+  const [news, tournaments, videos, results] = await Promise.allSettled([
+    load<NewsFeed>('news.json'),
+    load<TournamentFeed>('tournaments.json'),
+    load<VideoFeed>('videos.json'),
+    load<ResultFeed>('results.json'),
+  ]);
   const fresh: Partial<LiveData> = {};
   if (news.status === 'fulfilled' && Array.isArray(news.value.items)) fresh.news = news.value;
   if (tournaments.status === 'fulfilled' && Array.isArray(tournaments.value.tournaments)) fresh.tournaments = tournaments.value;
-  if (fresh.news && fresh.tournaments) await AsyncStorage.setItem(KEY, JSON.stringify(fresh)).catch(() => {});
+  if (videos.status === 'fulfilled' && Array.isArray(videos.value.items)) fresh.videos = videos.value;
+  if (results.status === 'fulfilled' && Array.isArray(results.value.results)) fresh.results = results.value;
+  if (Object.keys(fresh).length) await AsyncStorage.setItem(KEY, JSON.stringify({ ...(await readCache()), ...fresh })).catch(() => {});
   return fresh;
 }
 

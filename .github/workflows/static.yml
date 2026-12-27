@@ -43,6 +43,8 @@ jobs:
         run: npm run build:news
         env:
           NEWS_LIVE_URL: https://louis-golf-academy.github.io/Golf/data/news.json
+          # Khóa YouTube Data API, lưu ở Settings > Secrets. Chưa có thì đọc RSS của kênh
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       - name: Build Expo web app
         run: npm run build:web
         env:

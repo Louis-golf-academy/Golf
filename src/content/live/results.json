@@ -1,0 +1,91 @@
+{
+  "updatedAt": "2026-12-27",
+  "results": [
+    {
+      "id": "pnc-2026", "tour": "PGA Tour", "event": "PNC Championship 2026", "venue": "Ritz-Carlton Golf Club, Orlando", "start": "2026-12-19", "end": "2026-12-20",
+      "note": "Giải giao hữu theo cặp gia đình, 36 hố scramble.",
+      "rows": [
+        { "pos": "1", "name": "David & Brady Duval", "score": "-27", "total": 117 },
+        { "pos": "2", "name": "Henrik & Karl Stenson", "score": "-24", "total": 120 },
+        { "pos": "T3", "name": "Cameron & David Young", "score": "-23", "total": 121 },
+        { "pos": "T3", "name": "Retief & Leo Goosen", "score": "-23", "total": 121 },
+        { "pos": "T5", "name": "Steve & Izzi Stricker", "score": "-22", "total": 122 },
+        { "pos": "T5", "name": "Vijay & Qass Singh", "score": "-22", "total": 122 }
+      ],
+      "source": "Golf News Net", "url": "https://thegolfnewsnet.com/golfnewsnetteam/2026/12/20/2026-pnc-championship-final-results-prize-money-payout-leaderboard-and-how-much-each-pga-tour-golfer-won-145967/"
+    },
+    {
+      "id": "rsm-2026", "tour": "PGA Tour", "event": "The RSM Classic 2026", "venue": "Sea Island Golf Club, Georgia", "start": "2026-11-19", "end": "2026-11-23",
+      "note": "Marco Penge thắng ở hố play-off đầu tiên.",
+      "rows": [
+        { "pos": "1", "name": "Marco Penge", "score": "-16", "total": 266 },
+        { "pos": "T2", "name": "Michael Thorbjornsen", "score": "-16", "total": 266 },
+        { "pos": "T2", "name": "Haotong Li", "score": "-16", "total": 266 },
+        { "pos": "T2", "name": "Max Greyserman", "score": "-16", "total": 266 },
+        { "pos": "T5", "name": "Jackson Koivun", "score": "-14", "total": 268 },
+        { "pos": "T5", "name": "Rasmus Højgaard", "score": "-14", "total": 268 }
+      ],
+      "source": "ESPN", "url": "https://www.espn.com/golf/leaderboard?tournamentId=401850981"
+    },
+    {
+      "id": "dpwtc-2026", "tour": "DP World Tour", "event": "DP World Tour Championship 2026", "venue": "Jumeirah Golf Estates, Dubai", "start": "2026-11-12", "end": "2026-11-15",
+      "rows": [
+        { "pos": "1", "name": "Tyrrell Hatton", "score": "-15", "total": 273 },
+        { "pos": "2", "name": "Rory McIlroy", "score": "-10", "total": 278 },
+        { "pos": "T3", "name": "Oliver Lindell", "score": "-8", "total": 280 },
+        { "pos": "T3", "name": "Eugenio Chacarra", "score": "-8", "total": 280 },
+        { "pos": "T5", "name": "Jacob Skov Olesen", "score": "-7", "total": 281 },
+        { "pos": "T5", "name": "Kristoffer Reitan", "score": "-7", "total": 281 }
+      ],
+      "source": "Golf News Net", "url": "https://thegolfnewsnet.com/golfnewsnetteam/2026/11/15/2026-dp-world-tour-championship-dubai-final-results-prize-money-payout-dp-world-tour-leaderboard-how-much-each-golfer-won-145582/"
+    },
+    {
+      "id": "cme-2026", "tour": "LPGA", "event": "CME Group Tour Championship 2026", "venue": "Tiburón Golf Club, Florida", "end": "2026-11-22",
+      "rows": [
+        { "pos": "1", "name": "Jeeno Thitikul", "score": "-24", "total": 264 },
+        { "pos": "2", "name": "Aki Iwai", "score": "-22", "total": 266 },
+        { "pos": "3", "name": "Nelly Korda", "score": "-20", "total": 268 },
+        { "pos": "T4", "name": "Pajaree Anannarukarn", "score": "-19", "total": 269 },
+        { "pos": "T4", "name": "Yan Liu", "score": "-19", "total": 269 },
+        { "pos": "T4", "name": "Alison Lee", "score": "-19", "total": 269 }
+      ],
+      "source": "Golf News Net", "url": "https://thegolfnewsnet.com/golfnewsnetteam/2026/11/22/2026-cme-group-tour-championship-final-results-prize-money-payout-lpga-tour-leaderboard-and-how-much-each-golfer-won-145646/"
+    },
+    {
+      "id": "vdqg-nam-2026", "tour": "VGA", "event": "Giải Vô địch Golf Quốc gia 2026 – Đơn nam", "venue": "Vinpearl Golf Léman, TP.HCM", "end": "2026-11-26",
+      "rows": [
+        { "pos": "1", "name": "Nguyễn Tuấn Anh", "score": "-10", "total": 206 },
+        { "pos": "2", "name": "Nguyễn Đức Sơn", "score": "-5", "total": 211 },
+        { "pos": "3", "name": "Nguyễn Nhất Long", "score": "-4", "total": 212 }
+      ],
+      "source": "Tiền Phong", "url": "https://tienphong.vn/chuc-vo-dich-tuyet-doi-cua-nguyen-tuan-anh-post1897752.tpo"
+    },
+    {
+      "id": "vdqg-nu-2026", "tour": "VGA", "event": "Giải Vô địch Golf Quốc gia 2026 – Đơn nữ", "venue": "Vinpearl Golf Léman, TP.HCM", "end": "2026-11-26",
+      "rows": [
+        { "pos": "1", "name": "Lê Chúc An", "score": "-6" },
+        { "pos": "2", "name": "Park Ha Na", "score": "+6" },
+        { "pos": "3", "name": "Lê Thị Thanh Thúy", "score": "+7" }
+      ],
+      "source": "Tiền Phong", "url": "https://tienphong.vn/giai-vo-dich-golf-quoc-gia-nam-2026-cup-vinfast-tuan-anh-va-chuc-an-bao-ve-thanh-cong-ngoi-vo-dich-post1897554.tpo"
+    }
+  ],
+  "standings": [
+    {
+      "id": "fedex-2026", "tour": "PGA Tour", "title": "Điểm FedExCup mùa 2026", "asOf": "2026-08-30",
+      "rows": [
+        { "name": "Scottie Scheffler", "points": 4986 }, { "name": "Matt Fitzpatrick", "points": 3463 }, { "name": "Wyndham Clark", "points": 3292 },
+        { "name": "Cameron Young", "points": 3206 }, { "name": "Si Woo Kim", "points": 2729 }
+      ],
+      "source": "Golf Today", "url": "https://golftoday.co.uk/fedex-cup-standings-35-2026/"
+    },
+    {
+      "id": "r2d-2026", "tour": "DP World Tour", "title": "Race to Dubai mùa 2026", "asOf": "2026-11-15",
+      "rows": [
+        { "name": "Rory McIlroy", "points": 5044.86 }, { "name": "Eugenio Chacarra", "points": 4919.79 }, { "name": "Tyrrell Hatton", "points": 3996.53 },
+        { "name": "Patrick Reed", "points": 3627.26 }, { "name": "Casey Jarvis", "points": 2956.58 }
+      ],
+      "source": "Zire Golf", "url": "https://ziregolf.com/dp-world-tour-championship-final-results-payout/"
+    }
+  ]
+}

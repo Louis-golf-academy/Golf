@@ -15,6 +15,7 @@ type Ctx = State & {
   toggleDrill: (lesson: number, index: number) => void;
   resetDrills: (lesson: number) => void;
   markWatched: (url: string, value?: boolean) => void;
+  toggleSaved: (key: string) => void;
   lessonProgress: (lesson: number) => number;
   totalProgress: number;
   reset: () => void;
@@ -150,6 +151,9 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
   const markWatched = useCallback((url: string, value = true) => {
     setState((s) => (s.watched[url] === value ? s : { ...s, watched: { ...s.watched, [url]: value } }));
   }, [setState]);
+  const toggleSaved = useCallback((key: string) => {
+    setState((s) => ({ ...s, saved: { ...s.saved, [key]: !s.saved[key] } }));
+  }, [setState]);
   const reset = useCallback(() => setSaved({ state: empty, pending: 'reset' }), []);
 
   const value = useMemo<Ctx>(() => {
@@ -170,11 +174,12 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
       toggleDrill,
       resetDrills,
       markWatched,
+      toggleSaved,
       reset,
       lessonProgress,
       totalProgress: doneCount / totalPages,
     };
-  }, [state, ready, toggleDone, setNotes, setLast, saveQuiz, addKpiLog, toggleDrill, resetDrills, markWatched, reset]);
+  }, [state, ready, toggleDone, setNotes, setLast, saveQuiz, addKpiLog, toggleDrill, resetDrills, markWatched, toggleSaved, reset]);
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

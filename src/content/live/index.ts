@@ -1,5 +1,9 @@
 import newsSeed from './news-seed.json';
+import resultSeed from './results.json';
 import tournamentSeed from './tournaments.json';
+import type { VideoFeed } from './videos';
+
+export * from './videos';
 
 export type Region = 'vn' | 'intl';
 export type NewsItem = {
@@ -30,9 +34,29 @@ export type Tournament = {
 };
 export type TournamentFeed = { updatedAt: string; tournaments: Tournament[] };
 
+/** Kết quả lấy từ báo chí, luôn kèm nguồn. Tổng gậy bỏ trống khi báo không nêu */
+export type TourName = 'PGA Tour' | 'DP World Tour' | 'LPGA' | 'VGA';
+export type Result = {
+  id: string;
+  tour: TourName;
+  event: string;
+  venue?: string;
+  start?: string;
+  end: string;
+  note?: string;
+  rows: { pos: string; name: string; score: string; total?: number }[];
+  source: string;
+  url: string;
+};
+export type Standing = { id: string; tour: TourName; title: string; asOf: string; rows: { name: string; points: number }[]; source: string; url: string };
+export type ResultFeed = { updatedAt: string; results: Result[]; standings: Standing[] };
+
 /** Bản lưu sẵn trong app, dùng khi chưa từng có mạng */
 export const seedNews = newsSeed as NewsFeed;
 export const seedTournaments = tournamentSeed as TournamentFeed;
+export const seedResults = resultSeed as ResultFeed;
+/** Không lưu sẵn video: YouTube không cho giữ dữ liệu quá 30 ngày */
+export const seedVideos: VideoFeed = { generatedAt: new Date(0).toISOString(), featured: null, items: [] };
 
 const localDate = (s: string, dayOffset = 0) => {
   const [y, m, d] = s.split('-').map(Number);
@@ -52,7 +76,7 @@ export function tournamentStatus(t: Tournament, now = new Date()): 'live' | 'upc
   return t.start && now >= from ? 'live' : 'upcoming';
 }
 
-export function tournamentDate(t: Tournament) {
+export function tournamentDate(t: Pick<Tournament, 'start' | 'end' | 'month'>) {
   if (!t.start) {
     const [y, m] = (t.month ?? '').split('-');
     return `Tháng ${Number(m)}/${y}`;

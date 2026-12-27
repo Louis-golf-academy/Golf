@@ -52,6 +52,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
       <Stack.Protected guard={signedIn || !authEnabled}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="lesson/[id]" options={{ title: '' }} />
+        <Stack.Screen name="watch/[id]" options={{ title: 'Golf hôm nay' }} />
         <Stack.Screen name="tournaments" options={{ title: 'Lịch giải golf' }} />
         <Stack.Screen name="alerts" options={{ title: 'Thông báo' }} />
         <Stack.Screen name="reference" options={{ title: 'Tra cứu' }} />

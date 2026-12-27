@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { seedNews, seedTournaments, type NewsFeed, type TournamentFeed } from '../content/live';
+import { seedNews, seedResults, seedTournaments, seedVideos, type NewsFeed, type ResultFeed, type TournamentFeed, type VideoFeed } from '../content/live';
 import { onLiveData } from './alerts';
 import { fetchLive, readCache, type LiveData } from './liveData';
 
@@ -12,15 +12,22 @@ const LiveContext = createContext<Ctx | null>(null);
 /** Chọn bản mới hơn, để dữ liệu cache cũ không đè lên bản kèm theo app vừa cập nhật */
 const newerNews = (a: NewsFeed, b?: NewsFeed) => (b && Array.isArray(b.items) && b.items.length > 0 && b.generatedAt >= a.generatedAt ? b : a);
 const newerTournaments = (a: TournamentFeed, b?: TournamentFeed) => (b && Array.isArray(b.tournaments) && b.updatedAt >= a.updatedAt ? b : a);
+const newerVideos = (a: VideoFeed, b?: VideoFeed) => (b && Array.isArray(b.items) && b.items.length > 0 && b.generatedAt >= a.generatedAt ? b : a);
+const newerResults = (a: ResultFeed, b?: ResultFeed) => (b && Array.isArray(b.results) && b.updatedAt >= a.updatedAt ? b : a);
 
 export function LiveProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<LiveData>({ news: seedNews, tournaments: seedTournaments });
+  const [data, setData] = useState<LiveData>({ news: seedNews, tournaments: seedTournaments, videos: seedVideos, results: seedResults });
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const lastTry = useRef(0);
 
   const merge = useCallback((d: Partial<LiveData>) => {
-    setData((s) => ({ news: newerNews(s.news, d.news), tournaments: newerTournaments(s.tournaments, d.tournaments) }));
+    setData((s) => ({
+      news: newerNews(s.news, d.news),
+      tournaments: newerTournaments(s.tournaments, d.tournaments),
+      videos: newerVideos(s.videos, d.videos),
+      results: newerResults(s.results, d.results),
+    }));
   }, []);
 
   const refresh = useCallback(async () => {

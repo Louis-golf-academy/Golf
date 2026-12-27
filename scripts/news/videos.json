@@ -1,0 +1,13 @@
+{
+  "featured": null,
+  "channels": [
+    { "name": "Vietnam Golf Association", "handle": "@VietnamGolfAssociation", "lang": "vi", "region": "vn", "group": "vietnam" },
+    { "name": "On Golf TV", "handle": "@OnGolfTV", "lang": "vi", "region": "vn", "group": "vietnam" },
+    { "name": "PGA TOUR", "handle": "@PGATOUR", "id": "UCKwGZZMrhNYKzucCtTPY2Nw", "lang": "en", "region": "intl", "group": "highlights" },
+    { "name": "DP World Tour", "handle": "@dpworldtour", "lang": "en", "region": "intl", "group": "highlights" },
+    { "name": "LPGA", "handle": "@LPGA", "lang": "en", "region": "intl", "group": "highlights" },
+    { "name": "Golf Channel", "handle": "@GolfChannel", "lang": "en", "region": "intl", "group": "highlights" },
+    { "name": "Golf Digest", "handle": "@GolfDigest", "lang": "en", "region": "intl", "group": "strategy" },
+    { "name": "Golf Monthly", "handle": "@golfmonthly", "lang": "en", "region": "intl", "group": "equipment" }
+  ]
+}
