@@ -1,3 +1,5 @@
+import type { SavedVideo } from '../content/live/videos';
+
 // Dữ liệu tiến độ và cách gộp hai bản (test: npm run test:auth).
 export type Notes = { result: string; review: string };
 export type KpiStatus = 'none' | 'trying' | 'passed';
@@ -11,8 +13,9 @@ export type ProgressState = {
   kpi: Record<number, { status: KpiStatus; logs: KpiLog[] }>;
   drills: Record<string, boolean>; // "lesson-index"
   watched: Record<string, boolean>; // url
+  saved: Record<string, SavedVideo | null>; // mã video bản tin; null là đã bỏ lưu
 };
-export const emptyProgress: ProgressState = { done: {}, notes: {}, quiz: {}, kpi: {}, drills: {}, watched: {} };
+export const emptyProgress: ProgressState = { done: {}, notes: {}, quiz: {}, kpi: {}, drills: {}, watched: {}, saved: {} };
 
 const RANK: KpiStatus[] = ['none', 'trying', 'passed'];
 const either = (a: Record<string, boolean>, b: Record<string, boolean>) => {
@@ -36,5 +39,5 @@ export function mergeProgress(local: ProgressState, remote: ProgressState): Prog
     const logs = [...new Map([...b.logs, ...a.logs].map((l) => [l.date, l])).values()].sort((x, y) => y.date.localeCompare(x.date)).slice(0, 30);
     kpi[k] = { status: RANK.indexOf(a.status) >= RANK.indexOf(b.status) ? a.status : b.status, logs };
   }
-  return { done: either(local.done, remote.done), drills: either(local.drills, remote.drills), watched: either(local.watched, remote.watched), quiz, notes, kpi, last: local.last ?? remote.last };
+  return { done: either(local.done, remote.done), drills: either(local.drills, remote.drills), watched: either(local.watched, remote.watched), saved: { ...remote.saved, ...local.saved }, quiz, notes, kpi, last: local.last ?? remote.last };
 }

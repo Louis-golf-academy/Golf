@@ -35,7 +35,7 @@ const https = (u) => {
 const cut = (s, n) => (s.length <= n ? s : `${s.slice(0, n).replace(/\s+\S*$/, '')}…`);
 
 const GOLF = /golf|\b(?:pga|lpga|ryder cup|solheim cup|vga tour)\b/i;
-const VIETNAM = /việt nam|vietnam|\bvga\b|\bvđqg\b|quốc gia|hà nội|hồ chí minh|tp\.? ?hcm|đà nẵng|quảng ninh|hải phòng|đồng nai|long thành/i;
+export const VIETNAM = /việt nam|vietnam|\bvga\b|\bvđqg\b|quốc gia|hà nội|hồ chí minh|tp\.? ?hcm|đà nẵng|quảng ninh|hải phòng|đồng nai|long thành/i;
 
 export function parseFeed(xml, source, now = Date.now()) {
   const entries = xml.match(/<(item|entry)(?:\s[^>]*)?>[\s\S]*?<\/\1>/gi) ?? [];
@@ -75,6 +75,23 @@ export function parseFeed(xml, source, now = Date.now()) {
 const DAY = 86400000;
 const ts = (i) => (i.publishedAt ? Date.parse(i.publishedAt) : 0);
 
+const words = (title) => new Set(title.toLowerCase().normalize('NFC').match(/[\p{L}\p{N}]+/gu) ?? []);
+const numbers = (set) => [...set].filter((w) => /\d/.test(w)).sort().join();
+
+/** Bỏ mục có tiêu đề gần như giống mục đứng trước. "Vòng 1" và "Vòng 2" vẫn là hai mục khác nhau */
+export function dropRepeats(items) {
+  const kept = [];
+  return items.filter((i) => {
+    const a = words(i.title);
+    const repeat = kept.some((b) => {
+      const common = [...a].filter((w) => b.has(w)).length;
+      return common / (a.size + b.size - common) >= 0.8 && numbers(a) === numbers(b);
+    });
+    if (!repeat) kept.push(a);
+    return !repeat;
+  });
+}
+
 /** Gộp tin mới với tin cũ: bỏ trùng, bỏ tin quá hạn, giữ tối đa `perRegion` tin mỗi khu vực */
 export function mergeNews(fresh, previous, { now = Date.now(), maxAgeDays = 45, perRegion = 40 } = {}) {
   const seen = new Set();
@@ -87,5 +104,5 @@ export function mergeNews(fresh, previous, { now = Date.now(), maxAgeDays = 45, 
     })
     .sort((a, b) => ts(b) - ts(a));
   const count = {};
-  return all.filter((i) => (count[i.region] = (count[i.region] ?? 0) + 1) <= perRegion);
+  return dropRepeats(all).filter((i) => (count[i.region] = (count[i.region] ?? 0) + 1) <= perRegion);
 }

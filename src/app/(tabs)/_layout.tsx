@@ -29,7 +29,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Trang chủ', headerShown: false, tabBarIcon: icon('newspaper') }} />
       <Tabs.Screen name="learn" options={{ title: 'Học tập', headerShown: false, tabBarIcon: icon('golf') }} />
-      <Tabs.Screen name="videos" options={{ title: 'Video', headerTitle: 'Thư viện video', tabBarIcon: icon('play-circle') }} />
+      <Tabs.Screen name="videos" options={{ title: 'Video học', headerTitle: 'Video học tập', tabBarIcon: icon('school') }} />
       <Tabs.Screen name="practice" options={{ title: 'Luyện tập', headerTitle: 'Luyện tập và KPI', tabBarIcon: icon('barbell') }} />
       <Tabs.Screen name="progress" options={{ title: 'Tiến độ', tabBarIcon: icon('stats-chart') }} />
     </Tabs>

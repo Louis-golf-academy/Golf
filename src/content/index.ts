@@ -17,6 +17,13 @@ export const lessons = content.lessons;
 export const intro = content.intro;
 export const appendix = content.appendix;
 
+/** Ba giai đoạn của giáo trình, cũng là ba trình độ của video học tập */
+export const PHASES = [
+  { label: 'Nền tảng', from: 1, to: 4 },
+  { label: 'Kỹ thuật theo nhóm gậy', from: 5, to: 9 },
+  { label: 'Short game và thực chiến', from: 10, to: 12 },
+];
+
 export function getLesson(id: number) {
   return lessons.find((l) => l.id === id);
 }

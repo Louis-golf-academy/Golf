@@ -6,5 +6,5 @@
   { "name": "VietNamNet", "url": "https://vietnamnet.vn/the-thao.rss", "lang": "vi", "golfOnly": false },
   { "name": "ESPN", "url": "https://www.espn.com/espn/rss/golf/news", "lang": "en", "golfOnly": true },
   { "name": "BBC Sport", "url": "https://feeds.bbci.co.uk/sport/golf/rss.xml", "lang": "en", "golfOnly": true, "urlContains": "/sport/golf/" },
-  { "name": "CBS Sports", "url": "https://www.cbssports.com/rss/headlines/golf/", "lang": "en", "golfOnly": true }
+  { "name": "CBS Sports", "url": "https://www.cbssports.com/rss/headlines/golf/", "lang": "en", "golfOnly": true, "urlContains": "/golf/" }
 ]

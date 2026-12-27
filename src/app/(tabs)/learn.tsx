@@ -3,15 +3,9 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProgressBar } from '../../components/ProgressBar';
-import { lessons, niceTitle } from '../../content';
+import { PHASES, lessons, niceTitle } from '../../content';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
-
-const PHASES = [
-  { label: 'Nền tảng', from: 1, to: 4 },
-  { label: 'Kỹ thuật theo nhóm gậy', from: 5, to: 9 },
-  { label: 'Short game và thực chiến', from: 10, to: 12 },
-];
 
 export default function Learn() {
   const insets = useSafeAreaInsets();

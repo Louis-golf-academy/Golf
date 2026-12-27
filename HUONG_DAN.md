@@ -3,9 +3,10 @@
 App viết bằng Expo (React Native), một mã nguồn chạy cả Android và iOS. Toàn bộ nội dung 12 buổi, 37 hình và 5 phụ lục lấy từ file `Giao_trinh_Golf_Louis_12_buoi_V4.docx` và nằm sẵn trong app, nên học viên đọc được cả khi không có mạng.
 
 ## Tính năng
-- **Trang chủ**: tin golf trong nước và quốc tế, giải golf sắp tới tại Việt Nam, nút học tiếp. Bấm vào tin sẽ mở bài gốc của báo.
+- **Trang chủ (ALOUIS Golf News & Media)**: video, tin tức, bảng điểm PGA Tour, DP World Tour, LPGA và lịch giải Việt Nam. Video xem ngay trong app, lưu, chia sẻ và đánh dấu đã xem được. Bấm vào tin sẽ mở bài gốc của báo.
+- **Bảng điểm**: kết quả từng giải và thành tích từng golfer theo mùa.
 - **Học tập**: 12 buổi chia 3 giai đoạn. Mỗi buổi có 4 bài đọc, video thị phạm ngay dưới mỗi bài, 1 trang thực hành và 1 bài kiểm tra 4 câu (đạt từ 3/4). Bấm vào hình để mở toàn màn hình và phóng 1x/2x/3x.
-- **Video**: thư viện 74 video thị phạm của V4, lọc theo nhóm (nền tảng, gậy sắt, hybrid & wood, driver, short game, putting, luật) và tìm theo từ khóa; đánh dấu video đã xem.
+- **Video học**: tách riêng khỏi video bản tin; thư viện 74 video thị phạm của V4, lọc theo trình độ và mục tiêu (nền tảng, gậy sắt, hybrid & wood, driver, short game, putting, luật) và tìm theo từ khóa; đánh dấu video đã xem.
 - **Luyện tập**: KPI từng buổi, checklist tự luyện tích được, ghi kết quả mỗi lần kiểm tra KPI (Đạt / Chưa đạt kèm ghi chú) và xem lịch sử.
 - **Tiến độ**: phần trăm bài đã học, số bài kiểm tra đạt, số KPI đạt, số video đã xem; ghi chú "Kết quả / Lỗi cần ôn" từng buổi.
 - **Tra cứu** (trong Học tập): lộ trình, bảng setup theo nhóm gậy, đánh giá cuối khóa, nhật ký, từ điển Anh–Việt, nguồn tham khảo.
@@ -55,13 +56,16 @@ python3 scripts/post_process.py /tmp/content.json assets/lessons src/content/con
 ```
 Script dựa trên kiểu đoạn văn của file Word (Kicker "BUỔI NN / … • BÀI ĐỌC n/4", Heading 1, Heading 2, Caption), nên giữ nguyên các kiểu này khi sửa giáo trình. Sửa chữ nhỏ có thể đẩy lên máy học viên ngay bằng `eas update`, không cần nộp lại kho.
 
-## 6. Tin tức và lịch giải
+## 6. Tin tức, video, bảng điểm và lịch giải
 - GitHub Actions chạy mỗi giờ: `scripts/news/build.mjs` đọc các RSS trong `scripts/news/sources.json`, lọc tin golf, tạo `news.json` rồi phát hành cùng bản web. App tải file này, không cần máy chủ và không cần nộp lại kho.
 - **Thêm hoặc bỏ báo**: sửa `scripts/news/sources.json`. `golfOnly: false` nghĩa là RSS thể thao chung, script tự lọc tin golf. Không dùng RSS của Google News: điều khoản của họ chỉ cho dùng cá nhân, phi thương mại.
+- **Video**: cần khóa YouTube Data API. Trên Google Cloud, bật *YouTube Data API v3*, tạo API key và giới hạn key chỉ dùng cho API này. Trên GitHub, vào Settings > Secrets and variables > Actions, tạo secret tên `YOUTUBE_API_KEY`. Không đưa key vào mã nguồn. Mỗi giờ dùng khoảng 30 trong 10.000 đơn vị miễn phí mỗi ngày.
+- **Thêm hoặc bỏ kênh**: sửa `scripts/news/video-channels.json` (`handle` là tên sau dấu @ của kênh). Video bị chặn ở Việt Nam, không cho nhúng, trùng hoặc quá cũ sẽ tự bị loại. Từ khóa chia nhóm nằm trong `scripts/news/videos.mjs`; "Video ngắn" là video tối đa 90 giây.
+- **Bảng điểm**: lấy từ dữ liệu công khai của ESPN, không phải API có cam kết nên có thể đổi hoặc ngừng. Muốn đổi nhà cung cấp thì sửa `scripts/news/scores.mjs`. Kết quả các giải cũ được nạp dần trong vài giờ đầu. VGA chưa có nguồn dữ liệu điểm nên chỉ có lịch giải.
 - **Sửa lịch giải**: sửa `src/content/live/tournaments.json`. Có ngày chính thức thì dùng `start` và `end` (2027-11-04), chưa có thì dùng `month` (2027-03). Nhớ đổi `updatedAt`, vì app chỉ nhận bản có ngày bằng hoặc mới hơn.
-- Xem nguồn nào lỗi: tab Actions trên GitHub, bước "Collect golf news".
+- Xem nguồn nào lỗi: tab Actions trên GitHub, bước "Collect golf news, videos and scores".
 - GitHub tự tắt lịch chạy nếu kho mã công khai không có hoạt động trong 60 ngày; khi đó vào tab Actions bật lại.
-- Chạy thử trên máy: `npm run build:news`, kiểm tra bộ đọc RSS: `npm run test:news`.
+- Chạy thử trên máy: `npm run build:news`, kiểm tra bộ đọc tin, video và điểm: `npm run test:news`.
 
 ## 7. Thông báo
 - Học viên bật ở nút chuông trên Trang chủ. Có hai loại: tin golf mới và nhắc giải trước một ngày. Không cần máy chủ, không thu thập mã thiết bị.
@@ -94,7 +98,7 @@ Hãy xác minh đúng người trước khi đặt lại. Địa chỉ đuôi `.
 Kiểm tra quy tắc tài khoản và gộp tiến độ: `npm run test:auth`.
 
 ## Cấu trúc mã
-- `src/app/` các màn hình (Expo Router): `(tabs)/index` Trang chủ, `(tabs)/learn` Học tập, `tournaments` lịch giải, `reference` Tra cứu, `(tabs)/progress` Tiến độ, `lesson/[id]` đọc bài, `ref/[key]` trang phụ lục.
+- `src/app/` các màn hình (Expo Router): `(tabs)/index` Trang chủ, `(tabs)/learn` Học tập, `watch` xem video bản tin, `scores` bảng điểm, `golfer` thành tích golfer, `tournaments` lịch giải, `reference` Tra cứu, `(tabs)/progress` Tiến độ, `lesson/[id]` đọc bài, `ref/[key]` trang phụ lục.
 - `src/components/PageView.tsx` hiển thị đoạn văn, hình, bảng, khung ghi chú.
 - `src/lib/progress.tsx` lưu tiến độ và ghi chú trên máy, đồng bộ với tài khoản. `src/lib/auth.tsx` đăng nhập, `supabase/schema.sql` bảng và phân quyền.
 - `src/content/` nội dung giáo trình đã chuyển sang JSON.

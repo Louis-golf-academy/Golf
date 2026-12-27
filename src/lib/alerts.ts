@@ -90,7 +90,7 @@ TaskManager.defineTask(TASK, () =>
 );
 
 /** Lưu lựa chọn. 'restricted': đã bật nhưng máy đang chặn kiểm tra tin chạy nền */
-export const saveAlertSettings = (next: AlertSettings, data: LiveData): Promise<SaveResult> =>
+export const saveAlertSettings = (next: AlertSettings, data: Pick<LiveData, 'news' | 'tournaments'>): Promise<SaveResult> =>
   enqueue(async () => {
     const on = next.news || next.tournaments;
     if (on) {
@@ -115,7 +115,7 @@ export const saveAlertSettings = (next: AlertSettings, data: LiveData): Promise<
   });
 
 /** Gọi mỗi khi app có dữ liệu mới lúc đang mở */
-export function onLiveData(data: LiveData) {
+export function onLiveData(data: Pick<LiveData, 'news' | 'tournaments'>) {
   enqueue(async () => {
     const s = await getAlertSettings();
     if (s.news && AppState.currentState === 'active') await markSeen(data.news.items);
