@@ -35,3 +35,9 @@ test('gộp tiến độ không mất kết quả', () => {
   assert.deepEqual(m.kpi[1].logs.map((l) => l.date), ['2', '1']);
   assert.deepEqual(m.last, { lesson: 3, page: 1 });
 });
+
+test('video đã lưu: bản trên máy thắng, kể cả khi vừa bỏ lưu', () => {
+  const v = (id) => ({ id, title: id, channel: 'c', duration: 1, publishedAt: '', image: '', lang: 'vi', region: 'vn' });
+  const out = mergeProgress({ ...emptyProgress, saved: { a: null, b: v('b') } }, { ...emptyProgress, saved: { a: v('a'), c: v('c') } });
+  assert.deepEqual(Object.keys(out.saved).filter((k) => out.saved[k]).sort(), ['b', 'c']);
+});

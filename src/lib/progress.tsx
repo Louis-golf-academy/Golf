@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { lessons, pageKey } from '../content';
+import type { SavedVideo } from '../content/live/videos';
 import { emptyProgress as empty, mergeProgress, type KpiStatus, type Notes, type ProgressState as State } from './progressState';
 import { supabase } from './supabase';
 
@@ -15,6 +16,7 @@ type Ctx = State & {
   toggleDrill: (lesson: number, index: number) => void;
   resetDrills: (lesson: number) => void;
   markWatched: (url: string, value?: boolean) => void;
+  toggleSaved: (video: SavedVideo) => void;
   lessonProgress: (lesson: number) => number;
   totalProgress: number;
   reset: () => void;
@@ -150,6 +152,9 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
   const markWatched = useCallback((url: string, value = true) => {
     setState((s) => (s.watched[url] === value ? s : { ...s, watched: { ...s.watched, [url]: value } }));
   }, [setState]);
+  const toggleSaved = useCallback(({ id, title, channel, duration, publishedAt, image, lang, region }: SavedVideo) => {
+    setState((s) => ({ ...s, saved: { ...s.saved, [id]: s.saved[id] ? null : { id, title, channel, duration, publishedAt, image, lang, region } } }));
+  }, [setState]);
   const reset = useCallback(() => setSaved({ state: empty, pending: 'reset' }), []);
 
   const value = useMemo<Ctx>(() => {
@@ -170,11 +175,12 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
       toggleDrill,
       resetDrills,
       markWatched,
+      toggleSaved,
       reset,
       lessonProgress,
       totalProgress: doneCount / totalPages,
     };
-  }, [state, ready, toggleDone, setNotes, setLast, saveQuiz, addKpiLog, toggleDrill, resetDrills, markWatched, reset]);
+  }, [state, ready, toggleDone, setNotes, setLast, saveQuiz, addKpiLog, toggleDrill, resetDrills, markWatched, toggleSaved, reset]);
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

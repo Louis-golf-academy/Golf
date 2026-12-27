@@ -12,15 +12,21 @@ const LiveContext = createContext<Ctx | null>(null);
 /** Chọn bản mới hơn, để dữ liệu cache cũ không đè lên bản kèm theo app vừa cập nhật */
 const newerNews = (a: NewsFeed, b?: NewsFeed) => (b && Array.isArray(b.items) && b.items.length > 0 && b.generatedAt >= a.generatedAt ? b : a);
 const newerTournaments = (a: TournamentFeed, b?: TournamentFeed) => (b && Array.isArray(b.tournaments) && b.updatedAt >= a.updatedAt ? b : a);
+const newer = <T extends { generatedAt: string | null }>(a: T, b?: T) => (b && (b.generatedAt ?? '') >= (a.generatedAt ?? '') ? b : a);
 
 export function LiveProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<LiveData>({ news: seedNews, tournaments: seedTournaments });
+  const [data, setData] = useState<LiveData>({ news: seedNews, tournaments: seedTournaments, videos: { generatedAt: null, items: [] }, scores: { generatedAt: null, tours: [] } });
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const lastTry = useRef(0);
 
   const merge = useCallback((d: Partial<LiveData>) => {
-    setData((s) => ({ news: newerNews(s.news, d.news), tournaments: newerTournaments(s.tournaments, d.tournaments) }));
+    setData((s) => ({
+      news: newerNews(s.news, d.news),
+      tournaments: newerTournaments(s.tournaments, d.tournaments),
+      videos: newer(s.videos, d.videos),
+      scores: newer(s.scores, d.scores),
+    }));
   }, []);
 
   const refresh = useCallback(async () => {
