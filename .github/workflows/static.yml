@@ -51,6 +51,12 @@ jobs:
           # Hai giá trị Supabase này công khai theo thiết kế
           EXPO_PUBLIC_SUPABASE_URL: https://fmydgcermhphcritcics.supabase.co
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_TicAyqxiGhMvrWk8G-O5LA_lvPBsFKb
+      # App Android đã cài tự tải bản này, xem HUONG_DAN.md mục 9
+      - name: Build Android app update
+        run: npm run build:update
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://fmydgcermhphcritcics.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_TicAyqxiGhMvrWk8G-O5LA_lvPBsFKb
       # Bản thử của nhánh video-home tại /Golf/thu/. Bước này lỗi cũng không ảnh hưởng app chính.
       # Gộp nhánh video-home xong thì xóa hai bước này.
       - name: Checkout preview branch

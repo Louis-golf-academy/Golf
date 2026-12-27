@@ -54,7 +54,7 @@ python3 scripts/docx_to_json.py Giao_trinh_moi.docx /tmp/content.json
 # chép hình từ file docx (giải nén, thư mục word/media) vào assets/lessons/
 python3 scripts/post_process.py /tmp/content.json assets/lessons src/content/content.json src/content/images.ts
 ```
-Script dựa trên kiểu đoạn văn của file Word (Kicker "BUỔI NN / … • BÀI ĐỌC n/4", Heading 1, Heading 2, Caption), nên giữ nguyên các kiểu này khi sửa giáo trình. Sửa chữ nhỏ có thể đẩy lên máy học viên ngay bằng `eas update`, không cần nộp lại kho.
+Script dựa trên kiểu đoạn văn của file Word (Kicker "BUỔI NN / … • BÀI ĐỌC n/4", Heading 1, Heading 2, Caption), nên giữ nguyên các kiểu này khi sửa giáo trình. Đưa thay đổi lên nhánh `main` là web và app Android tự nhận, xem mục 9.
 
 ## 6. Tin tức, video, bảng điểm và lịch giải
 - GitHub Actions chạy mỗi giờ: `scripts/news/build.mjs` đọc các RSS trong `scripts/news/sources.json`, lọc tin golf, tạo `news.json` rồi phát hành cùng bản web. App tải file này, không cần máy chủ và không cần nộp lại kho.
@@ -71,7 +71,7 @@ Script dựa trên kiểu đoạn văn của file Word (Kicker "BUỔI NN / … 
 - Học viên bật ở nút chuông trên Trang chủ. Có hai loại: tin golf mới và nhắc giải trước một ngày. Không cần máy chủ, không thu thập mã thiết bị.
 - Điện thoại quyết định lúc kiểm tra tin (tối thiểu 3 giờ một lần), nên tin có thể đến chậm.
 - Giải chỉ có `month` thì chưa nhắc. Khi điền `start` trong `tournaments.json`, app tự đặt lời nhắc.
-- Có thêm thư viện native nên phải **build bản cài mới**, `eas update` không đủ. Kiểm tra tin nền trên iPhone cần máy thật, không chạy trên trình giả lập.
+- Có thêm thư viện native nên phải **build bản cài mới**, cập nhật tự động không đủ. Kiểm tra tin nền trên iPhone cần máy thật, không chạy trên trình giả lập.
 - Quy tắc chọn tin và giờ nhắc: `src/lib/alertRules.ts`, kiểm tra bằng `npm run test:alerts`.
 
 ## 8. Đăng nhập (Supabase)
@@ -102,6 +102,14 @@ Kiểm tra quy tắc tài khoản và gộp tiến độ: `npm run test:auth`.
 2. File tải về mới được ký bằng khóa thử. Ký lại bằng khóa riêng của học viện trước khi gửi: `apksigner sign --ks <file khóa> --out LouisGolfAcademy.apk app-release.apk`.
 3. **Giữ kỹ file khóa và mật khẩu, không đưa vào kho mã.** Mất khóa thì học viên phải gỡ app cũ mới cài được bản mới.
 4. Đăng nhập Google trong app cần có `golflouis://**` trong Redirect URLs của Supabase (mục 8, bước 4).
+
+### Cập nhật tự động
+Mỗi lần nhánh `main` đổi, `static.yml` phát hành bản web và bản cập nhật cho app Android.
+- **Web và iPhone** (mở bản web từ màn hình chính): lần tải trang sau là bản mới.
+- **Android**: app tự tải bản mới khi mở và dùng ở lần mở sau. Rời app trên 30 phút rồi quay lại thì đổi luôn.
+- Đường đi: `scripts/app-update.mjs` tạo `updates/` trên trang web, app hỏi qua Edge Function `supabase/functions/app-update`. Sửa hàm này thì phải deploy lại lên Supabase (tắt Verify JWT, vì app hỏi trước khi đăng nhập).
+- **Khi đổi phần native** (thêm thư viện native, nâng Expo, đổi icon hoặc `app.json`), app cũ giữ bản đang có để không bị văng. `android-apk.yml` tự build APK mới vào bản nháp; ký lại theo bước 2 rồi gửi cho người dùng cài đè.
+- `android-update-check.yml` cài APK gần nhất lên máy ảo sau mỗi lần phát hành và kiểm tra app có nhận đúng bản mới không.
 
 iPhone không cho cài app từ file nếu chưa có tài khoản Apple Developer. Trong lúc chờ, dùng hồ sơ cài đặt (`.mobileconfig`) để đưa bản web ra màn hình chính.
 

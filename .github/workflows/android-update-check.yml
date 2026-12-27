@@ -1,0 +1,71 @@
+# Sau khi main được phát hành: cài APK gần nhất lên máy ảo, xem app có tự nhận đúng bản vừa phát hành không
+name: Check Android app update
+
+on:
+  workflow_run:
+    workflows: ["Deploy static content to Pages"]
+    types: [completed]
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Bỏ qua các lần chạy mỗi giờ, vì chỉ cập nhật tin
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write # quyền đọc bản phát hành nháp
+    env:
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Get the latest APK for this native version
+        id: apk
+        run: |
+          runtime=$(npx expo-updates runtimeversion:resolve --platform android | jq -er .runtimeVersion)
+          echo "RUNTIME=$runtime" >> "$GITHUB_ENV"
+          asset=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq "[.[] | select(.name == \"Android native $runtime\") | .assets[] | select(.name == \"app-release.apk\")] | sort_by(.created_at) | last | select(. != null) | \"\(.id) \(.created_at)\"")
+          read -r id created <<< "$asset" || true
+          # APK build sau commit này đã chứa sẵn bản mới, không có gì để nhận
+          if [ -z "$id" ] || [ "$(date -d "$created" +%s)" -ge "$(git log -1 --format=%ct)" ]; then
+            echo "::notice::Chưa có APK cũ hơn commit này cho native $runtime, bỏ qua"
+            exit 0
+          fi
+          gh api -H 'Accept: application/octet-stream' "repos/$GH_REPO/releases/assets/$id" > app-release.apk
+          echo "found=true" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      - name: Enable KVM
+        if: steps.apk.outputs.found
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: steps.apk.outputs.found
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 scripts/android_update_check.py app-release.apk "$RUNTIME" "$COMMIT" update-check
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.apk.outputs.found
+        with:
+          name: update-check
+          path: update-check
+          retention-days: 7
