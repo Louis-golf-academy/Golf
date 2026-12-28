@@ -48,6 +48,14 @@ test('gộp video: bỏ trùng, mới nhất trước, giới hạn mỗi nhóm'
   assert.deepEqual(mergeVideos([v('a', 10), v('b', 12), v('a', 10), v('c', 11, 'B'), v('d', 9)], () => 2).map((x) => x.id), ['b', 'a']);
 });
 
+test('một kênh không chiếm hết tin tức và highlights', () => {
+  const v = (id, channel, group) => ({ id: `${channel}${id}`, title: `${channel} ${id}`, channel, group, publishedAt: `2026-12-${20 - id}T00:00:00Z` });
+  const ten = Array.from({ length: 10 }, (_, i) => i);
+  const out = mergeVideos([...ten.map((i) => v(i, 'TGL', 'highlights')), v(15, 'PGA', 'highlights'), ...ten.map((i) => v(i, 'VN', 'vietnam'))]);
+  const count = (c) => out.filter((x) => x.channel === c).length;
+  assert.deepEqual([count('TGL'), count('PGA'), count('VN')], [6, 1, 10]);
+});
+
 test('kênh lỗi thì giữ video cũ còn hạn, bỏ video quá hạn', async (t) => {
   const now = Date.parse('2026-12-27T00:00:00Z');
   const old = (id, fetchedAt) => ({ id, title: id, channel: 'VGA', group: 'vietnam', publishedAt: '2026-10-01T00:00:00Z', fetchedAt });
