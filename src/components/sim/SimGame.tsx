@@ -51,7 +51,7 @@ function Lobby({ api, onBag }: { api: RoundApi; onBag: () => void }) {
         </View>
       )}
       <View style={st.cover}>
-        <Image source={IMAGES[hole.id].green} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <Image source={IMAGES[hole.id].green} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" />
         <View style={st.coverText}>
           <Text style={st.coverTitle}>{hole.name}</Text>
           <Text style={st.coverSub}>
