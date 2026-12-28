@@ -105,6 +105,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="lesson/[id]" options={{ title: '' }} />
         <Stack.Screen name="setup" options={{ title: 'Hồ sơ golfer' }} />
         <Stack.Screen name="drill/[id]" options={{ title: 'Tự luyện' }} />
+        <Stack.Screen name="credits" options={{ title: 'Nguồn ảnh' }} />
         <Stack.Screen name="videos" options={{ title: 'Video học tập' }} />
         <Stack.Screen name="news" options={{ title: 'Golf hôm nay' }} />
         <Stack.Screen name="watch/[id]" options={{ title: 'Golf hôm nay' }} />

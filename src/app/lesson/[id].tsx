@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
@@ -7,6 +8,7 @@ import { PageView } from '../../components/PageView';
 import { PracticeCard } from '../../components/PracticeCard';
 import { Quiz } from '../../components/Quiz';
 import { getLesson, lessons, niceTitle, pageKey, pageLabel } from '../../content';
+import { lessonPhoto } from '../../content/photos';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
 
@@ -64,7 +66,8 @@ export default function LessonScreen() {
       </View>
 
       <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 18, paddingBottom: 24, width: '100%', maxWidth: 860, alignSelf: 'center' }}>
-        {isQuiz ? <Quiz key={id} lesson={id} /> : <PageView page={current} />}
+        {page === 0 && <Image source={lessonPhoto(id)} style={st.photo} contentFit="cover" />}
+        {isQuiz ? <Quiz key={id} lesson={id} /> : <PageView page={current} lesson={id} />}
         {isPlan && <PracticeCard lesson={id} />}
         {isPlan && (
           <View style={st.notes}>
@@ -119,6 +122,7 @@ const st = StyleSheet.create({
   tabActive: { backgroundColor: colors.green },
   tabText: { color: colors.green, fontWeight: '600', fontSize: 14 },
   tabTextActive: { color: '#fff' },
+  photo: { width: '100%', height: 190, borderRadius: radius, marginBottom: 16, backgroundColor: colors.greenSoft },
   notes: { backgroundColor: colors.card, borderRadius: radius, padding: 16, marginTop: 14, borderWidth: 1, borderColor: colors.line },
   notesTitle: { fontSize: 16, fontWeight: '700', color: colors.green, marginBottom: 6 },
   label: { fontSize: 13, color: colors.muted, marginTop: 8, marginBottom: 4 },

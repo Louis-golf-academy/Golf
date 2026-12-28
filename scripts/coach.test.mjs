@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CHECKS, DRILLS, lessonDrills } from '../src/content/drills.ts';
 import { GOALS, goalDrills, kpiStatus, nextLesson, parseHandicap, todayDrill } from '../src/lib/coach.ts';
+import { abilities, abilitiesBefore, nextAxis } from '../src/lib/ability.ts';
 import { emptyProgress, mergeProgress } from '../src/lib/progressState.ts';
 
 const { lessons } = JSON.parse(readFileSync(new URL('../src/content/content.json', import.meta.url), 'utf8'));
@@ -69,4 +70,32 @@ test('gộp hai máy: giữ mọi lần ghi, hồ sơ sửa sau thắng', () => 
   assert.deepEqual(m.scores.tee.map((s) => s.hit), [6, 4]);
   assert.equal(m.checks.safety, true);
   assert.equal(m.profile.goal, 12);
+});
+
+test('lục giác năng lực: chỉ tính trục có kết quả, so với 30 ngày trước', () => {
+  const at = (iso, hit, of = 10) => ({ date: `${iso}T05:00:00.000Z`, hit, of });
+  const round = (id, date, iq) => ({ id, date: `${date}T05:00:00.000Z`, tee: 0, level: 'b90', holes: [{ hole: 'lb-1a', strokes: 5, putts: 2, penalties: 0, fairway: true, gir: false, parts: { tee: [1, iq, 0], putt: [1, iq, 0] } }] });
+  const value = (axes, key) => axes.find((a) => a.key === key).value;
+  const empty = abilities({}, {}, now);
+  assert.equal(empty.length, 6);
+  assert.ok(empty.every((a) => a.value === null));
+  assert.deepEqual([nextAxis(empty).axis.key, nextAxis(empty).measured], ['driver', false]);
+
+  const s = {
+    'putt-1m': [at('2026-12-27', 9), at('2026-12-20', 8), at('2026-12-10', 7), at('2026-11-01', 2)],
+    'lag-putt': [at('2026-12-26', 3, 9)],
+    tee: [at('2026-12-25', 6)],
+    'chip-10': [at('2026-12-24', 5)],
+  };
+  const r = { a: round('a', '2026-12-20', 80), b: round('b', '2026-11-02', 60) };
+  const cur = abilities(s, r, now);
+  assert.equal(value(cur, 'putt'), 57); // (80 + 33,3) / 2, lần thứ tư của putt-1m không tính
+  assert.equal(value(cur, 'driver'), 60);
+  assert.equal(value(cur, 'approach'), null);
+  assert.equal(value(cur, 'steady'), 57); // 4 trong 7 lượt đạt
+  assert.equal(value(cur, 'tactics'), 70);
+  assert.equal(nextAxis(cur).axis.key, 'approach');
+  const old = abilitiesBefore(s, r, now);
+  assert.deepEqual([value(old, 'putt'), value(old, 'driver'), value(old, 'steady'), value(old, 'tactics')], [20, null, null, 60]);
+  assert.equal(nextAxis(abilities({ ...s, 'iron-7': [at('2026-12-27', 9)] }, r, now)).axis.key, 'short');
 });

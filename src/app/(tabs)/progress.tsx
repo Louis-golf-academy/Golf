@@ -1,16 +1,16 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AbilityCard } from '../../components/AbilityCard';
 import { ProgressBar } from '../../components/ProgressBar';
 import { lessons, niceTitle, pageKey, pageLabel, videos } from '../../content';
 import { PASS_SCORE } from '../../content/quizzes';
 import { confirmDestructive } from '../../lib/confirm';
-import { FOCUSES, hcpText, kpiStatus } from '../../lib/coach';
+import { kpiStatus } from '../../lib/coach';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
-import { LEVELS } from '../../sim/config.ts';
 
 export default function ProgressScreen() {
-  const { done, notes, totalProgress, reset, quiz, kpi, scores, checks, watched, profile } = useProgress();
+  const { done, notes, totalProgress, reset, quiz, kpi, scores, checks, watched } = useProgress();
   const quizPassed = lessons.filter((l) => (quiz[l.id]?.best ?? 0) >= PASS_SCORE).length;
   const kpiPassed = lessons.filter((l) => kpiStatus(l.id, { kpi, scores, checks }) === 'passed').length;
   const seen = videos.filter((v) => watched[v.url]).length;
@@ -22,24 +22,7 @@ export default function ProgressScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, width: '100%', maxWidth: 860, alignSelf: 'center' }}>
-      <Pressable onPress={() => router.push('/setup')} accessibilityRole="button" style={({ pressed }) => [st.card, pressed && { opacity: 0.85 }]}>
-        <Text style={st.head}>Hồ sơ golfer</Text>
-        {profile ? (
-          <>
-            <Text style={st.text}>
-              {LEVELS[profile.level].label}, ưu tiên {FOCUSES.find((f) => f.key === profile.focus)?.label.toLowerCase()}
-            </Text>
-            <View style={st.stats}>
-              <Stat n={profile.handicap === null ? '–' : hcpText(profile.handicap)} label="Handicap" />
-              <Stat n={profile.goal === null ? '–' : hcpText(profile.goal)} label="Mục tiêu" />
-              <Stat n={String(trained)} label="Lượt tự luyện" />
-            </View>
-            <Text style={st.edit}>Sửa hồ sơ</Text>
-          </>
-        ) : (
-          <Text style={st.edit}>Thiết lập trong 3 bước</Text>
-        )}
-      </Pressable>
+      <AbilityCard />
       <View style={st.summary}>
         <Text style={st.head}>Tiến độ học tập</Text>
         <Text style={st.big}>{Math.round(totalProgress * 100)}%</Text>
@@ -49,6 +32,7 @@ export default function ProgressScreen() {
           <Stat n={`${quizPassed}/12`} label="Kiểm tra đạt" />
           <Stat n={`${kpiPassed}/12`} label="KPI đạt" />
           <Stat n={`${seen}/${videos.length}`} label="Video đã xem" />
+          <Stat n={String(trained)} label="Lượt tự luyện" />
         </View>
       </View>
 
@@ -110,8 +94,6 @@ function Stat({ n, label }: { n: string; label: string }) {
 
 const st = StyleSheet.create({
   head: { fontSize: 17, fontWeight: '800', color: colors.green },
-  text: { fontSize: 15, lineHeight: 21, color: colors.ink },
-  edit: { fontSize: 15, fontWeight: '700', color: colors.greenMid },
   stats: { flexDirection: 'row', marginTop: 8, gap: 8 },
   summary: { backgroundColor: colors.card, borderRadius: radius, padding: 18, gap: 8, marginBottom: 14, borderWidth: 1, borderColor: colors.line },
   big: { fontSize: 36, fontWeight: '800', color: colors.green },

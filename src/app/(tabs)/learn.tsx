@@ -1,10 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProgressBar } from '../../components/ProgressBar';
 import { PHASES, lessons, niceTitle, videos } from '../../content';
+import { lessonPhoto } from '../../content/photos';
 import { nextLesson, todayDrill } from '../../lib/coach';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
@@ -58,8 +60,11 @@ export default function Learn() {
                   style={({ pressed }) => [st.card, pressed && { opacity: 0.8 }]}
                   onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(l.id) } })}
                 >
-                  <View style={[st.num, p === 1 && { backgroundColor: colors.greenMid }]}>
-                    {p === 1 ? <Ionicons name="checkmark" size={20} color="#fff" /> : <Text style={st.numText}>{String(l.id).padStart(2, '0')}</Text>}
+                  <View style={st.photo}>
+                    <Image source={lessonPhoto(l.id)} style={StyleSheet.absoluteFill} contentFit="cover" />
+                    <View style={[st.num, p === 1 && { backgroundColor: colors.greenMid }]}>
+                      {p === 1 ? <Ionicons name="checkmark" size={16} color="#fff" /> : <Text style={st.numText}>{l.id}</Text>}
+                    </View>
                   </View>
                   <View style={{ flex: 1, gap: 6 }}>
                     <Text style={st.cardTitle}>{niceTitle(l.title)}</Text>
@@ -76,6 +81,9 @@ export default function Learn() {
         </View>
       ))}
       <Text style={st.footer}>Tài liệu đào tạo nội bộ · Không phải giáo trình cấp chứng chỉ PGA.</Text>
+      <Pressable onPress={() => router.push('/credits')} accessibilityRole="link" style={st.credits}>
+        <Text style={st.creditsText}>Nguồn ảnh</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -106,11 +114,14 @@ const st = StyleSheet.create({
   cta: { marginTop: 18, backgroundColor: '#fff', borderRadius: 999, minHeight: 48, paddingVertical: 10, paddingHorizontal: 18, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8 },
   ctaText: { color: colors.green, fontWeight: '700', fontSize: 15, flexShrink: 1 },
   phase: { fontSize: 12, fontWeight: '800', letterSpacing: 1.2, color: colors.muted, marginTop: 22, marginBottom: 8 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: radius, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
-  num: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.greenSoft, alignItems: 'center', justifyContent: 'center' },
-  numText: { color: colors.green, fontWeight: '800', fontSize: 16 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: radius, padding: 10, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
+  photo: { width: 96, height: 80, borderRadius: 10, overflow: 'hidden', backgroundColor: colors.greenSoft },
+  num: { position: 'absolute', left: 6, top: 6, minWidth: 28, height: 28, borderRadius: 14, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
+  numText: { color: '#fff', fontWeight: '800', fontSize: 14 },
   cardTitle: { fontSize: 16, fontWeight: '700', color: colors.ink },
   quizTag: { fontSize: 13, fontWeight: '700', color: colors.greenMid },
   cardSub: { fontSize: 14, lineHeight: 19, color: colors.muted },
+  credits: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
+  creditsText: { color: colors.greenMid, fontSize: 14, fontWeight: '700' },
   footer: { textAlign: 'center', color: colors.muted, fontSize: 12, marginTop: 20, paddingHorizontal: 24 },
 });

@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -6,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DrillCounter } from '../../components/DrillCounter';
 import { getLesson, niceTitle } from '../../content';
 import { drillOf, type Drill } from '../../content/drills';
+import { drillPhoto } from '../../content/photos';
 import { passedBy } from '../../lib/coach';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
@@ -54,6 +56,7 @@ function Practice({ drill }: { drill: Drill }) {
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ title: 'Tự luyện' }} />
       <ScrollView contentContainerStyle={st.page}>
+        <Image source={drillPhoto(drill)} style={st.photo} contentFit="cover" />
         <Text style={st.title}>{drill.title}</Text>
         <Text style={st.meta}>
           {[drill.minutes && `${drill.minutes} phút`, drill.gear].filter(Boolean).join(' · ')}
@@ -108,6 +111,7 @@ function Practice({ drill }: { drill: Drill }) {
 
 const st = StyleSheet.create({
   page: { padding: 16, paddingBottom: 24, gap: 12, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  photo: { width: '100%', height: 160, borderRadius: radius, backgroundColor: colors.greenSoft },
   title: { fontSize: 24, lineHeight: 31, fontWeight: '800', color: colors.green },
   meta: { fontSize: 14, lineHeight: 20, color: colors.muted },
   how: { fontSize: 16, lineHeight: 24, color: colors.ink },

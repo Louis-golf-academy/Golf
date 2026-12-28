@@ -9,9 +9,10 @@ import { Scoreboard } from '../../components/Scoreboard';
 import { TodayCard } from '../../components/TodayCard';
 import { IMAGES } from '../../components/sim/HoleMap';
 import { parOf } from '../../components/sim/RoundSummary';
-import { getLesson, lessons, niceTitle, type Lesson } from '../../content';
-import { images } from '../../content/images';
+import { getLesson, lessons, niceTitle } from '../../content';
 import { domesticFirst, newsFirst, pickFeatured } from '../../content/live';
+import { lessonPhoto } from '../../content/photos';
+import { recentHoles } from '../../lib/ability';
 import { alertsSupported } from '../../lib/alerts';
 import { authEnabled } from '../../lib/auth';
 import { hcpText, nextLesson, todayDrill } from '../../lib/coach';
@@ -72,7 +73,7 @@ export default function Today() {
 function Me() {
   const { ready, profile } = useProgress();
   const { history } = useGame();
-  const holes = Object.values(history).flatMap((r) => r.holes);
+  const holes = recentHoles(history);
   if (!ready) return <View style={{ height: 96 }} />;
   if (!profile)
     return (
@@ -91,7 +92,7 @@ function Me() {
       <View style={st.stats}>
         <Stat label="Handicap" value={handicap === null ? null : hcpText(handicap)} note={LEVELS[profile.level].label} />
         <Stat label="Mục tiêu" value={goal === null ? null : hcpText(goal)} note={left === null ? 'Đặt mục tiêu' : left > 0 ? `Còn ${hcpText(left)} gậy` : 'Đã tới mục tiêu'} />
-        <Stat label="Strategy IQ" value={holes.length ? String(totalsOf(holes, parOf).iq) : null} note={holes.length ? `Trung bình ${holes.length} hố` : 'Chưa chơi hố nào'} gold />
+        <Stat label="Strategy IQ" value={holes.length ? String(totalsOf(holes, parOf).iq) : null} note={holes.length ? `${holes.length} hố gần nhất` : 'Chưa chơi hố nào'} gold />
       </View>
     </Pressable>
   );
@@ -107,19 +108,13 @@ function Stat({ label, value, note, gold = false }: { label: string; value: stri
   );
 }
 
-const cover = (lesson: Lesson) => {
-  const block = lesson.pages.flatMap((p) => p.blocks).find((b) => b.t === 'img');
-  return block?.t === 'img' ? images[block.src] : undefined;
-};
-
 function LessonTile() {
   const { last, lessonProgress, profile, scores } = useProgress();
   const next = nextLesson(last, lessonProgress, profile, todayDrill(profile, scores).drill, lessons.length);
   const lesson = getLesson(next.lesson) ?? lessons[0];
   return (
     <Tile
-      image={cover(lesson)}
-      whole
+      image={lessonPhoto(lesson.id)}
       title={next.started ? 'Học tiếp' : 'Bắt đầu học'}
       text={`Buổi ${lesson.id} · ${niceTitle(lesson.title)}`}
       onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(lesson.id), page: String(next.page) } })}
@@ -147,11 +142,10 @@ function GameTile() {
   );
 }
 
-/** `whole`: hình vẽ trong giáo trình, hiện trọn chứ không cắt */
-function Tile({ image, whole = false, title, text, onPress }: { image?: number; whole?: boolean; title: string; text: string; onPress: () => void }) {
+function Tile({ image, title, text, onPress }: { image: number; title: string; text: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [st.tile, pressed && { opacity: 0.85 }]}>
-      <View style={st.tileImg}>{image !== undefined && <Image source={image} style={{ width: '100%', height: '100%' }} resizeMode={whole ? 'contain' : 'cover'} />}</View>
+      <View style={st.tileImg}><Image source={image} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" /></View>
       <View style={{ padding: 12, gap: 2 }}>
         <Text style={st.tileTitle}>{title}</Text>
         <Text style={st.tileText} numberOfLines={3}>
@@ -235,7 +229,7 @@ const st = StyleSheet.create({
   more: { color: colors.greenMid, fontWeight: '700', fontSize: 15 },
   muted: { fontSize: 14, lineHeight: 20, color: colors.muted },
   tile: { flex: 1, backgroundColor: colors.card, borderRadius: radius, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
-  tileImg: { height: 92, overflow: 'hidden', backgroundColor: colors.greenSoft },
+  tileImg: { flexGrow: 1, minHeight: 110, overflow: 'hidden', backgroundColor: colors.greenSoft },
   tileTitle: { fontSize: 16, lineHeight: 21, fontWeight: '800', color: colors.ink },
   tileText: { fontSize: 14, lineHeight: 19, color: colors.muted },
 });

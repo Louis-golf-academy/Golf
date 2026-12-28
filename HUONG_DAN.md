@@ -9,12 +9,16 @@ App viết bằng Expo (React Native), một mã nguồn chạy cả Android và
 - **Học**: 12 buổi chia 3 giai đoạn. Mỗi buổi có 4 bài đọc, video thị phạm ngay dưới mỗi bài, 1 trang thực hành và 1 bài kiểm tra 4 câu (đạt từ 3/4). Bấm vào hình để mở toàn màn hình và phóng 1x/2x/3x.
 - **Video học** (trong Học): tách riêng khỏi video bản tin; thư viện 74 video thị phạm của V4, lọc theo trình độ và mục tiêu (nền tảng, gậy sắt, hybrid & wood, driver, short game, putting, luật) và tìm theo từ khóa; đánh dấu video đã xem.
 - **Tập**: bài tự luyện theo kỹ năng hoặc theo mục tiêu Break 100/90/80, nhập kết quả bằng nút cộng trừ, app tự so với mức đạt và giữ lịch sử. Phần Giáo trình giữ KPI và checklist của 12 buổi; kết quả tự luyện được tính vào KPI của buổi tương ứng.
-- **Tiến độ**: phần trăm bài đã học, số bài kiểm tra đạt, số KPI đạt, số video đã xem; ghi chú "Kết quả / Lỗi cần ôn" từng buổi.
+- **Tiến độ**: lục giác năng lực 6 trục (Driver, Approach, Short game, Putting, Ổn định, Chiến thuật) so với 30 ngày trước, handicap hiện tại và mục tiêu; phần trăm bài đã học, số bài kiểm tra đạt, số KPI đạt, số video đã xem; ghi chú "Kết quả / Lỗi cần ôn" từng buổi.
 - **Tra cứu** (trong Học): lộ trình, bảng setup theo nhóm gậy, đánh giá cuối khóa, nhật ký, từ điển Anh–Việt, nguồn tham khảo.
 
 Tài khoản và tiến độ lưu ở Supabase sau khi cấu hình theo mục 8; chưa cấu hình thì dữ liệu chỉ nằm trên máy học viên. Quản lý lớp, giao bài và nhận xét video swing thuộc giai đoạn 2.
 
 Câu hỏi kiểm tra nằm trong `src/content/quizzes.ts`, soạn theo nội dung V4; anh có thể sửa câu chữ, đáp án (`answer` đếm từ 0) và lời giải thích ở đó.
+
+Cách tính lục giác năng lực nằm trong `src/lib/ability.ts`: bốn trục kỹ năng là tỷ lệ thành công của 3 lần ghi gần nhất mỗi bài, Ổn định là phần trăm lượt đạt mức trong 10 lượt gần nhất, Chiến thuật là Strategy IQ của 9 hố 2D gần nhất. Trục chưa có dữ liệu thì để trống.
+
+**Ảnh**: ảnh chụp nằm trong `assets/photos/`, khai báo ở `src/content/photos.ts` kèm tác giả và đường link. Tất cả lấy từ Flickr theo giấy phép CC BY 2.0 (tìm qua bộ dữ liệu Open Images), giấy phép này bắt buộc ghi tên tác giả nên không được bỏ màn hình Học > Nguồn ảnh. Tám hình vị trí bóng được vẽ lại (`assets/lessons/stance*.webp`, khai báo ở `src/content/figures.ts`). Ảnh xem trước của video học lấy theo mã YouTube trong `src/content/videoThumbs.ts`; thêm video mới thì thêm một dòng ở đó, không thêm thì thẻ dùng ảnh của buổi học.
 
 Bài tự luyện và mức đạt nằm trong `src/content/drills.ts`; thứ tự gợi ý bài trong ngày và danh sách bài theo mục tiêu nằm trong `src/lib/coach.ts`. Sửa xong chạy `npm run test:coach`.
 
