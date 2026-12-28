@@ -63,6 +63,10 @@ python3 scripts/post_process.py /tmp/content.json assets/lessons src/content/con
 ```
 Script dựa trên kiểu đoạn văn của file Word (Kicker "BUỔI NN / … • BÀI ĐỌC n/4", Heading 1, Heading 2, Caption), nên giữ nguyên các kiểu này khi sửa giáo trình. Đưa thay đổi lên nhánh `main` là web và app Android tự nhận, xem mục 9.
 
+Hai video trong bản Word V4 không còn trên YouTube nên đã được thay trong app (28/12/2026). Sửa luôn trong file Word trước khi chuyển lại, nếu không link cũ sẽ quay về:
+- Buổi 2, bài 4 và buổi 12, bài 3: Jason Baile, Quy trình căn hướng → Justin Parsons, https://www.youtube.com/watch?v=6MB-0CQZZ48
+- Buổi 6, bài 3: Jason Baile, Nền tảng backswing → Justin Parsons, https://www.youtube.com/watch?v=cwAJ9URTKME
+
 ## 6. Tin tức, video, bảng điểm và lịch giải
 - GitHub Actions hẹn chạy hai lần mỗi giờ, vì GitHub hay chạy trễ, để giờ nào cũng có bản mới: `scripts/news/build.mjs` đọc các RSS trong `scripts/news/sources.json`, lọc tin golf, tạo `news.json` rồi phát hành cùng bản web. App tải file này, không cần máy chủ và không cần nộp lại kho.
 - **Thêm hoặc bỏ báo**: sửa `scripts/news/sources.json`. `golfOnly: false` nghĩa là RSS thể thao chung, script tự lọc tin golf. Không dùng RSS của Google News: điều khoản của họ chỉ cho dùng cá nhân, phi thương mại.
