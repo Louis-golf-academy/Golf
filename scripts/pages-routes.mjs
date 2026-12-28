@@ -9,7 +9,7 @@ const DIST = 'dist';
 const files = await readdir(APP, { recursive: true });
 const routes = files
   .map((f) => f.replaceAll('\\', '/'))
-  .filter((f) => f.endsWith('.tsx') && !f.includes('[') && !f.endsWith('_layout.tsx'))
+  .filter((f) => f.endsWith('.tsx') && !f.includes('[') && !f.includes('+') && !f.endsWith('_layout.tsx'))
   // Thư mục nhóm như (tabs) không nằm trong đường dẫn
   .map((f) => f.replace(/\.tsx$/, '').replace(/\([^)]*\)\//g, ''))
   .filter((r) => r !== 'index');

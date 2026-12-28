@@ -19,7 +19,8 @@ export function PowerBar({ at }: { at: number }) {
 }
 
 /** Nhấn giữ để thanh lực chạy, thả tay để đánh */
-export function HoldButton({ label, onRelease }: { label: string; onRelease: (at: number) => void }) {
+/** `trial`: đang tập thử, chỉ đổi chữ trên nút */
+export function HoldButton({ label, trial = false, onRelease }: { label: string; trial?: boolean; onRelease: (at: number) => void }) {
   const [at, setAt] = useState<number | null>(null);
   const [early, setEarly] = useState(false);
   const start = useRef(0);
@@ -71,7 +72,7 @@ export function HoldButton({ label, onRelease }: { label: string; onRelease: (at
         accessibilityActions={[{ name: 'activate' }]}
         onAccessibilityAction={() => onRelease(target)}
       >
-        <Text style={st.text} selectable={false}>{at === null ? `Giữ để ${label.toLowerCase()}` : 'Thả tay!'}</Text>
+        <Text style={st.text} selectable={false}>{at === null ? `Giữ để ${trial ? 'thử' : label.toLowerCase()}` : 'Thả tay!'}</Text>
       </View>
     </View>
   );

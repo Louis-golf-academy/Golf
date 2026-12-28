@@ -1,18 +1,19 @@
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import type { Block, Page } from '../content';
+import { redrawn } from '../content/figures';
 import { images } from '../content/images';
 import { colors, radius } from '../lib/theme';
 import { VideoCard } from './VideoCard';
 import { ZoomImage } from './ZoomImage';
 
-export function PageView({ page, showTitle = true }: { page: Page; showTitle?: boolean }) {
+export function PageView({ page, showTitle = true, lesson }: { page: Page; showTitle?: boolean; lesson?: number }) {
   return (
     <View>
       {showTitle && !!page.title && <Text style={s.title}>{page.title}</Text>}
       {page.blocks.map((b, i) => (
         <View key={i}>
           {b.t === 'video' && page.blocks[i - 1]?.t !== 'video' && <Text style={s.videoHead}>VIDEO THỊ PHẠM · XEM VÀ TẬP</Text>}
-          <BlockView b={b} first={i === 0} />
+          <BlockView b={b} first={i === 0} lesson={lesson} />
         </View>
       ))}
     </View>
@@ -46,7 +47,7 @@ function LinkedText({ text, links, style }: { text: string; links?: { text: stri
   );
 }
 
-function BlockView({ b, first }: { b: Block; first: boolean }) {
+function BlockView({ b, first, lesson }: { b: Block; first: boolean; lesson?: number }) {
   switch (b.t) {
     case 'h2':
       return <Text style={[s.h2, first && { marginTop: 4 }]}>{b.text}</Text>;
@@ -64,11 +65,11 @@ function BlockView({ b, first }: { b: Block; first: boolean }) {
         </View>
       );
     case 'img': {
-      const src = images[b.src];
+      const src = redrawn[b.src]?.src ?? images[b.src];
       if (!src) return null;
       return (
         <View style={s.figure}>
-          <ZoomImage source={src} ar={b.ar} caption={b.caption} />
+          <ZoomImage source={src} ar={redrawn[b.src]?.ar ?? b.ar} caption={b.caption} />
           {!!b.caption && <Text style={s.caption}>{b.caption}</Text>}
         </View>
       );
@@ -83,7 +84,7 @@ function BlockView({ b, first }: { b: Block; first: boolean }) {
     case 'table':
       return <Table rows={b.rows} />;
     case 'video':
-      return <VideoCard title={b.title} note={b.note} url={b.url} />;
+      return <VideoCard title={b.title} note={b.note} url={b.url} lesson={lesson} />;
   }
 }
 

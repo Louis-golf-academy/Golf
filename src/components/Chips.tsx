@@ -3,7 +3,7 @@ import { colors } from '../lib/theme';
 
 export function Chips<T extends string>({ options, value, onChange }: { options: { key: T; label: string }[]; value: T; onChange: (key: T) => void }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 10 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingVertical: 10 }}>
       {options.map((o) => {
         const on = o.key === value;
         return (
@@ -17,7 +17,7 @@ export function Chips<T extends string>({ options, value, onChange }: { options:
 }
 
 const st = StyleSheet.create({
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.greenSoft },
+  chip: { paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', borderRadius: 999, backgroundColor: colors.greenSoft },
   chipOn: { backgroundColor: colors.green },
-  text: { color: colors.green, fontWeight: '600' },
+  text: { fontSize: 15, color: colors.green, fontWeight: '600' },
 });

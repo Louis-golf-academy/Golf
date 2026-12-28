@@ -1,24 +1,30 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AbilityCard } from '../../components/AbilityCard';
 import { ProgressBar } from '../../components/ProgressBar';
 import { lessons, niceTitle, pageKey, pageLabel, videos } from '../../content';
 import { PASS_SCORE } from '../../content/quizzes';
 import { confirmDestructive } from '../../lib/confirm';
+import { kpiStatus } from '../../lib/coach';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
 
 export default function ProgressScreen() {
-  const { done, notes, totalProgress, reset, quiz, kpi, watched } = useProgress();
+  const { done, notes, totalProgress, reset, quiz, kpi, scores, checks, watched } = useProgress();
   const quizPassed = lessons.filter((l) => (quiz[l.id]?.best ?? 0) >= PASS_SCORE).length;
-  const kpiPassed = lessons.filter((l) => kpi[l.id]?.status === 'passed').length;
+  const kpiPassed = lessons.filter((l) => kpiStatus(l.id, { kpi, scores, checks }) === 'passed').length;
   const seen = videos.filter((v) => watched[v.url]).length;
   const completedLessons = lessons.filter((l) => l.pages.every((_, i) => done[pageKey(l.id, i)])).length;
 
-  const confirmReset = () => confirmDestructive('Xóa tiến độ', 'Xóa toàn bộ tiến độ, ghi chú và kết quả ở tab Chiến thuật?', 'Xóa', reset);
+  const trained = Object.values(scores).reduce((n, list) => n + list.length, 0);
+
+  const confirmReset = () => confirmDestructive('Xóa tiến độ', 'Xóa toàn bộ tiến độ, ghi chú, kết quả luyện tập và kết quả ở tab Chiến thuật?', 'Xóa', reset);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, width: '100%', maxWidth: 860, alignSelf: 'center' }}>
+      <AbilityCard />
       <View style={st.summary}>
+        <Text style={st.head}>Tiến độ học tập</Text>
         <Text style={st.big}>{Math.round(totalProgress * 100)}%</Text>
         <Text style={st.sumText}>{completedLessons}/12 buổi đã hoàn thành</Text>
         <ProgressBar value={totalProgress} height={8} />
@@ -26,6 +32,7 @@ export default function ProgressScreen() {
           <Stat n={`${quizPassed}/12`} label="Kiểm tra đạt" />
           <Stat n={`${kpiPassed}/12`} label="KPI đạt" />
           <Stat n={`${seen}/${videos.length}`} label="Video đã xem" />
+          <Stat n={String(trained)} label="Lượt tự luyện" />
         </View>
       </View>
 
@@ -44,7 +51,7 @@ export default function ProgressScreen() {
                   </Text>
                 </View>
               )}
-              {kpi[l.id]?.status === 'passed' && (
+              {kpiStatus(l.id, { kpi, scores, checks }) === 'passed' && (
                 <View style={[st.chip, { backgroundColor: colors.gold }]}>
                   <Text style={[st.chipText, { color: '#fff' }]}>KPI đạt</Text>
                 </View>
@@ -80,12 +87,13 @@ function Stat({ n, label }: { n: string; label: string }) {
   return (
     <View style={{ flex: 1 }}>
       <Text style={{ fontSize: 18, fontWeight: '800', color: colors.green }}>{n}</Text>
-      <Text style={{ fontSize: 12, color: colors.muted }}>{label}</Text>
+      <Text style={{ fontSize: 13, color: colors.muted }}>{label}</Text>
     </View>
   );
 }
 
 const st = StyleSheet.create({
+  head: { fontSize: 17, fontWeight: '800', color: colors.green },
   stats: { flexDirection: 'row', marginTop: 8, gap: 8 },
   summary: { backgroundColor: colors.card, borderRadius: radius, padding: 18, gap: 8, marginBottom: 14, borderWidth: 1, borderColor: colors.line },
   big: { fontSize: 36, fontWeight: '800', color: colors.green },

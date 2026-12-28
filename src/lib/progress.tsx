@@ -3,7 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 import { lessons, pageKey } from '../content';
 import type { SavedVideo } from '../content/live/videos';
-import { emptyProgress as empty, mergeProgress, type KpiStatus, type Notes, type ProgressState as State } from './progressState';
+import type { Profile } from './coach.ts';
+import { emptyProgress as empty, mergeProgress, mergeScores, type Notes, type ProgressState as State } from './progressState';
 import { mergeRounds, type RoundResult } from '../sim/round.ts';
 import { supabase } from './supabase';
 
@@ -13,7 +14,9 @@ type Ctx = State & {
   setNotes: (lesson: number, notes: Notes) => void;
   setLast: (lesson: number, page: number) => void;
   saveQuiz: (lesson: number, score: number, total: number) => void;
-  addKpiLog: (lesson: number, passed: boolean, note: string) => void;
+  addScore: (drill: string, hit: number, of: number) => void;
+  toggleCheck: (id: string) => void;
+  setProfile: (profile: Omit<Profile, 'at'>) => void;
   toggleDrill: (lesson: number, index: number) => void;
   resetDrills: (lesson: number) => void;
   markWatched: (url: string, value?: boolean) => void;
@@ -134,13 +137,14 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
       return { ...s, quiz: { ...s.quiz, [lesson]: { best: score, total, date: new Date().toISOString() } } };
     });
   }, [setState]);
-  const addKpiLog = useCallback((lesson: number, passed: boolean, note: string) => {
-    setState((s) => {
-      const prev = s.kpi[lesson] ?? { status: 'none' as KpiStatus, logs: [] };
-      const logs = [{ date: new Date().toISOString(), passed, note }, ...prev.logs].slice(0, 30);
-      const status: KpiStatus = passed || prev.status === 'passed' ? 'passed' : 'trying';
-      return { ...s, kpi: { ...s.kpi, [lesson]: { status, logs } } };
-    });
+  const addScore = useCallback((drill: string, hit: number, of: number) => {
+    setState((s) => ({ ...s, scores: { ...s.scores, [drill]: mergeScores([{ date: new Date().toISOString(), hit, of }], s.scores[drill] ?? []) } }));
+  }, [setState]);
+  const toggleCheck = useCallback((id: string) => {
+    setState((s) => ({ ...s, checks: { ...s.checks, [id]: !s.checks[id] } }));
+  }, [setState]);
+  const setProfile = useCallback((profile: Omit<Profile, 'at'>) => {
+    setState((s) => ({ ...s, profile: { ...profile, at: new Date().toISOString() } }));
   }, [setState]);
   const toggleDrill = useCallback((lesson: number, index: number) => {
     setState((s) => {
@@ -160,7 +164,8 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
   const addRound = useCallback((round: RoundResult) => {
     setState((s) => (s.rounds[round.id] ? s : { ...s, rounds: mergeRounds({ [round.id]: round }, s.rounds) }));
   }, [setState]);
-  const reset = useCallback(() => setSaved({ state: empty, pending: 'reset' }), []);
+  // Hồ sơ golfer không phải tiến độ nên giữ lại
+  const reset = useCallback(() => setSaved((s) => ({ state: { ...empty, profile: s.state.profile }, pending: 'reset' })), []);
 
   const value = useMemo<Ctx>(() => {
     const lessonProgress = (id: number) => {
@@ -176,7 +181,9 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
       setNotes,
       setLast,
       saveQuiz,
-      addKpiLog,
+      addScore,
+      toggleCheck,
+      setProfile,
       toggleDrill,
       resetDrills,
       markWatched,
@@ -186,7 +193,7 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
       lessonProgress,
       totalProgress: doneCount / totalPages,
     };
-  }, [state, ready, toggleDone, setNotes, setLast, saveQuiz, addKpiLog, toggleDrill, resetDrills, markWatched, toggleSaved, addRound, reset]);
+  }, [state, ready, toggleDone, setNotes, setLast, saveQuiz, addScore, toggleCheck, setProfile, toggleDrill, resetDrills, markWatched, toggleSaved, addRound, reset]);
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

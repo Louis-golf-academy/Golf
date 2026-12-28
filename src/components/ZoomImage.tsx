@@ -51,7 +51,7 @@ export function ZoomImage({ source, ar, caption }: { source: number; ar: number;
 }
 
 const st = StyleSheet.create({
-  badge: { position: 'absolute', right: 6, top: 6, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 12, padding: 5 },
+  badge: { position: 'absolute', right: -8, top: -8, backgroundColor: 'rgba(14,77,47,0.85)', borderRadius: 12, padding: 5 },
   modal: { flex: 1, backgroundColor: '#111' },
   bar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 14, marginBottom: 8 },
   levels: { flexDirection: 'row', gap: 6 },

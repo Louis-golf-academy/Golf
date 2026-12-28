@@ -1,35 +1,86 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Chips } from '../../components/Chips';
+import { DrillRow } from '../../components/DrillRow';
 import { ProgressBar } from '../../components/ProgressBar';
+import { TodayCard } from '../../components/TodayCard';
 import { getPractice, lessons, niceTitle } from '../../content';
+import { SKILLS } from '../../content/drills';
 import { PASS_SCORE } from '../../content/quizzes';
+import { GOALS, goalDrills, kpiStatus, practiceDrills } from '../../lib/coach';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
 
+type Mode = 'skill' | 'goal' | 'course';
+const MODES: { key: Mode; label: string }[] = [
+  { key: 'skill', label: 'Kỹ năng' },
+  { key: 'goal', label: 'Mục tiêu' },
+  { key: 'course', label: 'Giáo trình' },
+];
+
 export default function Practice() {
-  const { kpi, drills, quiz } = useProgress();
-  const passed = lessons.filter((l) => kpi[l.id]?.status === 'passed').length;
+  const { profile } = useProgress();
+  const [mode, setMode] = useState<Mode>('skill');
+  const [chosen, setGoal] = useState<(typeof GOALS)[number]['key'] | null>(null);
+  const goal = chosen ?? (profile && profile.level !== 'beginner' ? profile.level : 'b100');
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+    <ScrollView contentContainerStyle={st.page}>
+      <Text style={st.section}>Bài hôm nay</Text>
+      <TodayCard />
+      <View style={{ marginTop: 14 }}>
+        <Chips options={MODES} value={mode} onChange={setMode} />
+      </View>
+      {mode === 'skill' &&
+        SKILLS.map((s) => (
+          <View key={s.key}>
+            <Text style={st.section}>{s.label}</Text>
+            {practiceDrills
+              .filter((d) => d.skill === s.key)
+              .map((d) => (
+                <DrillRow key={d.id} drill={d} />
+              ))}
+          </View>
+        ))}
+      {mode === 'goal' && (
+        <>
+          <Chips options={GOALS} value={goal} onChange={setGoal} />
+          <Text style={st.lead}>{GOALS.find((g) => g.key === goal)?.note}</Text>
+          {goalDrills(goal).map((d) => (
+            <DrillRow key={d.id} drill={d} />
+          ))}
+        </>
+      )}
+      {mode === 'course' && <Course />}
+    </ScrollView>
+  );
+}
+
+/** Phần thực hành của 12 buổi: giáo án, checklist và KPI */
+function Course() {
+  const { kpi, scores, checks, drills, quiz } = useProgress();
+  const status = (id: number) => kpiStatus(id, { kpi, scores, checks });
+  const passed = lessons.filter((l) => status(l.id) === 'passed').length;
+  return (
+    <>
       <View style={st.summary}>
         <Text style={st.big}>
-          {passed}/{lessons.length}
+          {passed}/{lessons.length} KPI đã đạt
         </Text>
-        <Text style={st.sumText}>KPI đã đạt. Bấm vào từng buổi để tích checklist tự luyện và ghi kết quả kiểm tra KPI.</Text>
         <ProgressBar value={passed / lessons.length} height={8} />
       </View>
-
       {lessons.map((l) => {
         const p = getPractice(l);
         if (!p) return null;
-        const k = kpi[l.id];
+        const s = status(l.id);
         const doneDrills = p.drills.filter((_, i) => drills[`${l.id}-${i}`]).length;
         const q = quiz[l.id];
         return (
           <Pressable
             key={l.id}
+            accessibilityRole="button"
             style={({ pressed }) => [st.card, pressed && { opacity: 0.85 }]}
             onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(l.id), page: String(p.pageIndex) } })}
           >
@@ -37,43 +88,30 @@ export default function Practice() {
               <Text style={st.title}>
                 Buổi {l.id} · {niceTitle(l.title)}
               </Text>
-              <Ionicons
-                name={k?.status === 'passed' ? 'trophy' : k?.status === 'trying' ? 'barbell' : 'ellipse-outline'}
-                size={20}
-                color={k?.status === 'passed' ? colors.gold : k?.status === 'trying' ? '#B9770E' : colors.muted}
-              />
+              <Ionicons name={s === 'passed' ? 'trophy' : s === 'trying' ? 'barbell' : 'ellipse-outline'} size={20} color={s === 'passed' ? colors.gold : s === 'trying' ? '#B9770E' : colors.muted} />
             </View>
             <Text style={st.kpi} numberOfLines={3}>
               {p.kpi}
             </Text>
-            <View style={st.meta}>
-              <Text style={st.metaText}>
-                Tự luyện {doneDrills}/{p.drills.length}
-              </Text>
-              <Text style={st.metaText}>·</Text>
-              <Text style={[st.metaText, q && q.best >= PASS_SCORE && { color: colors.greenMid }]}>{q ? `Kiểm tra ${q.best}/${q.total}` : 'Chưa làm kiểm tra'}</Text>
-              {!!k?.logs.length && (
-                <>
-                  <Text style={st.metaText}>·</Text>
-                  <Text style={st.metaText}>{k.logs.length} lần ghi KPI</Text>
-                </>
-              )}
-            </View>
+            <Text style={st.meta}>
+              {s === 'passed' ? 'KPI đạt' : s === 'trying' ? 'KPI đang luyện' : 'Chưa đo KPI'} · Tự luyện {doneDrills}/{p.drills.length} · {q ? `Kiểm tra ${q.best}/${q.total}${q.best >= PASS_SCORE ? ', đạt' : ''}` : 'Chưa làm kiểm tra'}
+            </Text>
           </Pressable>
         );
       })}
-    </ScrollView>
+    </>
   );
 }
 
 const st = StyleSheet.create({
-  summary: { backgroundColor: colors.card, borderRadius: radius, padding: 18, gap: 8, marginBottom: 14, borderWidth: 1, borderColor: colors.line },
-  big: { fontSize: 36, fontWeight: '800', color: colors.green },
-  sumText: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  page: { padding: 16, paddingBottom: 32, width: '100%', maxWidth: 860, alignSelf: 'center' },
+  section: { fontSize: 18, fontWeight: '800', color: colors.green, marginTop: 6, marginBottom: 10 },
+  lead: { fontSize: 15, lineHeight: 22, color: colors.ink, marginBottom: 12 },
+  summary: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 10, marginTop: 4, marginBottom: 12, borderWidth: 1, borderColor: colors.line },
+  big: { fontSize: 20, fontWeight: '800', color: colors.green },
   card: { backgroundColor: colors.card, borderRadius: radius, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.line, gap: 8 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  title: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink },
-  kpi: { fontSize: 14, color: colors.ink, lineHeight: 20 },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  metaText: { fontSize: 12, color: colors.muted, fontWeight: '600' },
+  title: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.ink },
+  kpi: { fontSize: 15, lineHeight: 21, color: colors.ink },
+  meta: { fontSize: 13, lineHeight: 19, color: colors.muted, fontWeight: '600' },
 });

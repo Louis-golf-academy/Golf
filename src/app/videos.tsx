@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Chips } from '../../components/Chips';
-import { VideoCard } from '../../components/VideoCard';
-import { PHASES, lessons, niceTitle, videos } from '../../content';
-import { useProgress } from '../../lib/progress';
-import { plain } from '../../lib/text';
-import { colors } from '../../lib/theme';
+import { Chips } from '../components/Chips';
+import { VideoCard } from '../components/VideoCard';
+import { PHASES, lessons, niceTitle, videos } from '../content';
+import { useProgress } from '../lib/progress';
+import { plain } from '../lib/text';
+import { colors } from '../lib/theme';
 
 const GROUPS = [
   { key: 'all', label: 'Mọi mục tiêu', ids: lessons.map((l) => l.id) },
@@ -45,7 +45,7 @@ export default function Videos() {
       sections={sections}
       keyExtractor={(v) => v.id}
       stickySectionHeadersEnabled={false}
-      contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 32, width: '100%', maxWidth: 860, alignSelf: 'center' }}
       ListHeaderComponent={
         <View>
           <Text style={st.lead}>
@@ -67,7 +67,7 @@ export default function Videos() {
         </View>
       }
       renderSectionHeader={({ section }) => <Text style={st.section}>{section.title}</Text>}
-      renderItem={({ item }) => <VideoCard title={item.title} note={item.note} url={item.url} meta={item.pageTitle} />}
+      renderItem={({ item }) => <VideoCard title={item.title} note={item.note} url={item.url} meta={item.pageTitle} lesson={item.lesson} row />}
       ListEmptyComponent={<Text style={st.lead}>Không tìm thấy video phù hợp.</Text>}
     />
   );

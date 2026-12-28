@@ -37,7 +37,7 @@ export function TacticsHome({ onPlay, onBag, onResult, onDropNine }: { onPlay: (
         <View style={{ flexDirection: 'row', marginTop: 4 }}>
           <Stat n={String(nines.length)} label="Vòng đã chơi" />
           <Stat n={best === null ? '–' : `${best} (${vsPar(best - PAR)})`} label="Vòng tốt nhất" />
-          <Stat n={iq === null ? '–' : String(iq)} label="Strategy IQ" />
+          <Stat n={iq === null ? '–' : String(iq)} label={iq === null ? 'Strategy IQ' : `IQ trung bình ${rounds.reduce((n, r) => n + r.holes.length, 0)} hố`} />
         </View>
       </View>
 

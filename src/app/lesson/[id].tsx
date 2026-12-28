@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
@@ -7,6 +8,7 @@ import { PageView } from '../../components/PageView';
 import { PracticeCard } from '../../components/PracticeCard';
 import { Quiz } from '../../components/Quiz';
 import { getLesson, lessons, niceTitle, pageKey, pageLabel } from '../../content';
+import { lessonPhoto } from '../../content/photos';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
 
@@ -63,8 +65,9 @@ export default function LessonScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 18, paddingBottom: 24 }}>
-        {isQuiz ? <Quiz key={id} lesson={id} /> : <PageView page={current} />}
+      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 18, paddingBottom: 24, width: '100%', maxWidth: 860, alignSelf: 'center' }}>
+        {page === 0 && <Image source={lessonPhoto(id)} style={st.photo} contentFit="cover" />}
+        {isQuiz ? <Quiz key={id} lesson={id} /> : <PageView page={current} lesson={id} />}
         {isPlan && <PracticeCard lesson={id} />}
         {isPlan && (
           <View style={st.notes}>
@@ -115,16 +118,17 @@ const st = StyleSheet.create({
   header: { backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.line, paddingTop: 12 },
   lessonTitle: { fontSize: 15, fontWeight: '700', color: colors.muted, paddingHorizontal: 18 },
   tabs: { paddingHorizontal: 14, paddingVertical: 10, gap: 8 },
-  tab: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.greenSoft },
+  tab: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, minHeight: 44, borderRadius: 999, backgroundColor: colors.greenSoft },
   tabActive: { backgroundColor: colors.green },
   tabText: { color: colors.green, fontWeight: '600', fontSize: 14 },
   tabTextActive: { color: '#fff' },
+  photo: { width: '100%', height: 190, borderRadius: radius, marginBottom: 16, backgroundColor: colors.greenSoft },
   notes: { backgroundColor: colors.card, borderRadius: radius, padding: 16, marginTop: 14, borderWidth: 1, borderColor: colors.line },
   notesTitle: { fontSize: 16, fontWeight: '700', color: colors.green, marginBottom: 6 },
   label: { fontSize: 13, color: colors.muted, marginTop: 8, marginBottom: 4 },
   input: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 10, fontSize: 15, color: colors.ink, backgroundColor: '#FBFCFB', textAlignVertical: 'top' },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 12, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line },
-  doneBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 },
+  doneBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6, minHeight: 48 },
   next: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.green, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 999 },
   nextText: { color: '#fff', fontWeight: '700', fontSize: 15 },
 });

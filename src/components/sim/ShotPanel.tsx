@@ -1,21 +1,26 @@
-import { useEffect, useRef, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../../lib/theme';
 import { playable } from '../../sim/bag.ts';
 import { KIND_LABEL, SIM } from '../../sim/config.ts';
 import { hit, kindsAt, NO_LUCK, plan, type World } from '../../sim/engine.ts';
 import { aimText, caddieText, clubLine, far, near, slopeText } from '../../sim/text.ts';
-import type { Ball, Choice, ShotKind, Unit } from '../../sim/types.ts';
+import type { Ball, Choice, Club, ClubGroup, ShotKind, Unit } from '../../sim/types.ts';
 import { Slider } from './Slider';
 
-const CLUB_W = 78;
+/** Mỗi hàng một nhóm gậy, để thấy cả túi cùng lúc mà không phải cuộn ngang */
+const ROWS: ClubGroup[][] = [['driver', 'wood', 'hybrid'], ['long', 'mid'], ['wedge']];
 
-export function ShotPanel({ world, ball, choice, unit, caddie, onChoice, onKind, onCaddie }: {
+export function ShotPanel({ world, ball, choice, unit, caddie, side, wide, onChoice, onKind, onCaddie }: {
   world: World;
   ball: Ball;
   choice: Choice;
   unit: Unit;
   caddie: boolean;
+  /** Nửa bề ngang vùng bóng dễ rơi (yard) */
+  side: number;
+  /** Bảng nằm cạnh bản đồ, đủ chỗ hiện cả túi gậy */
+  wide: boolean;
   onChoice: (c: Choice) => void;
   onKind: (k: ShotKind) => void;
   onCaddie: () => void;
@@ -32,16 +37,15 @@ export function ShotPanel({ world, ball, choice, unit, caddie, onChoice, onKind,
   const nudgeAim = putt ? 0.5 : 1;
   const clubs = playable(world.bag);
 
-  const list = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [picking, setPicking] = useState(false);
   const index = clubs.findIndex((c) => c.id === choice.club);
-  useEffect(() => {
-    // Chỉ cuộn khi tới lượt mới, không giật lúc đang chọn gậy
-    list.current?.scrollTo({ x: Math.max(0, index * (CLUB_W + 8) - 110), animated: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ball, choice.kind]);
+  const pickClub = (c: Club | undefined) => {
+    setPicking(false);
+    if (c) onChoice({ ...choice, club: c.id });
+  };
 
-  const reach = putt ? near(p.roll, unit) : far(full ? p.carry : p.carry + p.roll, unit);
-  const detail = putt ? slopeText(world.hole, choice.aim) : full ? `rồi lăn khoảng ${far(p.roll, unit)}` : `bay ${far(p.carry, unit)}, lăn ${far(p.roll, unit)}`;
+  const reach = putt ? near(p.roll, unit) : far(p.carry + p.roll, unit);
+  const detail = putt ? slopeText(world.hole, choice.aim) : `bay ${far(p.carry, unit)}, lăn ${far(p.roll, unit)}`;
 
   return (
     <View style={{ gap: 8 }}>
@@ -54,24 +58,55 @@ export function ShotPanel({ world, ball, choice, unit, caddie, onChoice, onKind,
           ))}
         </View>
       )}
-      {choice.kind === 'full' && (
-        <ScrollView ref={list} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {clubs.map((c) => {
-            const on = c.id === choice.club;
-            return (
-              <Pressable key={c.id} onPress={() => onChoice({ ...choice, club: c.id })} style={[st.club, on && st.clubOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
-                <Text style={[st.clubName, on && { color: '#fff' }]} numberOfLines={1}>{c.name}</Text>
-                <Text style={[st.clubCarry, on && { color: '#D7EBDD' }]}>{clubLine(c, unit)}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+      {full && !wide && (
+        <View style={st.line}>
+          <Step sign="‹" label="Gậy dài hơn" disabled={index <= 0} onPress={() => pickClub(clubs[index - 1])} />
+          <Pressable onPress={() => setPicking(!picking)} style={st.current} accessibilityRole="button" accessibilityState={{ expanded: picking }} accessibilityHint="Mở để chọn trong cả túi gậy">
+            <Text style={st.currentName}>
+              {clubs[index]?.name} {picking ? '▴' : '▾'}
+            </Text>
+            <Text style={st.currentReach}>
+              Bay {far(p.carry, unit)}, lăn {far(p.roll, unit)}
+            </Text>
+          </Pressable>
+          <Step sign="›" label="Gậy ngắn hơn" disabled={index === clubs.length - 1} onPress={() => pickClub(clubs[index + 1])} />
+        </View>
       )}
-      <View style={st.line}>
-        <Text style={st.label}>{full ? 'Tầm' : putt ? 'Tầm putt' : 'Tầm đánh'}</Text>
-        <Text style={st.value}>{reach}</Text>
-        <Text style={st.sub} numberOfLines={1}>{detail}</Text>
-      </View>
+      {full && (wide || picking) && (
+        <View style={{ gap: 6 }}>
+          {ROWS.map((groups) => clubs.filter((c) => groups.includes(c.group)))
+            .filter((row) => row.length)
+            .map((row) => (
+              <View key={row[0].id} style={st.clubs}>
+                {row.map((c) => {
+                  const on = c.id === choice.club;
+                  return (
+                    <Pressable key={c.id} onPress={() => pickClub(c)} style={[st.club, on && st.clubOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                      <Text style={[st.clubName, on && { color: '#fff' }]} numberOfLines={1}>
+                        {c.name}
+                      </Text>
+                      <Text style={[st.clubCarry, on && { color: '#D7EBDD' }]}>{clubLine(c, unit)}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
+        </View>
+      )}
+      {full && wide && (
+        <View style={st.facts}>
+          <Fact label="Bay" value={far(p.carry, unit)} />
+          <Fact label="Lăn" value={far(p.roll, unit)} />
+          <Fact label="Dễ lệch" value={`±${far(side, unit)}`} />
+        </View>
+      )}
+      {!full && (
+        <View style={st.line}>
+          <Text style={st.label}>{putt ? 'Tầm putt' : 'Tầm đánh'}</Text>
+          <Text style={st.value}>{reach}</Text>
+          <Text style={st.sub} numberOfLines={1}>{detail}</Text>
+        </View>
+      )}
       {!full && (
         <View style={st.line}>
           <Step sign="−" label="Giảm tầm đánh" onPress={() => onChoice({ ...choice, power: Math.max(min, choice.power - step) })} />
@@ -93,9 +128,18 @@ export function ShotPanel({ world, ball, choice, unit, caddie, onChoice, onKind,
   );
 }
 
-function Step({ sign, label, onPress }: { sign: string; label: string; onPress: () => void }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [st.step, pressed && { backgroundColor: colors.greenSoft }]} accessibilityRole="button" accessibilityLabel={label}>
+    <View style={{ flex: 1 }}>
+      <Text style={st.label}>{label}</Text>
+      <Text style={st.fact}>{value}</Text>
+    </View>
+  );
+}
+
+function Step({ sign, label, disabled = false, onPress }: { sign: string; label: string; disabled?: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [st.step, disabled && { opacity: 0.35 }, pressed && { backgroundColor: colors.greenSoft }]} accessibilityRole="button" accessibilityLabel={label}>
       <Text style={st.stepText}>{sign}</Text>
     </Pressable>
   );
@@ -103,20 +147,26 @@ function Step({ sign, label, onPress }: { sign: string; label: string; onPress: 
 
 const st = StyleSheet.create({
   kinds: { flexDirection: 'row', backgroundColor: colors.greenSoft, borderRadius: 12, padding: 3 },
-  kind: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  kind: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   kindOn: { backgroundColor: '#fff' },
   kindText: { fontWeight: '700', fontSize: 15, color: colors.muted },
-  club: { width: CLUB_W, height: 52, borderRadius: 12, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  clubs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  club: { flexGrow: 1, flexBasis: 50, height: 50, paddingHorizontal: 2, borderRadius: 12, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   clubOn: { backgroundColor: colors.green, borderColor: colors.green },
   clubName: { fontSize: 15, fontWeight: '700', color: colors.ink },
   clubCarry: { fontSize: 13, color: colors.muted },
+  current: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.greenSoft },
+  currentName: { fontSize: 18, lineHeight: 23, fontWeight: '800', color: colors.green },
+  currentReach: { fontSize: 14, lineHeight: 19, color: colors.ink },
+  facts: { flexDirection: 'row', gap: 8, paddingVertical: 6 },
+  fact: { fontSize: 20, fontWeight: '800', color: colors.green },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   label: { fontSize: 15, color: colors.muted },
   value: { fontSize: 22, fontWeight: '800', color: colors.green },
   sub: { flex: 1, textAlign: 'right', fontSize: 14, color: colors.ink },
   aim: { textAlign: 'center', fontSize: 15, fontWeight: '600', color: colors.ink },
-  step: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  step: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   stepText: { fontSize: 24, lineHeight: 28, color: colors.green, fontWeight: '600' },
-  caddie: { minHeight: 40, justifyContent: 'center', borderRadius: 10, backgroundColor: colors.warn, paddingHorizontal: 12, paddingVertical: 8 },
+  caddie: { minHeight: 44, justifyContent: 'center', borderRadius: 10, backgroundColor: colors.warn, paddingHorizontal: 12, paddingVertical: 8 },
   caddieText: { fontSize: 14, lineHeight: 19, color: colors.ink },
 });
