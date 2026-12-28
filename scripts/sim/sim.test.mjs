@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bestChoice, judge } from '../../src/sim/advisor.ts';
 import { defaultBag } from '../../src/sim/bag.ts';
-import { bearing, dir, dist, drawLuck, hit, kindsAt, NO_LUCK, reliefs, seeded, spreadOf } from '../../src/sim/engine.ts';
-import { HOLE_1, HOLES } from '../../src/sim/holes.ts';
+import { bearing, dir, dist, drawLuck, hit, kindsAt, lengthFrom, nextTarget, NO_LUCK, reliefs, seeded, spreadOf } from '../../src/sim/engine.ts';
+import { HOLE_1, HOLES, NINE } from '../../src/sim/holes.ts';
+import { mergeRounds, resultOf, totalsOf, vsPar } from '../../src/sim/round.ts';
 import { slopeText } from '../../src/sim/text.ts';
 import { terrainOf } from '../../src/sim/terrain.ts';
 
@@ -129,4 +130,39 @@ test('mô tả dốc khớp với hướng bóng trôi thật', () => {
     const along = (r.end.x - ball.x) * d.x + (r.end.y - ball.y) * d.y;
     if (!/^Ngang/.test(text)) assert.equal(/^Xuống/.test(text), along > 6, `${aim}: ${text} ${along}`);
   }
+});
+
+test('sân A Long Biên: đủ 9 hố, đúng par và chiều dài trên sơ đồ', () => {
+  assert.deepEqual(NINE.map((h) => h.id), [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `lb-${n}a`));
+  assert.deepEqual(NINE.map((h) => h.par), [4, 4, 4, 3, 5, 3, 4, 4, 5]);
+  assert.deepEqual(NINE.map((h) => Math.round(lengthFrom(h, h.tees[0].at))), [473, 449, 381, 188, 543, 199, 383, 480, 539]);
+  assert.deepEqual(NINE.map((h) => h.index).sort(), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  for (const h of NINE) for (const p of h.path?.slice(0, 1) ?? []) assert.equal(terrainOf(h).surfaceAt(p.x, p.y), 'fairway', h.id);
+});
+
+test('hố uốn cong: từ tee ngắm điểm uốn, gần cờ thì ngắm cờ', () => {
+  const h = NINE[8];
+  assert.deepEqual(nextTarget(h, h.tees[0].at), h.path[0]);
+  assert.deepEqual(nextTarget(h, { x: 0, y: h.pin.y - 100 }), h.pin);
+});
+
+const shot = (kind, from, end, over = {}) => ({ choice: { kind }, from: { surface: from }, end: { surface: end }, holed: false, penalty: false, iq: 90, loss: 0.1, ...over });
+
+test('kết quả hố: gậy phạt, putt, fairway, lên green đúng chuẩn', () => {
+  const a = resultOf(NINE[0], [shot('full', 'tee', 'fairway'), shot('full', 'fairway', 'green'), shot('putt', 'green', 'green'), shot('putt', 'green', 'green', { holed: true })]);
+  assert.deepEqual([a.strokes, a.putts, a.penalties, a.fairway, a.gir], [4, 2, 0, true, true]);
+  const b = resultOf(NINE[3], [shot('full', 'tee', 'water', { penalty: true, iq: 20, loss: 0.8 }), shot('full', 'rough', 'green'), shot('putt', 'green', 'green', { holed: true })]);
+  assert.deepEqual([b.strokes, b.putts, b.penalties, b.fairway, b.gir], [4, 1, 1, null, false]);
+  const t = totalsOf([a, b], (id) => NINE.find((h) => h.id === id).par);
+  assert.deepEqual([t.strokes, t.par, t.fairways, t.fairwayHoles, t.gir, t.weak], [8, 7, 1, 1, 1, 'approach']);
+  assert.equal(t.iq, Math.round((90 * 6 + 20) / 7));
+  assert.deepEqual([vsPar(0), vsPar(3), vsPar(-2)], ['E', '+3', '−2']);
+});
+
+test('lịch sử: gộp hai máy không trùng, hố lẻ không đẩy mất vòng 9 hố', () => {
+  const r = (id, n, day) => ({ id, date: `2026-12-${String(day).padStart(2, '0')}`, tee: 0, level: 'b90', holes: Array(n).fill({}) });
+  const singles = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`h${i}`, r(`h${i}`, 1, 20)]));
+  const m = mergeRounds({ n1: r('n1', 9, 1), ...singles }, { n1: r('n1', 9, 1), n2: r('n2', 9, 2) });
+  assert.deepEqual(Object.keys(m).slice(0, 2), ['n2', 'n1']);
+  assert.equal(Object.keys(m).length, 42);
 });

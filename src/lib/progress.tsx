@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { lessons, pageKey } from '../content';
 import type { SavedVideo } from '../content/live/videos';
 import { emptyProgress as empty, mergeProgress, type KpiStatus, type Notes, type ProgressState as State } from './progressState';
+import { mergeRounds, type RoundResult } from '../sim/round.ts';
 import { supabase } from './supabase';
 
 type Ctx = State & {
@@ -17,6 +18,7 @@ type Ctx = State & {
   resetDrills: (lesson: number) => void;
   markWatched: (url: string, value?: boolean) => void;
   toggleSaved: (video: SavedVideo) => void;
+  addRound: (round: RoundResult) => void;
   lessonProgress: (lesson: number) => number;
   totalProgress: number;
   reset: () => void;
@@ -155,6 +157,9 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
   const toggleSaved = useCallback(({ id, title, channel, lang, region, group, publishedAt, duration, short }: SavedVideo) => {
     setState((s) => ({ ...s, saved: { ...s.saved, [id]: s.saved[id] ? null : { id, title, channel, lang, region, group, publishedAt, duration, short } } }));
   }, [setState]);
+  const addRound = useCallback((round: RoundResult) => {
+    setState((s) => (s.rounds[round.id] ? s : { ...s, rounds: mergeRounds({ [round.id]: round }, s.rounds) }));
+  }, [setState]);
   const reset = useCallback(() => setSaved({ state: empty, pending: 'reset' }), []);
 
   const value = useMemo<Ctx>(() => {
@@ -176,11 +181,12 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
       resetDrills,
       markWatched,
       toggleSaved,
+      addRound,
       reset,
       lessonProgress,
       totalProgress: doneCount / totalPages,
     };
-  }, [state, ready, toggleDone, setNotes, setLast, saveQuiz, addKpiLog, toggleDrill, resetDrills, markWatched, toggleSaved, reset]);
+  }, [state, ready, toggleDone, setNotes, setLast, saveQuiz, addKpiLog, toggleDrill, resetDrills, markWatched, toggleSaved, addRound, reset]);
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

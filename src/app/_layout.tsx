@@ -1,13 +1,15 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAlertTaps } from '../lib/alerts';
 import { useAppUpdate } from '../lib/appUpdate';
 import { AuthProvider, authEnabled, useAuth } from '../lib/auth';
 import { LiveProvider } from '../lib/live';
-import { ProgressProvider } from '../lib/progress';
+import { ProgressProvider, useProgress } from '../lib/progress';
 import { colors } from '../lib/theme';
+import { SimProvider } from '../sim/SimProvider';
 
 export default function RootLayout() {
   useAppUpdate();
@@ -32,9 +34,21 @@ function App() {
   return (
     <ProgressProvider key={user?.id ?? 'none'} userId={user?.id ?? null}>
       <LiveProvider>
-        <Screens signedIn={!!user} />
+        <Game>
+          <Screens signedIn={!!user} />
+        </Game>
       </LiveProvider>
     </ProgressProvider>
+  );
+}
+
+/** Kết quả chơi mô phỏng cất chung với tiến độ học, nên theo tài khoản sang máy khác */
+function Game({ children }: { children: ReactNode }) {
+  const { rounds, addRound, ready } = useProgress();
+  return (
+    <SimProvider history={rounds} onFinish={ready ? addRound : null}>
+      {children}
+    </SimProvider>
   );
 }
 
@@ -58,7 +72,9 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="tournaments" options={{ title: 'Lịch giải golf' }} />
         <Stack.Screen name="scores" options={{ title: 'Bảng điểm và kết quả' }} />
         <Stack.Screen name="golfer" options={{ title: 'Golfer' }} />
-        <Stack.Screen name="simulation" options={{ title: 'Chơi mô phỏng' }} />
+        <Stack.Screen name="simulation" options={{ title: 'Chiến thuật' }} />
+        <Stack.Screen name="golf-bag" options={{ title: 'Túi gậy và trình độ' }} />
+        <Stack.Screen name="round/[id]" options={{ title: 'Kết quả' }} />
         <Stack.Screen name="alerts" options={{ title: 'Thông báo' }} />
         <Stack.Screen name="reference" options={{ title: 'Tra cứu' }} />
         <Stack.Screen name="ref/[key]" options={{ title: 'Tra cứu' }} />

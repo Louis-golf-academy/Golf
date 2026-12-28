@@ -8,6 +8,18 @@ export const bearing = (a: Pt, b: Pt) => Math.atan2(b.x - a.x, b.y - a.y) / RAD;
 export const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
 export const wrap = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
 
+/** Chỗ nên ngắm: cờ khi đã gần, còn xa thì điểm uốn kế tiếp của hố */
+export function nextTarget(hole: Hole, ball: Pt): Pt {
+  const left = dist(ball, hole.pin);
+  if (left < 230) return hole.pin;
+  return hole.path?.find((p) => dist(p, hole.pin) < left - 60 && dist(p, ball) > 100) ?? hole.pin;
+}
+/** Chiều dài hố từ một tee, đo theo đường đánh như trên bảng tee của sân */
+export function lengthFrom(hole: Hole, tee: Pt): number {
+  const line = [tee, ...(hole.path ?? []), hole.pin];
+  return line.slice(1).reduce((n, p, i) => n + dist(line[i], p), 0);
+}
+
 /** Số ngẫu nhiên có hạt giống: cùng hạt giống và cùng lựa chọn thì ra đúng cú đánh đó */
 export function seeded(seed: number) {
   let a = seed >>> 0;

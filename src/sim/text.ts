@@ -1,5 +1,5 @@
 import { KIND_LABEL, SIM } from './config.ts';
-import { bearing, dir, dist, plan, strikeOf, wrap, type Result, type World } from './engine.ts';
+import { bearing, dir, dist, nextTarget, plan, strikeOf, wrap, type Result, type World } from './engine.ts';
 import type { Outlook, Verdict } from './advisor.ts';
 import type { Ball, Choice, Club, Surface, Unit, Wind } from './types.ts';
 
@@ -42,6 +42,8 @@ export function slopeText(hole: World['hole'], aim: number): string {
 
 /** Hướng ngắm lệch bao nhiêu so với cờ, đo ngang tại cờ */
 export function aimText(hole: World['hole'], ball: Ball, aim: number, u: Unit): string {
+  const target = nextTarget(hole, ball);
+  if (target !== hole.pin && Math.abs(wrap(aim - bearing(ball, target))) < 0.5) return 'Ngắm giữa fairway';
   const off = wrap(aim - bearing(ball, hole.pin));
   const d = dist(ball, hole.pin);
   if (Math.abs(off) > 75) return 'Ngắm ra xa cờ';

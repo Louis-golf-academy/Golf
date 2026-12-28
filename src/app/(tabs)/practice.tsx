@@ -21,15 +21,6 @@ export default function Practice() {
         <ProgressBar value={passed / lessons.length} height={8} />
       </View>
 
-      <Pressable style={({ pressed }) => [st.play, pressed && { opacity: 0.85 }]} onPress={() => router.push('/simulation')} accessibilityRole="button">
-        <Ionicons name="flag" size={24} color={colors.gold} />
-        <View style={{ flex: 1 }}>
-          <Text style={st.playTitle}>Chơi thử một hố mô phỏng</Text>
-          <Text style={st.playText}>Chọn gậy, lực, hướng ngắm và xem quyết định tốt đến đâu</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color="#fff" />
-      </Pressable>
-
       {lessons.map((l) => {
         const p = getPractice(l);
         if (!p) return null;
@@ -79,9 +70,6 @@ const st = StyleSheet.create({
   summary: { backgroundColor: colors.card, borderRadius: radius, padding: 18, gap: 8, marginBottom: 14, borderWidth: 1, borderColor: colors.line },
   big: { fontSize: 36, fontWeight: '800', color: colors.green },
   sumText: { color: colors.muted, fontSize: 14, lineHeight: 20 },
-  play: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.green, borderRadius: radius, padding: 16, marginBottom: 14 },
-  playTitle: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  playText: { color: '#D7EBDD', fontSize: 14, lineHeight: 20, marginTop: 2 },
   card: { backgroundColor: colors.card, borderRadius: radius, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.line, gap: 8 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   title: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.ink },

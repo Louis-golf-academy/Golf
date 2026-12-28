@@ -23,6 +23,10 @@ export default function TabsLayout() {
         headerTitleStyle: { fontWeight: '700' },
         tabBarActiveTintColor: colors.green,
         tabBarInactiveTintColor: colors.muted,
+        // Sáu tab trên màn hình hẹp: chữ nhỏ và bỏ lề để không tên nào bị cắt
+        tabBarLabelStyle: { fontSize: 10, letterSpacing: -0.1, marginHorizontal: -5, maxWidth: '120%' },
+        tabBarItemStyle: { paddingHorizontal: 0 },
+        tabBarAllowFontScaling: false,
         tabBarStyle: { height: 58 + insets.bottom },
         sceneStyle: { backgroundColor: colors.sand },
       }}
@@ -31,6 +35,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="learn" options={{ title: 'Học tập', headerShown: false, tabBarIcon: icon('golf') }} />
       <Tabs.Screen name="videos" options={{ title: 'Video học', headerTitle: 'Video học tập', tabBarIcon: icon('school') }} />
       <Tabs.Screen name="practice" options={{ title: 'Luyện tập', headerTitle: 'Luyện tập và KPI', tabBarIcon: icon('barbell') }} />
+      <Tabs.Screen name="tactics" options={{ title: 'Chiến thuật', headerTitle: 'Chiến thuật trên sân', tabBarIcon: icon('flag') }} />
       <Tabs.Screen name="progress" options={{ title: 'Tiến độ', tabBarIcon: icon('stats-chart') }} />
     </Tabs>
   );

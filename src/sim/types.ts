@@ -14,9 +14,13 @@ export type Hole = {
   /** Dòng giới thiệu ở màn hình chọn hố */
   about: string;
   par: number;
+  /** Độ khó so với các hố khác của sân, 1 là khó nhất */
+  index?: number;
   /** Các tee theo màu, từ xa tới gần */
   tees: Tee[];
   pin: Pt;
+  /** Các điểm nên ngắm trên đường tới cờ, dùng khi hố uốn cong */
+  path?: Pt[];
   /** Khung bản đồ */
   frame: { x0: number; y0: number; x1: number; y1: number };
   /** Khung phóng to quanh green */
@@ -55,3 +59,21 @@ export type ShotKind = 'full' | 'pitch' | 'chip' | 'putt';
 export type Choice = { kind: ShotKind; club: string; power: number; aim: number };
 
 export type Ball = Pt & { surface: Surface };
+
+/** Nhật ký một cú, đủ tham số để tính lại đúng kết quả */
+export type Shot = {
+  from: Ball;
+  choice: Choice;
+  club: Club | null;
+  level: Level;
+  wind: Wind;
+  seed: number;
+  /** điểm thả thanh lực */
+  release: number;
+  end: Ball;
+  holed: boolean;
+  penalty: boolean;
+  /** null khi chưa chấm xong */
+  iq: number | null;
+  loss: number | null;
+};
