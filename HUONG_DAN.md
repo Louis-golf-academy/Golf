@@ -18,7 +18,7 @@ Câu hỏi kiểm tra nằm trong `src/content/quizzes.ts`, soạn theo nội du
 
 Cách tính lục giác năng lực nằm trong `src/lib/ability.ts`: bốn trục kỹ năng là tỷ lệ thành công của 3 lần ghi gần nhất mỗi bài, Ổn định là phần trăm lượt đạt mức trong 10 lượt gần nhất, Chiến thuật là Strategy IQ của 9 hố 2D gần nhất. Trục chưa có dữ liệu thì để trống.
 
-**Ảnh**: ảnh chụp nằm trong `assets/photos/`, khai báo ở `src/content/photos.ts` kèm tác giả và đường link. Tất cả lấy từ Flickr theo giấy phép CC BY 2.0 (tìm qua bộ dữ liệu Open Images), giấy phép này bắt buộc ghi tên tác giả nên không được bỏ màn hình Học > Nguồn ảnh. Tám hình vị trí bóng được vẽ lại (`assets/lessons/stance*.webp`, khai báo ở `src/content/figures.ts`). Ảnh xem trước của video học lấy theo mã YouTube trong `src/content/videoThumbs.ts`; thêm video mới thì thêm một dòng ở đó, không thêm thì thẻ dùng ảnh của buổi học.
+**Ảnh**: ảnh chụp nằm trong `assets/photos/`, khai báo ở `src/content/photos.ts` kèm tác giả và đường link. Tất cả lấy từ Flickr theo giấy phép CC BY 2.0 (tìm qua bộ dữ liệu Open Images), giấy phép này bắt buộc ghi tên tác giả nên không được bỏ màn hình Học > Nguồn ảnh. Toàn bộ 37 hình của giáo trình đã được làm lại (`assets/lessons/stance*.webp` và `fig*.webp`, khai báo ở `src/content/figures.ts`); hình gốc `image*.png` vẫn giữ để đối chiếu. Người và bàn tay trong hình dựng từ mô hình MakeHuman (CC0), không phải người thật. Ảnh xem trước của video học lấy theo mã YouTube trong `src/content/videoThumbs.ts`; thêm video mới thì thêm một dòng ở đó, không thêm thì thẻ dùng ảnh của buổi học.
 
 Bài tự luyện và mức đạt nằm trong `src/content/drills.ts`; thứ tự gợi ý bài trong ngày và danh sách bài theo mục tiêu nằm trong `src/lib/coach.ts`. Sửa xong chạy `npm run test:coach`.
 
