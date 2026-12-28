@@ -12,11 +12,16 @@ test('thời lượng', () => {
   assert.equal(clock(3723), '1:02:03');
 });
 
-test('video nổi bật: ghim trước, rồi trong nước mới, rồi video dài mới nhất', () => {
-  const items = [v('s', { short: true }), v('a'), v('vn', { region: 'vn' })];
+test('video nổi bật: ghim trước, rồi video vừa đăng, rồi mỗi giờ một video khác', () => {
+  const HOUR = 3600000;
+  const at = (h) => ({ publishedAt: new Date(now - h * HOUR).toISOString() });
+  const items = [v('s', { short: true, ...at(1) }), ...[5, 10, 20, 30, 40, 50, 100].map((h) => v(`h${h}`, at(h)))];
   assert.equal(pickFeatured({ featured: 's', items }, now).id, 's');
-  assert.equal(pickFeatured({ featured: null, items }, now).id, 'vn');
-  assert.equal(pickFeatured({ featured: 'gone', items: [items[0], items[1], v('old', { region: 'vn', publishedAt: '2026-11-01T00:00:00Z' })] }, now).id, 'a');
+  assert.equal(pickFeatured({ featured: null, items: [v('new', at(2)), ...items] }, now).id, 'new');
+  const day = Array.from({ length: 12 }, (_, h) => pickFeatured({ featured: 'gone', items }, now + h * HOUR).id);
+  assert.ok(day.every((id, i) => i === 0 || id !== day[i - 1]), 'giờ nào cũng đổi');
+  assert.deepEqual([...new Set(day.slice(0, 6))].sort(), ['h10', 'h20', 'h30', 'h40', 'h5', 'h50']);
+  assert.equal(pickFeatured({ featured: null, items: [items[0], v('old', at(900))] }, now).id, 'old');
   assert.equal(pickFeatured({ featured: null, items: [] }, now), undefined);
 });
 
