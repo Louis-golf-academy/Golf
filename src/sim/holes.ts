@@ -1,3 +1,4 @@
+import { LONG_BIEN_1A } from './longbien.ts';
 import type { Hole } from './types.ts';
 
 /** Hố giả định tự vẽ cho bản thử, không mô phỏng sân có thật nào */
@@ -48,5 +49,5 @@ export const HOLE_1: Hole = {
 };
 
 /** Các hố chơi được, theo thứ tự hiện ra */
-export const HOLES: Hole[] = [HOLE_1];
+export const HOLES: Hole[] = [LONG_BIEN_1A, HOLE_1];
 export const holeOf = (id: string) => HOLES.find((h) => h.id === id) ?? HOLES[0];

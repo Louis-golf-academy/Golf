@@ -9,6 +9,7 @@ import { colors } from '../../lib/theme';
 import { noScroll } from './Slider';
 
 export const IMAGES: Record<string, { hole: number; green: number }> = {
+  'lb-1a': { hole: require('../../../assets/sim/lb-1a-hole.jpg'), green: require('../../../assets/sim/lb-1a-green.jpg') },
   'thu-1': { hole: require('../../../assets/sim/thu-1-hole.jpg'), green: require('../../../assets/sim/thu-1-green.jpg') },
 };
 

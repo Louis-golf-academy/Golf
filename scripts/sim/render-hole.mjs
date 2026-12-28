@@ -12,6 +12,9 @@ const terrain = terrainOf(hole);
 const { frame } = hole;
 const Y = (y) => (frame.y1 - y).toFixed(2);
 const path = (pts) => `M${pts.map((p) => `${p.x.toFixed(2)} ${Y(p.y)}`).join('L')}Z`;
+/** Đường hở, bo tròn ở các góc */
+const curve = (p) => `M${p[0].x} ${Y(p[0].y)}${p.slice(1, -1).map((q, i) => `Q${q.x} ${Y(q.y)} ${(q.x + p[i + 2].x) / 2} ${Y((q.y + p[i + 2].y) / 2)}`).join('')}L${p.at(-1).x} ${Y(p.at(-1).y)}`;
+const inside = (poly, x, y) => poly.reduce((odd, a, i) => { const b = poly.at(i - 1); return a.y > y !== b.y > y && x < a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x) ? !odd : odd; }, false);
 const shape = (list) => list.map((s) => path(smooth(s))).join('');
 const id = { fairway: shape(hole.fairway), fringe: shape(hole.fringe), green: shape(hole.green), bunkers: shape(hole.bunkers), water: shape(hole.water), tees: shape(hole.tees.map(teeBox)), trees: shape(hole.trees) };
 
@@ -24,6 +27,7 @@ for (let y = frame.y0; y < frame.y1; y += 6.5)
     const py = y + rnd() * 5;
     const s = terrain.surfaceAt(px, py);
     const r = 3.4 + rnd() * 2.6;
+    if (hole.range && s === 'ob' && inside(hole.range, px, py)) continue;
     if (s === 'trees' || (s === 'ob' && rnd() < hole.outsideTrees && ['ob', 'trees'].includes(terrain.surfaceAt(px + 7, py)) && ['ob', 'trees'].includes(terrain.surfaceAt(px - 7, py)))) canopy.push({ x: px, y: py, r, t: Math.floor(rnd() * 3) });
   }
 canopy.sort((a, b) => b.y - a.y);
@@ -52,7 +56,7 @@ const body = `<defs>
 <path d="${path(hole.boundary)}" fill="#5a9a4b"/>
 ${Array.from({ length: 1500 }, () => { const x = frame.x0 + rnd() * w; const y = rnd() * h; return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(1 + rnd() * 3).toFixed(1)}" ry="${(0.6 + rnd() * 1.2).toFixed(1)}" fill="${rnd() < 0.5 ? '#4d8c43' : '#69a757'}" opacity=".45"/>`; }).join('')}
 ${hole.range ? `<path d="${path(hole.range)}" fill="#8fc46f" stroke="#6fa95a" stroke-width="1.5" stroke-dasharray="1 5"/>` : ""}
-${(hole.paths ?? []).map((p) => `<path d="M${p.map((q) => `${q.x} ${Y(q.y)}`).join("L")}" fill="none" stroke="#c9ccc3" stroke-width="4.4" stroke-linejoin="round"/><path d="M${p.map((q) => `${q.x} ${Y(q.y)}`).join("L")}" fill="none" stroke="#f1f0ea" stroke-width="3.2" stroke-linejoin="round"/>`).join("")}
+${(hole.paths ?? []).map((p) => `<path d="${curve(p)}" fill="none" stroke="#c9ccc3" stroke-width="4.4" stroke-linejoin="round"/><path d="${curve(p)}" fill="none" stroke="#f1f0ea" stroke-width="3.2" stroke-linejoin="round"/>`).join("")}
 <path d="${id.fairway}" fill="#7fc062" stroke="#6fb058" stroke-width="3"/>
 <g clip-path="url(#cf)"><g transform="rotate(24 0 ${h / 2})">${stripes(9, '#93cf72')}</g></g>
 <path d="${id.tees}" fill="#a5da83" stroke="#5f9f4c" stroke-width="1"/>

@@ -117,7 +117,7 @@ Mỗi lần nhánh `main` đổi, `static.yml` phát hành bản web và bản c
 iPhone không cho cài app từ file nếu chưa có tài khoản Apple Developer. Trong lúc chờ, dùng hồ sơ cài đặt (`.mobileconfig`) để đưa bản web ra màn hình chính.
 
 ## 10. Chơi mô phỏng (bản thử một hố)
-Mở từ tab Luyện tập. Hố hiện tại là hố giả định tự vẽ, không theo sân có thật.
+Mở từ tab Luyện tập. Có hai hố: Long Biên 1A dựng theo sơ đồ của sân (`src/sim/longbien.ts`; màu tee, độ cao và độ dốc green là giả định) và một hố tập tự vẽ.
 - **Chỉnh luật chơi**: mọi con số (thanh lực, gió, lie, độ lệch, putting, túi gậy mẫu, cách chấm Strategy IQ) nằm trong `src/sim/config.ts`. Đây là giá trị giả định, chưa hiệu chỉnh bằng số liệu ngoài sân.
 - **Thêm hoặc sửa hố**: dữ liệu ở `src/sim/holes.ts`, đơn vị yard. Sửa xong chạy `node scripts/sim/render-hole.mjs <mã hố>` để vẽ lại bản đồ.
 - **Kiểm tra**: `npm run test:sim`. Chạy `node scripts/sim/probe.mjs` để máy tự chơi và xem điểm trung bình từng trình độ.
