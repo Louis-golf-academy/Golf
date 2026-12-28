@@ -1,6 +1,6 @@
 import { playable } from './bag.ts';
 import { IQ, LEVELS, SIM } from './config.ts';
-import { bearing, dist, drawLuck, hit, kindsAt, reliefs, seeded, type Luck, type World } from './engine.ts';
+import { bearing, dist, drawLuck, hit, kindsAt, nextTarget, reliefs, seeded, wrap, type Luck, type World } from './engine.ts';
 import type { Ball, Choice, Pt, Surface } from './types.ts';
 
 /**
@@ -8,10 +8,10 @@ import type { Ball, Choice, Pt, Surface } from './types.ts';
  * Lấy gần đúng theo mặt bằng chuyên nghiệp, rồi cộng thêm theo trình độ (LEVELS.extra).
  */
 const TABLE: Record<'fairway' | 'rough' | 'bunker' | 'trees' | 'green', [number, number][]> = {
-  fairway: [[0, 2], [10, 2.2], [20, 2.4], [60, 2.7], [100, 2.8], [140, 2.91], [180, 3.08], [220, 3.32], [260, 3.6], [320, 3.85], [400, 4.0]],
-  rough: [[0, 2.15], [10, 2.38], [20, 2.59], [60, 2.91], [100, 3.02], [140, 3.15], [180, 3.31], [220, 3.53], [260, 3.76], [320, 4.0], [400, 4.2]],
-  bunker: [[0, 2.35], [20, 2.53], [40, 2.82], [60, 3.15], [100, 3.23], [140, 3.25], [180, 3.4], [220, 3.7], [260, 3.95], [320, 4.2], [400, 4.4]],
-  trees: [[0, 2.8], [60, 3.5], [100, 3.78], [180, 3.85], [220, 3.92], [260, 4.03], [320, 4.2], [400, 4.4]],
+  fairway: [[0, 2], [10, 2.2], [20, 2.4], [60, 2.7], [100, 2.8], [140, 2.91], [180, 3.08], [220, 3.32], [260, 3.6], [320, 3.85], [400, 4.0], [450, 4.15], [500, 4.4], [550, 4.65], [600, 4.85]],
+  rough: [[0, 2.15], [10, 2.38], [20, 2.59], [60, 2.91], [100, 3.02], [140, 3.15], [180, 3.31], [220, 3.53], [260, 3.76], [320, 4.0], [400, 4.2], [450, 4.38], [500, 4.63], [550, 4.87], [600, 5.08]],
+  bunker: [[0, 2.35], [20, 2.53], [40, 2.82], [60, 3.15], [100, 3.23], [140, 3.25], [180, 3.4], [220, 3.7], [260, 3.95], [320, 4.2], [400, 4.4], [500, 4.85], [600, 5.3]],
+  trees: [[0, 2.8], [60, 3.5], [100, 3.78], [180, 3.85], [220, 3.92], [260, 4.03], [320, 4.2], [400, 4.4], [500, 4.85], [600, 5.3]],
   green: [[0, 1], [0.66, 1.01], [1, 1.04], [1.66, 1.23], [3.33, 1.61], [5, 1.78], [6.66, 1.87], [13.3, 2.06], [20, 2.21], [30, 2.4], [45, 2.7]],
 };
 
@@ -110,8 +110,10 @@ function* search(w: World, ball: Ball): Generator<undefined, Advice> {
     const clubs = playable(w.bag);
     const longest = Math.max(...clubs.map((c) => c.carry));
     const usable = clubs.filter((c) => c.carry < d * 1.15 + 15 && c.carry >= Math.min(d * 0.8, longest * 0.55) - 10);
+    // Hố uốn cong thì quét cả hướng tới điểm uốn
+    const bend = wrap(bearing(ball, nextTarget(w.hole, ball)) - to);
     for (const c of usable.length ? usable : clubs) {
-      for (const a of range(-24, 24, 3)) list.push({ kind: 'full', club: c.id, power: 1, aim: to + a });
+      for (const a of range(Math.min(0, bend) - 24, Math.max(0, bend) + 24, 3)) list.push({ kind: 'full', club: c.id, power: 1, aim: to + a });
     }
   }
 

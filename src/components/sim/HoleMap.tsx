@@ -8,9 +8,17 @@ import type { Hole, Pt, Unit } from '../../sim/types.ts';
 import { colors } from '../../lib/theme';
 import { noScroll } from './Slider';
 
-export const IMAGES: Record<string, { hole: number; green: number }> = {
-  'lb-1a': { hole: require('../../../assets/sim/lb-1a-hole.jpg'), green: require('../../../assets/sim/lb-1a-green.jpg') },
-  'thu-1': { hole: require('../../../assets/sim/thu-1-hole.jpg'), green: require('../../../assets/sim/thu-1-green.jpg') },
+export const IMAGES: Record<string, { hole: number; green: number; mini: number }> = {
+  'lb-1a': { hole: require('../../../assets/sim/lb-1a-hole.webp'), green: require('../../../assets/sim/lb-1a-green.webp'), mini: require('../../../assets/sim/lb-1a-mini.webp') },
+  'lb-2a': { hole: require('../../../assets/sim/lb-2a-hole.webp'), green: require('../../../assets/sim/lb-2a-green.webp'), mini: require('../../../assets/sim/lb-2a-mini.webp') },
+  'lb-3a': { hole: require('../../../assets/sim/lb-3a-hole.webp'), green: require('../../../assets/sim/lb-3a-green.webp'), mini: require('../../../assets/sim/lb-3a-mini.webp') },
+  'lb-4a': { hole: require('../../../assets/sim/lb-4a-hole.webp'), green: require('../../../assets/sim/lb-4a-green.webp'), mini: require('../../../assets/sim/lb-4a-mini.webp') },
+  'lb-5a': { hole: require('../../../assets/sim/lb-5a-hole.webp'), green: require('../../../assets/sim/lb-5a-green.webp'), mini: require('../../../assets/sim/lb-5a-mini.webp') },
+  'lb-6a': { hole: require('../../../assets/sim/lb-6a-hole.webp'), green: require('../../../assets/sim/lb-6a-green.webp'), mini: require('../../../assets/sim/lb-6a-mini.webp') },
+  'lb-7a': { hole: require('../../../assets/sim/lb-7a-hole.webp'), green: require('../../../assets/sim/lb-7a-green.webp'), mini: require('../../../assets/sim/lb-7a-mini.webp') },
+  'lb-8a': { hole: require('../../../assets/sim/lb-8a-hole.webp'), green: require('../../../assets/sim/lb-8a-green.webp'), mini: require('../../../assets/sim/lb-8a-mini.webp') },
+  'lb-9a': { hole: require('../../../assets/sim/lb-9a-hole.webp'), green: require('../../../assets/sim/lb-9a-green.webp'), mini: require('../../../assets/sim/lb-9a-mini.webp') },
+  'thu-1': { hole: require('../../../assets/sim/thu-1-hole.webp'), green: require('../../../assets/sim/thu-1-green.webp'), mini: require('../../../assets/sim/thu-1-mini.webp') },
 };
 
 type Camera = { x: number; y: number; s: number };

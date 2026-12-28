@@ -41,3 +41,9 @@ test('video đã lưu: bản trên máy thắng, kể cả khi vừa bỏ lưu',
   const out = mergeProgress({ ...emptyProgress, saved: { a: null, b: v('b') } }, { ...emptyProgress, saved: { a: v('a'), c: v('c') } });
   assert.deepEqual(Object.keys(out.saved).filter((k) => out.saved[k]).sort(), ['b', 'c']);
 });
+
+test('kết quả chơi mô phỏng của hai máy được giữ cả hai', () => {
+  const r = (id) => ({ id, date: id, tee: 0, level: 'b90', holes: [{}] });
+  const m = mergeProgress({ ...emptyProgress, rounds: { a: r('a') } }, { ...emptyProgress, rounds: { b: r('b') } });
+  assert.deepEqual(Object.keys(m.rounds).sort(), ['a', 'b']);
+});

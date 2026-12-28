@@ -1,14 +1,21 @@
-// Vẽ bản đồ từ dữ liệu hố (src/sim/holes.ts) thành hai ảnh: toàn hố và phóng to green.
+// Vẽ bản đồ từ dữ liệu hố (src/sim/holes.ts) thành ba ảnh: toàn hố, phóng to green và hình nhỏ cho danh sách hố.
 // Chạy lại mỗi khi sửa dữ liệu hố. Cần Playwright và Chrome: node scripts/sim/render-hole.mjs <mã hố>
+import { Buffer } from 'node:buffer';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { seeded } from '../../src/sim/engine.ts';
 import { ARCS } from '../../src/sim/config.ts';
 import { HOLES } from '../../src/sim/holes.ts';
+import { placeOnHole } from '../../src/sim/longbien.ts';
 import { smooth, teeBox, terrainOf } from '../../src/sim/terrain.ts';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
 const hole = HOLES.find((h) => h.id === (process.argv[2] ?? HOLES[0].id));
 const terrain = terrainOf(hole);
+const map = JSON.parse(readFileSync(new URL('./decor/longbien-a.json', import.meta.url)));
+/** Đường xe điện tách từ sơ đồ, là những vùng tô kín chứ không phải nét */
+const roads = placeOnHole(hole.id, map.paths);
+const range = hole.range ?? placeOnHole(hole.id, [map.range])[0];
 const { frame } = hole;
 const Y = (y) => (frame.y1 - y).toFixed(2);
 const path = (pts) => `M${pts.map((p) => `${p.x.toFixed(2)} ${Y(p.y)}`).join('L')}Z`;
@@ -27,7 +34,7 @@ for (let y = frame.y0; y < frame.y1; y += 6.5)
     const py = y + rnd() * 5;
     const s = terrain.surfaceAt(px, py);
     const r = 3.4 + rnd() * 2.6;
-    if (hole.range && s === 'ob' && inside(hole.range, px, py)) continue;
+    if (range && s === 'ob' && inside(range, px, py)) continue;
     if (s === 'trees' || (s === 'ob' && rnd() < hole.outsideTrees && ['ob', 'trees'].includes(terrain.surfaceAt(px + 7, py)) && ['ob', 'trees'].includes(terrain.surfaceAt(px - 7, py)))) canopy.push({ x: px, y: py, r, t: Math.floor(rnd() * 3) });
   }
 canopy.sort((a, b) => b.y - a.y);
@@ -55,8 +62,9 @@ const body = `<defs>
 <rect x="${frame.x0}" y="0" width="${w}" height="${h}" fill="#3f7f42"/>
 <path d="${path(hole.boundary)}" fill="#5a9a4b"/>
 ${Array.from({ length: 1500 }, () => { const x = frame.x0 + rnd() * w; const y = rnd() * h; return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(1 + rnd() * 3).toFixed(1)}" ry="${(0.6 + rnd() * 1.2).toFixed(1)}" fill="${rnd() < 0.5 ? '#4d8c43' : '#69a757'}" opacity=".45"/>`; }).join('')}
-${hole.range ? `<path d="${path(hole.range)}" fill="#8fc46f" stroke="#6fa95a" stroke-width="1.5" stroke-dasharray="1 5"/>` : ""}
+${range ? `<path d="${path(range)}" fill="#8fc46f" stroke="#6fa95a" stroke-width="1.5" stroke-dasharray="1 5"/>` : ""}
 ${(hole.paths ?? []).map((p) => `<path d="${curve(p)}" fill="none" stroke="#c9ccc3" stroke-width="4.4" stroke-linejoin="round"/><path d="${curve(p)}" fill="none" stroke="#f1f0ea" stroke-width="3.2" stroke-linejoin="round"/>`).join("")}
+<path d="${roads.map(path).join('')}" fill="#f1f0ea" fill-rule="evenodd" stroke="#c9ccc3" stroke-width=".8"/>
 <path d="${id.fairway}" fill="#7fc062" stroke="#6fb058" stroke-width="3"/>
 <g clip-path="url(#cf)"><g transform="rotate(24 0 ${h / 2})">${stripes(9, '#93cf72')}</g></g>
 <path d="${id.tees}" fill="#a5da83" stroke="#5f9f4c" stroke-width="1"/>
@@ -76,10 +84,20 @@ const svg = (box, px) => `<svg xmlns="http://www.w3.org/2000/svg" width="${(box.
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome' });
 const page = await browser.newPage();
-for (const [name, box, px] of [['hole', hole.frame, 3.5], ['green', hole.greenFrame, 16]]) {
-  const size = { width: (box.x1 - box.x0) * px, height: (box.y1 - box.y0) * px };
-  await page.setViewportSize(size);
-  await page.setContent(`<body style="margin:0">${svg(box, px).replace('<svg', '<svg style="display:block"')}</body>`);
-  await page.screenshot({ path: `assets/sim/${hole.id}-${name}.jpg`, type: 'jpeg', quality: 86 });
+const mini = 300 / w;
+for (const [name, box, px, quality] of [['hole', hole.frame, 3, 0.78], ['green', hole.greenFrame, 14, 0.8], ['mini', hole.frame, mini, 0.8]]) {
+  const size = { w: Math.round((box.x1 - box.x0) * px), h: Math.round((box.y1 - box.y0) * px) };
+  const data = await page.evaluate(
+    async ({ src, size, quality }) => {
+      const img = new Image();
+      img.src = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
+      await img.decode();
+      const c = Object.assign(document.createElement('canvas'), { width: size.w, height: size.h });
+      c.getContext('2d').drawImage(img, 0, 0, size.w, size.h);
+      return c.toDataURL('image/webp', quality).split(',')[1];
+    },
+    { src: svg(box, px), size, quality },
+  );
+  writeFileSync(`assets/sim/${hole.id}-${name}.webp`, Buffer.from(data, 'base64'));
 }
 await browser.close();

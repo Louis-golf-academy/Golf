@@ -3,9 +3,9 @@ import { colors, radius } from '../../lib/theme';
 import type { Relief } from '../../sim/engine.ts';
 import { dist, strikeOf } from '../../sim/engine.ts';
 import { explain, far, near, outcomeTitle, scoreName, SURFACE_LABEL } from '../../sim/text.ts';
-import type { Hole, Unit } from '../../sim/types.ts';
+import type { Hole, Shot, Unit } from '../../sim/types.ts';
 import { PowerBar } from './HoldButton';
-import type { Played, Shot } from '../../sim/useRound.ts';
+import type { Played } from '../../sim/SimProvider.tsx';
 
 export const iqColor = (iq: number) => (iq >= 70 ? colors.greenMid : iq >= 45 ? '#9A6206' : '#B3261E');
 const STRIKE = { soft: 'Đánh nhẹ', good: 'Chuẩn', over: 'Quá lực' };

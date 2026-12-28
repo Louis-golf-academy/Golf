@@ -1,92 +1,44 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius } from '../../lib/theme';
-import { bearing, dir, dist, plan, spreadOf } from '../../sim/engine.ts';
+import { colors } from '../../lib/theme';
+import { bearing, dir, dist, nextTarget, plan, spreadOf } from '../../sim/engine.ts';
 import { terrainOf } from '../../sim/terrain.ts';
 import { far, near, SURFACE_LABEL, toUnit, windSide, windText } from '../../sim/text.ts';
-import { HOLES } from '../../sim/holes.ts';
+import { NINE } from '../../sim/holes.ts';
 import type { Choice, Pt, ShotKind } from '../../sim/types.ts';
-import { bestKey, defaultChoice, teeOf, useRound, type RoundApi } from '../../sim/useRound.ts';
-import { BagEditor } from './BagEditor';
+import { bestKey, defaultChoice, teeOf, useGame, type SimApi } from '../../sim/SimProvider.tsx';
 import { HoldButton } from './HoldButton';
-import { HoleMap, IMAGES } from './HoleMap';
+import { HoleMap } from './HoleMap';
 import { Button, ReliefChooser, Scorecard, ShotReport } from './ResultPanel';
+import { RoundStrip } from './RoundSummary';
 import { ShotPanel } from './ShotPanel';
 
-export function SimGame() {
-  const api = useRound();
-  const [bagOpen, setBagOpen] = useState(false);
-  const insets = useSafeAreaInsets();
-  if (!api.ready) return <View style={{ flex: 1 }} />;
-
-  if (bagOpen)
+/** Màn hình đánh một hố, dùng cho cả hố lẻ và vòng 9 hố */
+export function SimGame({ onBag, onLeave, onResult }: { onBag: () => void; onLeave: () => void; onResult: (id: string) => void }) {
+  const api = useGame();
+  const { setOpen, round, ready } = api;
+  useEffect(() => {
+    setOpen(true);
+    return () => setOpen(false);
+  }, [setOpen]);
+  if (!ready) return <View style={{ flex: 1 }} />;
+  if (!round)
     return (
-      <View style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={st.page} keyboardShouldPersistTaps="handled">
-          <Text style={st.h1}>My Golf Bag</Text>
-          <BagEditor bag={api.bag} level={api.level} unit={api.unit} onLevel={api.setLevel} onUnit={(unit) => api.patch({ unit })} onBag={(bag) => api.patch({ bag })} />
-        </ScrollView>
-        <View style={[st.foot, { paddingBottom: 12 + insets.bottom }]}>
-          <Button text="Xong" onPress={() => setBagOpen(false)} />
-        </View>
+      <View style={{ padding: 16, gap: 14 }}>
+        <Text style={st.body}>Chưa chọn hố nào.</Text>
+        <Button text="Chọn hố ở tab Chiến thuật" onPress={onLeave} />
       </View>
     );
-  if (!api.round) return <Lobby api={api} onBag={() => setBagOpen(true)} />;
-  return <Play api={api} onBag={() => setBagOpen(true)} />;
+  // Sang hố mới thì dựng lại màn hình từ đầu
+  return <Play key={round.luckSeed} api={api} round={round} onBag={onBag} onLeave={onLeave} onResult={onResult} />;
 }
 
-function Lobby({ api, onBag }: { api: RoundApi; onBag: () => void }) {
-  const { hole, unit, bag } = api;
-  const on = bag.filter((c) => c.on);
-  return (
-    <ScrollView contentContainerStyle={st.page}>
-      {HOLES.length > 1 && (
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {HOLES.map((h) => (
-            <Pressable key={h.id} onPress={() => api.patch({ hole: h.id })} style={[st.pick, h.id === hole.id && st.pickOn]} accessibilityRole="radio" accessibilityState={{ checked: h.id === hole.id }}>
-              <Text style={[st.teeName, h.id === hole.id && { color: '#fff' }]}>{h.name}</Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
-      <View style={st.cover}>
-        <Image source={IMAGES[hole.id].green} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" />
-        <View style={st.coverText}>
-          <Text style={st.coverTitle}>{hole.name}</Text>
-          <Text style={st.coverSub}>
-            Par {hole.par}, {far(dist(teeOf(hole, api.tee).at, hole.pin), unit)}. {hole.about}
-          </Text>
-        </View>
-      </View>
-      <Text style={st.body}>Chọn gậy, hướng ngắm rồi canh thanh lực cho từng cú, rồi xem quyết định của bạn tốt đến đâu.</Text>
-      <View style={st.card}>
-        <Text style={st.cardHead}>Chọn tee</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {hole.tees.map((t, i) => (
-            <Pressable key={t.label} onPress={() => api.patch({ tee: i })} style={[st.tee, i === api.tee && st.teeOn]} accessibilityRole="radio" accessibilityState={{ checked: i === api.tee }}>
-              <View style={[st.teeDot, { backgroundColor: t.color }]} />
-              <Text style={st.teeName}>{t.label}</Text>
-              <Text style={st.teeYards}>{far(dist(t.at, hole.pin), unit)}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-      <View style={st.card}>
-        <Text style={st.cardHead}>My Golf Bag</Text>
-        <Text style={st.body}>
-          {on.length} gậy, mức {api.levelLabel}. {on[0]?.name} bay {far(on[0]?.carry ?? 0, unit)}.
-        </Text>
-        <Button quiet text="Chỉnh túi gậy và trình độ" onPress={onBag} />
-      </View>
-      <Button text="Vào sân" onPress={() => api.start(false)} />
-    </ScrollView>
-  );
-}
-
-function Play({ api, onBag }: { api: RoundApi; onBag: () => void }) {
-  const { hole, round, world, unit, played, relief, bag } = { ...api, relief: api.round!.relief };
-  const { ball, strokes, shots, done, tee } = round!;
+function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: NonNullable<SimApi['round']>; onBag: () => void; onLeave: () => void; onResult: (id: string) => void }) {
+  const { hole, world, unit, played, bag, tour, judged } = api;
+  const { ball, strokes, shots, done, tee, relief } = round;
+  const nine = api.mode === 'nine' ? tour : null;
+  const upNext = nine ? NINE[nine.results.length] : undefined;
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   // Máy gập mở ra hoặc màn hình ngang: bản đồ bên trái, bảng điều khiển bên phải
@@ -109,14 +61,14 @@ function Play({ api, onBag }: { api: RoundApi; onBag: () => void }) {
   const here = played ? played.from : ball;
 
   const viewNow = (): { pts: Pt[]; margin: number } => {
-    if (whole) return { pts: [teeOf(hole, tee).at, hole.pin], margin: 24 };
+    if (whole) return { pts: [teeOf(hole, tee).at, ...(hole.path ?? []), hole.pin], margin: 24 };
     if (played) {
       const d = dist(played.from, played.result.end);
       return { pts: [played.from, played.result.land, played.result.end, ...(d < 40 ? [hole.pin] : [])], margin: d < 40 ? Math.max(1.5, d * 0.25) : 30 };
     }
     const d = dist(ball, hole.pin);
     if (d < 260) return { pts: [ball, hole.pin], margin: Math.max(1.2, Math.min(28, d * 0.3)) };
-    const b = dir(bearing(ball, hole.pin));
+    const b = dir(bearing(ball, nextTarget(hole, ball)));
     return { pts: [ball, { x: ball.x + b.x * 265, y: ball.y + b.y * 265 }], margin: 20 };
   };
   const view = viewNow();
@@ -138,17 +90,6 @@ function Play({ api, onBag }: { api: RoundApi; onBag: () => void }) {
     setLanded(false);
     api.shoot(choice, release);
   };
-  const restart = (sameWind: boolean) => {
-    setLanded(false);
-    setWhole(false);
-    api.start(sameWind);
-  };
-
-  const leave = () => {
-    setLanded(false);
-    api.leave();
-  };
-
   const map = (
     <HoleMap
       hole={hole}
@@ -166,6 +107,9 @@ function Play({ api, onBag }: { api: RoundApi; onBag: () => void }) {
       <View style={st.hud} pointerEvents="none">
         <View style={st.pill}>
           <Text style={st.pillBig}>{onGreen ? near(left, unit) : far(left, unit)}</Text>
+          <Text style={st.pillText}>
+            {hole.name.replace('Long Biên ', 'Hố ')} · par {hole.par}
+          </Text>
           <Text style={st.pillText}>
             Cú {played || done ? strokes : strokes + 1} · {SURFACE_LABEL[here.surface]}
             {!onGreen && rise ? ` · cờ ${rise > 0 ? 'cao' : 'thấp'} hơn ${Math.abs(rise)} ${unit}` : ''}
@@ -221,16 +165,31 @@ function Play({ api, onBag }: { api: RoundApi; onBag: () => void }) {
         {done && !played && (
           <>
             <Scorecard hole={hole} strokes={strokes} shots={shots} best={api.best[bestKey(hole.id, tee)] ?? null} unit={unit} />
-            <Button text="Chơi lại, gió như cũ" onPress={() => restart(true)} />
-            <Button quiet text="Chơi lại với gió khác" onPress={() => restart(false)} />
-            <Button quiet text="Đổi hố hoặc tee" onPress={leave} />
+            {nine ? (
+              <>
+                <RoundStrip results={nine.results} />
+                <Button quiet text={upNext ? 'Nghỉ, chơi tiếp sau' : 'Về tab Chiến thuật'} onPress={onLeave} />
+              </>
+            ) : (
+              <>
+                <Button text="Chơi lại, gió như cũ" onPress={() => api.restart(true)} />
+                <Button quiet text="Chơi lại với gió khác" onPress={() => api.restart(false)} />
+                <Button quiet text="Chọn hố khác" onPress={onLeave} />
+              </>
+            )}
           </>
         )}
       </View>
     );
   const cta = waiting ? (
     <HoldButton label={choice.kind === 'putt' ? 'Putt' : 'Đánh'} onRelease={shoot} />
-  ) : played && landed && !relief ? <Button text={done ? 'Xem kết quả hố' : 'Đánh tiếp'} onPress={next} /> : null;
+  ) : played && landed && !relief ? <Button text={done ? 'Xem kết quả hố' : 'Đánh tiếp'} onPress={next} /> : !nine || !done || played ? null : !judged ? (
+    <Text style={st.wait}>Đang chấm Strategy IQ…</Text>
+  ) : upNext ? (
+    <Button text={`Sang hố ${upNext.name.replace('Long Biên ', '')}`} onPress={api.nextHole} />
+  ) : (
+    <Button text="Xem kết quả vòng" onPress={() => onResult(nine.id)} />
+  );
 
   return (
     <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
@@ -243,13 +202,13 @@ function Play({ api, onBag }: { api: RoundApi; onBag: () => void }) {
               <Pressable onPress={onBag} hitSlop={6} style={st.link} accessibilityRole="button">
                 <Text style={st.linkText}>Túi gậy</Text>
               </Pressable>
-              {shots.length > 0 && (
-                <Pressable onPress={() => restart(true)} hitSlop={6} style={st.link} accessibilityRole="button">
+              {shots.length > 0 && !nine && (
+                <Pressable onPress={() => api.restart(true)} hitSlop={6} style={st.link} accessibilityRole="button">
                   <Text style={st.linkText}>Chơi lại từ đầu</Text>
                 </Pressable>
               )}
-              <Pressable onPress={leave} hitSlop={6} style={st.link} accessibilityRole="button">
-                <Text style={st.linkText}>Đổi hố, tee</Text>
+              <Pressable onPress={onLeave} hitSlop={6} style={st.link} accessibilityRole="button">
+                <Text style={st.linkText}>{nine ? 'Nghỉ, chơi tiếp sau' : 'Đổi hố, tee'}</Text>
               </Pressable>
             </View>
           )}
@@ -261,23 +220,8 @@ function Play({ api, onBag }: { api: RoundApi; onBag: () => void }) {
 }
 
 const st = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 32, gap: 14, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  h1: { fontSize: 24, fontWeight: '800', color: colors.green },
   body: { fontSize: 16, lineHeight: 23, color: colors.ink },
-  card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 10, borderWidth: 1, borderColor: colors.line },
-  cardHead: { fontSize: 17, fontWeight: '800', color: colors.green },
-  pick: { flex: 1, minHeight: 48, paddingHorizontal: 10, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenSoft },
-  pickOn: { backgroundColor: colors.green },
-  tee: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.line },
-  teeOn: { borderColor: colors.green, backgroundColor: colors.greenSoft },
-  teeDot: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: '#9AA59E' },
-  teeName: { fontSize: 14, fontWeight: '700', color: colors.ink },
-  teeYards: { fontSize: 13, color: colors.muted },
-  cover: { height: 230, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end' },
-  coverText: { backgroundColor: 'rgba(14,77,47,0.88)', padding: 16 },
-  coverTitle: { fontSize: 28, fontWeight: '800', color: '#fff' },
-  coverSub: { fontSize: 15, lineHeight: 21, color: '#E4F1E8', marginTop: 2 },
-  foot: { padding: 12, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line },
+  wait: { fontSize: 15, color: colors.muted, textAlign: 'center', paddingVertical: 14 },
   panel: { backgroundColor: colors.card, borderTopLeftRadius: 18, borderTopRightRadius: 18 },
   hud: { position: 'absolute', left: 10, right: 10, top: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
   pill: { backgroundColor: 'rgba(12,40,26,0.82)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, flexShrink: 1 },

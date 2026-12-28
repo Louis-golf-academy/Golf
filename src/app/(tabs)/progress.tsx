@@ -14,7 +14,7 @@ export default function ProgressScreen() {
   const seen = videos.filter((v) => watched[v.url]).length;
   const completedLessons = lessons.filter((l) => l.pages.every((_, i) => done[pageKey(l.id, i)])).length;
 
-  const confirmReset = () => confirmDestructive('Xóa tiến độ', 'Xóa toàn bộ tiến độ và ghi chú?', 'Xóa', reset);
+  const confirmReset = () => confirmDestructive('Xóa tiến độ', 'Xóa toàn bộ tiến độ, ghi chú và kết quả ở tab Chiến thuật?', 'Xóa', reset);
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
