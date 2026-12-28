@@ -3,17 +3,20 @@
 App viết bằng Expo (React Native), một mã nguồn chạy cả Android và iOS. Toàn bộ nội dung 12 buổi, 37 hình và 5 phụ lục lấy từ file `Giao_trinh_Golf_Louis_12_buoi_V4.docx` và nằm sẵn trong app, nên học viên đọc được cả khi không có mạng.
 
 ## Tính năng
-- **Trang chủ (ALOUIS Golf News & Media)**: video nổi bật, video mới theo 8 nhóm, video ngắn, bảng điểm PGA Tour, DP World Tour, LPGA, VGA, tin golf và giải sắp tới tại Việt Nam. Video phát ngay trong app bằng trình phát YouTube; lưu, chia sẻ, đánh dấu đã xem, và nút "Tập cú đánh này" dẫn sang bài học khi tiêu đề video nói rõ cú đánh. Bấm vào tin sẽ mở bài gốc của báo.
+- **Hôm nay** (trang chủ): handicap, mục tiêu và Strategy IQ của golfer; bài tập trong ngày, buổi học tiếp theo, một hố 2D để chơi; bên dưới là video và tin mới. Chưa có hồ sơ thì mời thiết lập trong 3 bước (trình độ, mục tiêu, túi gậy).
+- **Golf hôm nay (ALOUIS Golf News & Media)**, mở từ trang Hôm nay: video nổi bật, video mới theo 8 nhóm, video ngắn, bảng điểm PGA Tour, DP World Tour, LPGA, VGA, tin golf và giải sắp tới tại Việt Nam. Video phát ngay trong app bằng trình phát YouTube; lưu, chia sẻ, đánh dấu đã xem, và nút "Tập cú đánh này" dẫn sang bài học khi tiêu đề video nói rõ cú đánh. Bấm vào tin sẽ mở bài gốc của báo.
 - **Bảng điểm**: kết quả từng giải và thành tích từng golfer theo mùa.
-- **Học tập**: 12 buổi chia 3 giai đoạn. Mỗi buổi có 4 bài đọc, video thị phạm ngay dưới mỗi bài, 1 trang thực hành và 1 bài kiểm tra 4 câu (đạt từ 3/4). Bấm vào hình để mở toàn màn hình và phóng 1x/2x/3x.
-- **Video học**: tách riêng khỏi video bản tin; thư viện 74 video thị phạm của V4, lọc theo trình độ và mục tiêu (nền tảng, gậy sắt, hybrid & wood, driver, short game, putting, luật) và tìm theo từ khóa; đánh dấu video đã xem.
-- **Luyện tập**: KPI từng buổi, checklist tự luyện tích được, ghi kết quả mỗi lần kiểm tra KPI (Đạt / Chưa đạt kèm ghi chú) và xem lịch sử.
+- **Học**: 12 buổi chia 3 giai đoạn. Mỗi buổi có 4 bài đọc, video thị phạm ngay dưới mỗi bài, 1 trang thực hành và 1 bài kiểm tra 4 câu (đạt từ 3/4). Bấm vào hình để mở toàn màn hình và phóng 1x/2x/3x.
+- **Video học** (trong Học): tách riêng khỏi video bản tin; thư viện 74 video thị phạm của V4, lọc theo trình độ và mục tiêu (nền tảng, gậy sắt, hybrid & wood, driver, short game, putting, luật) và tìm theo từ khóa; đánh dấu video đã xem.
+- **Tập**: bài tự luyện theo kỹ năng hoặc theo mục tiêu Break 100/90/80, nhập kết quả bằng nút cộng trừ, app tự so với mức đạt và giữ lịch sử. Phần Giáo trình giữ KPI và checklist của 12 buổi; kết quả tự luyện được tính vào KPI của buổi tương ứng.
 - **Tiến độ**: phần trăm bài đã học, số bài kiểm tra đạt, số KPI đạt, số video đã xem; ghi chú "Kết quả / Lỗi cần ôn" từng buổi.
-- **Tra cứu** (trong Học tập): lộ trình, bảng setup theo nhóm gậy, đánh giá cuối khóa, nhật ký, từ điển Anh–Việt, nguồn tham khảo.
+- **Tra cứu** (trong Học): lộ trình, bảng setup theo nhóm gậy, đánh giá cuối khóa, nhật ký, từ điển Anh–Việt, nguồn tham khảo.
 
 Tài khoản và tiến độ lưu ở Supabase sau khi cấu hình theo mục 8; chưa cấu hình thì dữ liệu chỉ nằm trên máy học viên. Quản lý lớp, giao bài và nhận xét video swing thuộc giai đoạn 2.
 
 Câu hỏi kiểm tra nằm trong `src/content/quizzes.ts`, soạn theo nội dung V4; anh có thể sửa câu chữ, đáp án (`answer` đếm từ 0) và lời giải thích ở đó.
+
+Bài tự luyện và mức đạt nằm trong `src/content/drills.ts`; thứ tự gợi ý bài trong ngày và danh sách bài theo mục tiêu nằm trong `src/lib/coach.ts`. Sửa xong chạy `npm run test:coach`.
 
 ## 1. Chạy thử trên điện thoại (miễn phí, 10 phút)
 Cần máy tính có Node.js 20 trở lên.
@@ -44,7 +47,7 @@ Mã định danh app đang đặt là `com.louisgolf.foundations` trong `app.jso
 ## 4. Hồ sơ trên kho cần chuẩn bị
 - Tên app, mô tả ngắn và dài (tiếng Việt), từ khóa.
 - Ảnh chụp màn hình (thư mục `screenshots/` có sẵn bản xem trước), icon 1024×1024 (`assets/icon.png`, có thể thay bằng logo riêng).
-- **Chính sách quyền riêng tư** (bắt buộc cả 2 kho, phải là một đường link). Khi bật đăng nhập, app lưu tên tài khoản, tên và email lấy từ Google hoặc Apple, tiến độ học và ghi chú trên Supabase. Trang chính sách và phần khai báo dữ liệu trên hai kho phải nói đúng điều này, kèm cách xóa: Trang chủ > Tài khoản > Xóa tài khoản. Google Play còn yêu cầu một đường link web để xin xóa tài khoản.
+- **Chính sách quyền riêng tư** (bắt buộc cả 2 kho, phải là một đường link). Khi bật đăng nhập, app lưu tên tài khoản, tên và email lấy từ Google hoặc Apple, tiến độ học và ghi chú trên Supabase. Trang chính sách và phần khai báo dữ liệu trên hai kho phải nói đúng điều này, kèm cách xóa: Hôm nay > Tài khoản > Xóa tài khoản. Google Play còn yêu cầu một đường link web để xin xóa tài khoản.
 - Phân loại nội dung: giáo dục / thể thao, mọi lứa tuổi.
 
 ## 5. Cập nhật nội dung giáo trình
@@ -71,7 +74,7 @@ Script dựa trên kiểu đoạn văn của file Word (Kicker "BUỔI NN / … 
 - Chạy thử trên máy: `npm run build:news`, kiểm tra bộ đọc tin, video và điểm: `npm run test:news`, `npm run test:videos`.
 
 ## 7. Thông báo
-- Học viên bật ở nút chuông trên Trang chủ. Có hai loại: tin golf mới và nhắc giải trước một ngày. Không cần máy chủ, không thu thập mã thiết bị.
+- Học viên bật ở nút chuông trên trang Hôm nay. Có hai loại: tin golf mới và nhắc giải trước một ngày. Không cần máy chủ, không thu thập mã thiết bị.
 - Điện thoại quyết định lúc kiểm tra tin (tối thiểu 3 giờ một lần), nên tin có thể đến chậm.
 - Giải chỉ có `month` thì chưa nhắc. Khi điền `start` trong `tournaments.json`, app tự đặt lời nhắc.
 - Có thêm thư viện native nên phải **build bản cài mới**, cập nhật tự động không đủ. Kiểm tra tin nền trên iPhone cần máy thật, không chạy trên trình giả lập.
@@ -126,7 +129,7 @@ Có 9 hố sân A Long Biên, chơi liền một vòng hoặc từng hố, và m
 - **Strategy IQ** chỉ chấm gậy, tầm và hướng, không chấm tay thả lực. Cách tính: so số gậy kỳ vọng của lựa chọn đã đánh với lựa chọn tốt nhất, trên cùng 400 cú thử, nên không phụ thuộc may rủi của điểm rơi.
 
 ## Cấu trúc mã
-- `src/app/` các màn hình (Expo Router): `(tabs)/index` Trang chủ, `(tabs)/learn` Học tập, `watch` xem video bản tin, `scores` bảng điểm, `golfer` thành tích golfer, `tournaments` lịch giải, `reference` Tra cứu, `(tabs)/progress` Tiến độ, `lesson/[id]` đọc bài, `ref/[key]` trang phụ lục.
+- `src/app/` các màn hình (Expo Router): `(tabs)/index` Hôm nay, `(tabs)/learn` Học, `(tabs)/practice` Tập, `(tabs)/tactics` Chiến thuật, `setup` hồ sơ golfer, `drill/[id]` bài tự luyện, `news` Golf hôm nay, `videos` video học, `watch` xem video bản tin, `scores` bảng điểm, `golfer` thành tích golfer, `tournaments` lịch giải, `reference` Tra cứu, `(tabs)/progress` Tiến độ, `lesson/[id]` đọc bài, `ref/[key]` trang phụ lục.
 - `src/components/PageView.tsx` hiển thị đoạn văn, hình, bảng, khung ghi chú.
 - `src/lib/progress.tsx` lưu tiến độ và ghi chú trên máy, đồng bộ với tài khoản. `src/lib/auth.tsx` đăng nhập, `supabase/schema.sql` bảng và phân quyền.
 - `src/content/` nội dung giáo trình đã chuyển sang JSON.

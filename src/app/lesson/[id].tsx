@@ -63,7 +63,7 @@ export default function LessonScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 18, paddingBottom: 24 }}>
+      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 18, paddingBottom: 24, width: '100%', maxWidth: 860, alignSelf: 'center' }}>
         {isQuiz ? <Quiz key={id} lesson={id} /> : <PageView page={current} />}
         {isPlan && <PracticeCard lesson={id} />}
         {isPlan && (
@@ -115,7 +115,7 @@ const st = StyleSheet.create({
   header: { backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.line, paddingTop: 12 },
   lessonTitle: { fontSize: 15, fontWeight: '700', color: colors.muted, paddingHorizontal: 18 },
   tabs: { paddingHorizontal: 14, paddingVertical: 10, gap: 8 },
-  tab: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.greenSoft },
+  tab: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, minHeight: 44, borderRadius: 999, backgroundColor: colors.greenSoft },
   tabActive: { backgroundColor: colors.green },
   tabText: { color: colors.green, fontWeight: '600', fontSize: 14 },
   tabTextActive: { color: '#fff' },
@@ -124,7 +124,7 @@ const st = StyleSheet.create({
   label: { fontSize: 13, color: colors.muted, marginTop: 8, marginBottom: 4 },
   input: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 10, fontSize: 15, color: colors.ink, backgroundColor: '#FBFCFB', textAlignVertical: 'top' },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 12, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line },
-  doneBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 },
+  doneBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6, minHeight: 48 },
   next: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.green, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 999 },
   nextText: { color: '#fff', fontWeight: '700', fontSize: 15 },
 });

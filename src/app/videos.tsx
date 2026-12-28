@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Chips } from '../../components/Chips';
-import { VideoCard } from '../../components/VideoCard';
-import { PHASES, lessons, niceTitle, videos } from '../../content';
-import { useProgress } from '../../lib/progress';
-import { plain } from '../../lib/text';
-import { colors } from '../../lib/theme';
+import { Chips } from '../components/Chips';
+import { VideoCard } from '../components/VideoCard';
+import { PHASES, lessons, niceTitle, videos } from '../content';
+import { useProgress } from '../lib/progress';
+import { plain } from '../lib/text';
+import { colors } from '../lib/theme';
 
 const GROUPS = [
   { key: 'all', label: 'Mọi mục tiêu', ids: lessons.map((l) => l.id) },

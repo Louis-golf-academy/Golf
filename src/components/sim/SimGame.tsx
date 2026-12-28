@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../lib/theme';
-import { bearing, dir, dist, nextTarget, plan, spreadOf } from '../../sim/engine.ts';
+import { bearing, dir, dist, nextTarget, plan, spreadOf, strikeOf } from '../../sim/engine.ts';
 import { terrainOf } from '../../sim/terrain.ts';
 import { far, near, SURFACE_LABEL, toUnit, windSide, windText } from '../../sim/text.ts';
 import { NINE } from '../../sim/holes.ts';
@@ -13,6 +13,8 @@ import { HoleMap } from './HoleMap';
 import { Button, ReliefChooser, Scorecard, ShotReport } from './ResultPanel';
 import { RoundStrip } from './RoundSummary';
 import { ShotPanel } from './ShotPanel';
+
+const TRIAL = { soft: 'hơi sớm, bóng sẽ ngắn.', good: 'chuẩn, bóng đi đúng tầm.', over: 'hơi muộn, bóng dễ lệch.' };
 
 /** Màn hình đánh một hố, dùng cho cả hố lẻ và vòng 9 hố */
 export function SimGame({ onBag, onLeave, onResult }: { onBag: () => void; onLeave: () => void; onResult: (id: string) => void }) {
@@ -51,6 +53,9 @@ function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: No
 
   const [landed, setLanded] = useState(false);
   const [whole, setWhole] = useState(false);
+  /** Người chưa chơi hố nào được tập thanh lực trước; số là chỗ vừa thả */
+  const [trial, setTrial] = useState<number | 'on' | null>(null);
+  const newcomer = shots.length === 0 && Object.keys(api.history).length === 0;
   const [still, setStill] = useState(false);
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setStill).catch(() => {});
@@ -86,6 +91,7 @@ function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: No
     setLanded(false);
   };
   const shoot = (release: number) => {
+    if (trial !== null) return setTrial(release);
     setWhole(false);
     setLanded(false);
     api.shoot(choice, release);
@@ -124,9 +130,17 @@ function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: No
         </View>
       </View>
       {waiting && !onGreen && (
-        <Pressable onPress={() => setWhole(!whole)} style={st.zoom} accessibilityRole="button">
-          <Text style={st.zoomText}>{whole ? 'Xem gần' : 'Xem cả hố'}</Text>
-        </Pressable>
+        <>
+          {choice.kind === 'full' && (
+            <View style={st.legend} pointerEvents="none">
+              <View style={st.legendSpot} />
+              <Text style={st.legendText}>Vùng dễ rơi</Text>
+            </View>
+          )}
+          <Pressable onPress={() => setWhole(!whole)} style={st.zoom} accessibilityRole="button">
+            <Text style={st.zoomText}>{whole ? 'Xem gần' : 'Xem cả hố'}</Text>
+          </Pressable>
+        </>
       )}
     </HoleMap>
   );
@@ -141,6 +155,8 @@ function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: No
         choice={choice}
         unit={unit}
         caddie={api.caddie}
+        side={sd.side * 1.5}
+        wide={wide}
         onChoice={setChoice}
         onKind={(k: ShotKind) => setChoice({ ...defaultChoice(hole, bag, ball, k), aim: choice.aim })}
         onCaddie={() => api.patch({ caddie: !api.caddie })}
@@ -182,7 +198,19 @@ function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: No
       </View>
     );
   const cta = waiting ? (
-    <HoldButton label={choice.kind === 'putt' ? 'Putt' : 'Đánh'} onRelease={shoot} />
+    <View style={{ gap: 4 }}>
+      {(newcomer || trial !== null) && (
+        <View style={st.trial}>
+          <Text style={st.trialText} accessibilityLiveRegion="polite">
+            {trial === null ? 'Lần đầu chơi? Tập thanh lực trước, không tính gậy.' : trial === 'on' ? 'Giữ nút vàng, thả tay khi thanh chạm vạch.' : `Thả ở ${Math.round(trial * 100)}%: ${TRIAL[strikeOf(trial).quality]}`}
+          </Text>
+          <Pressable onPress={() => setTrial(trial === null ? 'on' : null)} style={st.trialButton} accessibilityRole="button">
+            <Text style={st.linkText}>{trial === null ? 'Tập thử' : 'Đánh thật'}</Text>
+          </Pressable>
+        </View>
+      )}
+      <HoldButton label={choice.kind === 'putt' ? 'Putt' : 'Đánh'} trial={trial !== null} onRelease={shoot} />
+    </View>
   ) : played && landed && !relief ? <Button text={done ? 'Xem kết quả hố' : 'Đánh tiếp'} onPress={next} /> : !nine || !done || played ? null : !judged ? (
     <Text style={st.wait}>Đang chấm Strategy IQ…</Text>
   ) : upNext ? (
@@ -230,10 +258,16 @@ const st = StyleSheet.create({
   wind: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
   windArrow: { color: '#FFE08A', fontSize: 28, lineHeight: 34, width: 34, height: 34, textAlign: 'center', fontWeight: '800' },
   windText: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  zoom: { position: 'absolute', right: 10, bottom: 26, minHeight: 40, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 20, paddingHorizontal: 14 },
+  legend: { position: 'absolute', left: 10, bottom: 26, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(12,40,26,0.82)', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
+  legendSpot: { width: 20, height: 11, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)', backgroundColor: 'rgba(255,255,255,0.35)' },
+  legendText: { color: '#fff', fontSize: 13, lineHeight: 18 },
+  trial: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  trialText: { flex: 1, fontSize: 14, lineHeight: 19, color: colors.ink },
+  trialButton: { minHeight: 44, justifyContent: 'center' },
+  zoom: { position: 'absolute', right: 10, bottom: 26, minHeight: 44, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 20, paddingHorizontal: 14 },
   zoomText: { color: colors.green, fontWeight: '700', fontSize: 14 },
   flying: { fontSize: 17, fontWeight: '700', color: colors.green, textAlign: 'center', paddingVertical: 16 },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 24, marginTop: 4 },
-  link: { minHeight: 36, justifyContent: 'center' },
+  link: { minHeight: 44, justifyContent: 'center' },
   linkText: { color: colors.greenMid, fontWeight: '700', fontSize: 14 },
 });

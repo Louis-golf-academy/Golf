@@ -1,23 +1,36 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getLesson, getPractice } from '../content';
+import { drillOf, lessonChecks, lessonDrills } from '../content/drills';
+import { kpiStatus, passedBy } from '../lib/coach';
 import { useProgress } from '../lib/progress';
 import { colors, radius } from '../lib/theme';
+import { DrillCounter } from './DrillCounter';
 
 const fmt = (iso: string) => {
   const d = new Date(iso);
   return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
 };
 
-/** Checklist tự luyện + ghi nhận KPI cho một buổi */
+/** Checklist tự luyện, và KPI nhập bằng số: app tự so với mức đạt */
 export function PracticeCard({ lesson }: { lesson: number }) {
   const l = getLesson(lesson);
   const practice = l ? getPractice(l) : null;
-  const { drills, toggleDrill, resetDrills, kpi, addKpiLog } = useProgress();
-  const [note, setNote] = useState('');
+  const { ready, drills, toggleDrill, resetDrills, kpi, scores, checks, addScore, toggleCheck } = useProgress();
+  const [draft, setDraft] = useState<Record<string, number>>({});
   if (!practice) return null;
   const k = kpi[lesson];
+  const status = kpiStatus(lesson, { kpi, scores, checks });
+  const measured = lessonDrills(lesson);
+  const logs = measured
+    .flatMap((d) => (scores[d.id] ?? []).map((s) => ({ ...s, id: d.id })))
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 5);
+  const save = () => {
+    for (const [id, hit] of Object.entries(draft)) addScore(id, hit, drillOf(id)!.of);
+    setDraft({});
+  };
   const doneCount = practice.drills.filter((_, i) => drills[`${lesson}-${i}`]).length;
 
   return (
@@ -51,46 +64,47 @@ export function PracticeCard({ lesson }: { lesson: number }) {
       <View style={st.card}>
         <View style={st.row}>
           <Text style={st.head}>KPI buổi {lesson}</Text>
-          <View style={[st.badge, k?.status === 'passed' ? st.bPass : k?.status === 'trying' ? st.bTry : null]}>
-            <Text style={[st.badgeText, k?.status && k.status !== 'none' && { color: '#fff' }]}>
-              {k?.status === 'passed' ? 'Đã đạt' : k?.status === 'trying' ? 'Đang luyện' : 'Chưa kiểm tra'}
-            </Text>
+          <View style={[st.badge, status === 'passed' ? st.bPass : status === 'trying' ? st.bTry : null]}>
+            <Text style={[st.badgeText, status !== 'none' && { color: '#fff' }]}>{status === 'passed' ? 'Đã đạt' : status === 'trying' ? 'Đang luyện' : 'Chưa đo'}</Text>
           </View>
         </View>
         <Text style={st.kpi}>{practice.kpi}</Text>
-        <TextInput
-          style={st.input}
-          value={note}
-          onChangeText={setNote}
-          placeholder="Ghi kết quả lần kiểm tra, ví dụ 7/10"
-          placeholderTextColor={colors.muted}
-        />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Pressable
-            style={[st.btn, { backgroundColor: colors.greenMid }]}
-            onPress={() => {
-              addKpiLog(lesson, true, note.trim());
-              setNote('');
-            }}
-          >
-            <Ionicons name="checkmark" size={16} color="#fff" />
-            <Text style={st.btnText}>Đạt</Text>
+        {measured.map((d) => {
+          const done = scores[d.id] ?? [];
+          const best = done.reduce((n, s) => Math.max(n, s.hit), 0);
+          const ok = done.some((s) => passedBy(d, s));
+          return (
+            <View key={d.id} style={st.item}>
+              <View style={st.itemHead}>
+                <Text style={st.itemTitle}>{d.title}</Text>
+                {ok && <Ionicons name="checkmark-circle" size={20} color={colors.greenMid} accessibilityLabel="Đã đạt" />}
+              </View>
+              <Text style={st.itemNote}>
+                Đạt từ {d.target}/{d.of} {d.unit}
+                {done.length ? `. Tốt nhất ${best}/${d.of}` : ''}
+              </Text>
+              <DrillCounter drill={d} value={draft[d.id] ?? null} onChange={(v) => setDraft({ ...draft, [d.id]: v })} />
+            </View>
+          );
+        })}
+        <Pressable onPress={save} disabled={!ready || !Object.keys(draft).length} accessibilityRole="button" style={[st.btn, !Object.keys(draft).length && { opacity: 0.45 }]}>
+          <Text style={st.btnText}>Lưu kết quả đo</Text>
+        </Pressable>
+        {lessonChecks(lesson).map((c) => (
+          <Pressable key={c.id} onPress={() => toggleCheck(c.id)} style={[st.drill, { alignItems: 'center', minHeight: 48 }]} accessibilityRole="checkbox" accessibilityState={{ checked: !!checks[c.id] }}>
+            <Ionicons name={checks[c.id] ? 'checkbox' : 'square-outline'} size={24} color={checks[c.id] ? colors.greenMid : colors.muted} />
+            <Text style={[st.drillText, { flex: 1 }]}>{c.label}</Text>
           </Pressable>
-          <Pressable
-            style={[st.btn, { backgroundColor: '#B9770E' }]}
-            onPress={() => {
-              addKpiLog(lesson, false, note.trim());
-              setNote('');
-            }}
-          >
-            <Ionicons name="refresh" size={16} color="#fff" />
-            <Text style={st.btnText}>Chưa đạt</Text>
-          </Pressable>
-        </View>
-        {!!k?.logs.length && (
+        ))}
+        {(logs.length > 0 || !!k?.logs.length) && (
           <View style={{ marginTop: 10 }}>
             <Text style={st.logHead}>Lịch sử</Text>
-            {k.logs.slice(0, 5).map((g, i) => (
+            {logs.map((g) => (
+              <Text key={g.id + g.date} style={st.log}>
+                {fmt(g.date)} · {drillOf(g.id)!.title} {g.hit}/{g.of} · {passedBy(drillOf(g.id)!, g) ? 'Đạt' : 'Chưa đạt'}
+              </Text>
+            ))}
+            {k?.logs.slice(0, 5).map((g, i) => (
               <Text key={i} style={st.log}>
                 {fmt(g.date)} · {g.passed ? 'Đạt' : 'Chưa đạt'}
                 {g.note ? ` · ${g.note}` : ''}
@@ -116,9 +130,12 @@ const st = StyleSheet.create({
   bPass: { backgroundColor: colors.greenMid },
   bTry: { backgroundColor: '#B9770E' },
   badgeText: { fontSize: 12, fontWeight: '700', color: colors.green },
-  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 10, fontSize: 15, color: colors.ink, marginBottom: 8, backgroundColor: '#FBFCFB' },
-  btn: { flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 999, paddingVertical: 11 },
-  btnText: { color: '#fff', fontWeight: '700' },
+  btn: { alignItems: 'center', justifyContent: 'center', borderRadius: 24, minHeight: 48, backgroundColor: colors.green, marginVertical: 10 },
+  btnText: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  item: { borderTopWidth: 1, borderTopColor: '#EEF1EE', paddingVertical: 12, gap: 4 },
+  itemHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  itemTitle: { flexShrink: 1, fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.ink },
+  itemNote: { fontSize: 14, lineHeight: 20, color: colors.muted, marginBottom: 4 },
   logHead: { fontSize: 12, fontWeight: '700', color: colors.muted, marginBottom: 4 },
   log: { fontSize: 13, color: colors.ink, lineHeight: 20 },
 });

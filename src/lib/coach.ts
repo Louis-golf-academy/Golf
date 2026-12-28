@@ -1,0 +1,84 @@
+// Hồ sơ golfer và cách chọn bài tập trong ngày (test: npm run test:coach).
+import { DRILLS, drillOf, lessonChecks, lessonDrills, type Drill } from '../content/drills.ts';
+import type { Level } from '../sim/types.ts';
+import type { KpiStatus, ProgressState, Score } from './progressState.ts';
+
+export type Focus = 'score' | 'steady' | 'distance' | 'short';
+export type Profile = { level: Level; handicap: number | null; goal: number | null; focus: Focus; /** Lúc sửa gần nhất, để gộp hai máy */ at: string };
+
+export const FOCUSES: { key: Focus; label: string; note: string }[] = [
+  { key: 'score', label: 'Giảm điểm số', note: 'Bớt putt thừa và giữ bóng trong sân' },
+  { key: 'steady', label: 'Ổn định cú đánh', note: 'Gậy sắt và phát bóng đều tay hơn' },
+  { key: 'distance', label: 'Tăng khoảng cách', note: 'Driver, gỗ và hybrid' },
+  { key: 'short', label: 'Cải thiện short game', note: 'Chip, pitch và putting' },
+];
+
+/** Bài tập theo từng ưu tiên, bài đứng trước được gợi ý trước */
+const BY_FOCUS: Record<Focus, string[]> = {
+  score: ['putt-1m', 'tee', 'chip-10', 'distance', 'lag-putt', 'pitch-20'],
+  steady: ['distance', 'iron-7', 'tee', 'short-iron', 'hybrid'],
+  distance: ['driver-finish', 'tee', 'wood', 'hybrid', 'iron-7'],
+  short: ['chip-10', 'pitch-20', 'putt-1m', 'lag-putt'],
+};
+/** Người mới đi theo thứ tự giáo trình, chưa tập theo ưu tiên */
+const BEGINNER = ['setup', 'half-swing', 'towel', 'putt-1m', 'short-iron', 'chip-10'];
+
+/** Bài nên tập để đạt từng mốc điểm */
+export const GOALS: { key: Exclude<Level, 'beginner'>; label: string; note: string; drills: string[] }[] = [
+  { key: 'b100', label: 'Break 100', note: 'Đưa bóng vào cuộc và bớt putt thừa.', drills: ['tee', 'short-iron', 'chip-10', 'putt-1m', 'lag-putt'] },
+  { key: 'b90', label: 'Break 90', note: 'Tiếp cận green đều hơn và cứu par quanh green.', drills: ['distance', 'iron-7', 'pitch-20', 'lag-putt', 'tee'] },
+  { key: 'b80', label: 'Break 80', note: 'Kiểm soát khoảng cách và chắc tay ở putt ngắn.', drills: ['distance', 'pitch-20', 'putt-1m', 'hybrid', 'tee'] },
+];
+
+const pick = (ids: string[]) => ids.map((id) => drillOf(id)!);
+export const goalDrills = (key: string) => pick(GOALS.find((g) => g.key === key)?.drills ?? []);
+
+const sameDay = (iso: string, now: Date) => new Date(iso).toDateString() === now.toDateString();
+export const passedBy = (d: Drill, s: Score) => s.hit >= d.target;
+
+/** Bài hôm nay: chưa tập lần nào, rồi tới bài lần gần nhất chưa đạt, rồi tới bài lâu chưa tập. Bài đã tập hôm nay xếp cuối */
+export function todayDrill(profile: Profile | null, scores: ProgressState['scores'], now = new Date()): { drill: Drill; reason: string; doneToday: boolean } {
+  const ids = !profile || profile.level === 'beginner' ? BEGINNER : BY_FOCUS[profile.focus];
+  const ranked = pick(ids).map((drill, order) => {
+    const last = scores[drill.id]?.[0];
+    const doneToday = !!last && sameDay(last.date, now);
+    return { drill, order, last, doneToday, group: doneToday ? 3 : !last ? 0 : passedBy(drill, last) ? 2 : 1 };
+  });
+  ranked.sort((a, b) => a.group - b.group || (a.last?.date ?? '').localeCompare(b.last?.date ?? '') || a.order - b.order);
+  const { drill, last, doneToday } = ranked[0];
+  const reason = !last ? 'Bạn chưa ghi kết quả bài này' : `${doneToday ? 'Hôm nay' : 'Lần trước'} ${last.hit}/${last.of}, ${passedBy(drill, last) ? 'đã đạt' : `cần ${drill.target}/${drill.of}`}`;
+  return { drill, reason, doneToday };
+}
+
+type KpiData = Pick<ProgressState, 'kpi' | 'scores' | 'checks'>;
+
+/** KPI của buổi đạt khi mọi bài đo từng đạt mức và mọi mục tự tích đã xong. Kết quả tự luyện cũng được tính */
+export function kpiStatus(lesson: number, { kpi, scores, checks }: KpiData): KpiStatus {
+  const drills = lessonDrills(lesson);
+  const boxes = lessonChecks(lesson);
+  // Lần đạt ghi bằng bản app cũ vẫn giữ
+  if (kpi[lesson]?.status === 'passed') return 'passed';
+  if (drills.length && drills.every((d) => scores[d.id]?.some((s) => passedBy(d, s))) && boxes.every((c) => checks[c.id])) return 'passed';
+  return kpi[lesson]?.logs.length || drills.some((d) => scores[d.id]?.length) || boxes.some((c) => checks[c.id]) ? 'trying' : 'none';
+}
+
+/** Buổi nên mở tiếp: buổi đang học dở, học xong rồi thì buổi kế tiếp chưa xong. Chưa học buổi nào thì theo trình độ */
+export function nextLesson(last: ProgressState['last'], lessonProgress: (id: number) => number, profile: Profile | null, today: Drill, count = 12): { lesson: number; page: number; started: boolean } {
+  if (last && lessonProgress(last.lesson) < 1) return { ...last, started: true };
+  if (last) {
+    const ids = Array.from({ length: count }, (_, i) => ((last.lesson + i) % count) + 1);
+    return { lesson: ids.find((id) => lessonProgress(id) < 1) ?? last.lesson, page: 0, started: true };
+  }
+  return { lesson: !profile || profile.level === 'beginner' ? 1 : today.lesson, page: 0, started: false };
+}
+
+/** Đọc số handicap người dùng gõ: null khi để trống, undefined khi không hợp lệ */
+export function parseHandicap(text: string): number | null | undefined {
+  const t = text.trim().replace(',', '.');
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 && n <= 54 ? Math.round(n * 10) / 10 : undefined;
+}
+export const hcpText = (n: number) => String(n).replace('.', ',');
+
+export const practiceDrills = DRILLS.filter((d) => d.skill);

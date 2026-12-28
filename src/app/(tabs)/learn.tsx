@@ -1,41 +1,52 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
+import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProgressBar } from '../../components/ProgressBar';
-import { PHASES, lessons, niceTitle } from '../../content';
+import { PHASES, lessons, niceTitle, videos } from '../../content';
+import { nextLesson, todayDrill } from '../../lib/coach';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
 
 export default function Learn() {
   const insets = useSafeAreaInsets();
-  const { totalProgress, lessonProgress, last, quiz } = useProgress();
-  const next = last ?? { lesson: 1, page: 0 };
-  const nextLesson = lessons.find((l) => l.id === next.lesson) ?? lessons[0];
+  const { totalProgress, lessonProgress, last, quiz, profile, scores, watched } = useProgress();
+  const next = nextLesson(last, lessonProgress, profile, todayDrill(profile, scores).drill, lessons.length);
+  const upNext = lessons.find((l) => l.id === next.lesson) ?? lessons[0];
+
+  const seen = videos.filter((v) => watched[v.url]).length;
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
       <View style={[st.hero, { paddingTop: insets.top + 20 }]}>
-        <Text style={st.kicker}>LOUIS GOLF ACADEMY</Text>
-        <Text style={st.heroTitle}>Golf cho người mới</Text>
-        <Text style={st.heroSub}>Từ hiểu nguyên lý đến tự thực hiện cú đánh. 12 buổi, mỗi buổi 4 bài đọc, video thị phạm, bài thực hành và kiểm tra.</Text>
-        <View style={st.heroProgress}>
-          <Text style={st.heroPct}>{Math.round(totalProgress * 100)}% hoàn thành</Text>
-          <ProgressBar value={totalProgress} track="rgba(255,255,255,0.25)" fill={colors.gold} height={8} />
+        <View style={st.heroInner}>
+          <Text style={st.kicker}>ALOUIS GOLF</Text>
+          <Text style={st.heroTitle}>Golf cho người mới</Text>
+          <Text style={st.heroSub}>Từ hiểu nguyên lý đến tự thực hiện cú đánh. 12 buổi, mỗi buổi 4 bài đọc, video thị phạm, bài thực hành và kiểm tra.</Text>
+          <View style={st.heroProgress}>
+            <Text style={st.heroPct}>{Math.round(totalProgress * 100)}% hoàn thành</Text>
+            <ProgressBar value={totalProgress} track="rgba(255,255,255,0.25)" fill={colors.gold} height={8} />
+          </View>
+          <Pressable
+            style={({ pressed }) => [st.cta, pressed && { opacity: 0.85 }]}
+            onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(upNext.id), page: String(next.page) } })}
+          >
+            <Ionicons name="play" size={18} color={colors.green} />
+            <Text style={st.ctaText}>
+              {!next.started ? 'Bắt đầu' : totalProgress > 0 ? 'Học tiếp' : 'Đang xem'}: Buổi {upNext.id} · {niceTitle(upNext.title)}
+            </Text>
+          </Pressable>
         </View>
-        <Pressable
-          style={({ pressed }) => [st.cta, pressed && { opacity: 0.85 }]}
-          onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(nextLesson.id), page: String(next.page) } })}
-        >
-          <Ionicons name="play" size={18} color={colors.green} />
-          <Text style={st.ctaText}>
-            {last ? 'Học tiếp' : 'Bắt đầu'}: Buổi {nextLesson.id} · {niceTitle(nextLesson.title)}
-          </Text>
-        </Pressable>
+      </View>
+
+      <View style={[st.body, st.shortcuts]}>
+        <Shortcut icon="play-circle" title="Video học" note={`Đã xem ${seen}/${videos.length}`} onPress={() => router.push('/videos')} />
+        <Shortcut icon="search" title="Tra cứu" note="Setup, từ điển, nhật ký" onPress={() => router.push('/reference')} />
       </View>
 
       {PHASES.map((ph) => (
-        <View key={ph.label} style={{ paddingHorizontal: 16 }}>
+        <View key={ph.label} style={st.body}>
           <Text style={st.phase}>{ph.label.toUpperCase()}</Text>
           {lessons
             .filter((l) => l.id >= ph.from && l.id <= ph.to)
@@ -64,39 +75,42 @@ export default function Learn() {
             })}
         </View>
       ))}
-      <View style={{ paddingHorizontal: 16 }}>
-        <Text style={st.phase}>TÀI LIỆU</Text>
-        <Pressable style={({ pressed }) => [st.card, pressed && { opacity: 0.8 }]} onPress={() => router.push('/reference')}>
-          <View style={st.num}>
-            <Ionicons name="book" size={20} color={colors.green} />
-          </View>
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text style={st.cardTitle}>Tra cứu</Text>
-            <Text style={st.cardSub}>Bảng setup, nhật ký, từ điển Anh–Việt</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-        </Pressable>
-      </View>
       <Text style={st.footer}>Tài liệu đào tạo nội bộ · Không phải giáo trình cấp chứng chỉ PGA.</Text>
     </ScrollView>
   );
 }
 
+function Shortcut({ icon, title, note, onPress }: { icon: ComponentProps<typeof Ionicons>['name']; title: string; note: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [st.shortcut, pressed && { opacity: 0.8 }]}>
+      <Ionicons name={icon} size={26} color={colors.green} />
+      <View style={{ flex: 1 }}>
+        <Text style={st.cardTitle}>{title}</Text>
+        <Text style={st.cardSub}>{note}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 const st = StyleSheet.create({
+  body: { paddingHorizontal: 16, width: '100%', maxWidth: 860, alignSelf: 'center' },
+  shortcuts: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  shortcut: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 68, backgroundColor: colors.card, borderRadius: radius, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, paddingVertical: 10 },
   hero: { backgroundColor: colors.green, paddingHorizontal: 20, paddingBottom: 24, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
+  heroInner: { width: '100%', maxWidth: 820, alignSelf: 'center' },
   kicker: { color: colors.gold, fontSize: 12, fontWeight: '800', letterSpacing: 1.5 },
   heroTitle: { color: '#fff', fontSize: 30, fontWeight: '800', marginTop: 6 },
   heroSub: { color: 'rgba(255,255,255,0.85)', fontSize: 15, lineHeight: 22, marginTop: 8 },
   heroProgress: { marginTop: 18, gap: 8 },
   heroPct: { color: '#fff', fontWeight: '700' },
-  cta: { marginTop: 18, backgroundColor: '#fff', borderRadius: 999, paddingVertical: 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cta: { marginTop: 18, backgroundColor: '#fff', borderRadius: 999, minHeight: 48, paddingVertical: 10, paddingHorizontal: 18, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8 },
   ctaText: { color: colors.green, fontWeight: '700', fontSize: 15, flexShrink: 1 },
   phase: { fontSize: 12, fontWeight: '800', letterSpacing: 1.2, color: colors.muted, marginTop: 22, marginBottom: 8 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: radius, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.line },
   num: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.greenSoft, alignItems: 'center', justifyContent: 'center' },
   numText: { color: colors.green, fontWeight: '800', fontSize: 16 },
   cardTitle: { fontSize: 16, fontWeight: '700', color: colors.ink },
-  quizTag: { fontSize: 12, fontWeight: '700', color: colors.greenMid },
-  cardSub: { fontSize: 13, color: colors.muted },
+  quizTag: { fontSize: 13, fontWeight: '700', color: colors.greenMid },
+  cardSub: { fontSize: 14, lineHeight: 19, color: colors.muted },
   footer: { textAlign: 'center', color: colors.muted, fontSize: 12, marginTop: 20, paddingHorizontal: 24 },
 });
