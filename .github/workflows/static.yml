@@ -52,6 +52,11 @@ jobs:
           # Hai giá trị Supabase này công khai theo thiết kế
           EXPO_PUBLIC_SUPABASE_URL: https://fmydgcermhphcritcics.supabase.co
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_TicAyqxiGhMvrWk8G-O5LA_lvPBsFKb
+      # Máy còn mở bản cũ vẫn cần file của bản đó, thiếu thì trắng màn hình
+      - name: Keep files of recent builds
+        run: npm run build:keep-old
+        env:
+          LIVE_URL: https://louis-golf-academy.github.io/Golf
       # App Android đã cài tự tải bản này, xem HUONG_DAN.md mục 9
       - name: Build Android app update
         run: npm run build:update
