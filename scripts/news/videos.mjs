@@ -21,7 +21,10 @@ const RULES = [
 ];
 
 /** Người xem mở app chủ yếu để xem tin tức và highlights, nên hai nhóm này được giữ nhiều hơn */
-const perGroup = (group) => (group === 'news' || group === 'highlights' ? 30 : 15);
+const isNews = (group) => group === 'news' || group === 'highlights';
+const perGroup = (group) => (isNews(group) ? 30 : 15);
+/** Một kênh đăng dồn dập trong ngày có giải không được chiếm hết tin tức và highlights */
+const PER_CHANNEL_NEWS = 6;
 
 /** Video ngắn vào nhóm riêng. Video trong nước là tin tức hoặc highlights thì xếp theo loại, app vẫn hiện trong mục Golf Việt Nam */
 export function groupOf({ title, short }, channel) {
@@ -70,7 +73,8 @@ export function mergeVideos(items, limit = perGroup) {
   const seen = new Set();
   const count = {};
   const sorted = [...items].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).filter((v) => !seen.has(v.id) && seen.add(v.id));
-  return dropRepeats(sorted).filter((v) => (count[v.group] = (count[v.group] ?? 0) + 1) <= limit(v.group));
+  const add = (key) => (count[key] = (count[key] ?? 0) + 1);
+  return dropRepeats(sorted).filter((v) => (!isNews(v.group) || add(`${v.group}/${v.channel}`) <= PER_CHANNEL_NEWS) && add(v.group) <= limit(v.group));
 }
 
 async function api(path, params, key) {
