@@ -15,7 +15,12 @@ test('xếp nhóm video', () => {
   assert.equal(g('Course management with a caddie'), 'strategy');
   assert.equal(g('The journey of Jeeno Thitikul'), 'stories');
   assert.equal(g('Anything', intl, true), 'shorts');
-  assert.equal(g('Final Round Highlights', vn), 'vietnam');
+  assert.equal(g('Press Conferences | TGL Match 2'), 'news');
+  assert.equal(g('Tiger Woods REACTS to second-round performance'), 'news');
+  assert.equal(g('Bản tin GolfNews 360 kỳ 783', vn), 'news');
+  assert.equal(g('Final Round Highlights', vn), 'highlights');
+  assert.equal(g('Cách putting bằng gậy hybrid', vn), 'vietnam');
+  assert.equal(g('Bản tin nhanh', vn, true), 'vietnam');
   assert.equal(g('Something else'), 'highlights');
 });
 
@@ -40,7 +45,7 @@ test('API: bỏ video không cho nhúng, riêng tư, đang phát trực tiếp h
 
 test('gộp video: bỏ trùng, mới nhất trước, giới hạn mỗi nhóm', () => {
   const v = (id, day, title = id) => ({ id, title, group: 'highlights', publishedAt: `2026-12-${day}T00:00:00Z` });
-  assert.deepEqual(mergeVideos([v('a', 10), v('b', 12), v('a', 10), v('c', 11, 'B'), v('d', 9)], 2).map((x) => x.id), ['b', 'a']);
+  assert.deepEqual(mergeVideos([v('a', 10), v('b', 12), v('a', 10), v('c', 11, 'B'), v('d', 9)], () => 2).map((x) => x.id), ['b', 'a']);
 });
 
 test('kênh lỗi thì giữ video cũ còn hạn, bỏ video quá hạn', async (t) => {

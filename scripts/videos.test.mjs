@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clock, lessonFor, pickFeatured, savedVideos, upNext } from '../src/content/live/videos.ts';
+import { clock, lessonFor, newsFirst, pickFeatured, savedVideos, upNext } from '../src/content/live/videos.ts';
 import { boardResults } from '../src/lib/golfStats.ts';
 
 const now = Date.parse('2026-12-27T00:00:00Z');
@@ -23,6 +23,14 @@ test('video nổi bật: ghim trước, rồi video vừa đăng, rồi mỗi gi
   assert.deepEqual([...new Set(day.slice(0, 6))].sort(), ['h10', 'h20', 'h30', 'h40', 'h5', 'h50']);
   assert.equal(pickFeatured({ featured: null, items: [items[0], v('old', at(900))] }, now).id, 'old');
   assert.equal(pickFeatured({ featured: null, items: [] }, now), undefined);
+});
+
+test('tin tức và highlights mới được ưu tiên hơn loại khác', () => {
+  const at = (h) => new Date(now - h * 3600000).toISOString();
+  const items = [v('gear', { group: 'equipment', publishedAt: at(4) }), v('news', { group: 'news', publishedAt: at(9) }), v('old', { publishedAt: at(200) })];
+  assert.deepEqual(newsFirst(items, now).map((x) => x.id), ['news', 'gear', 'old']);
+  const many = [items[0], ...[5, 6, 7, 8, 9, 10].map((h) => v(`h${h}`, { publishedAt: at(h) }))];
+  for (let h = 0; h < 7; h++) assert.notEqual(pickFeatured({ featured: null, items: many }, now + h * 3600000).id, 'gear');
 });
 
 test('xem tiếp: cùng loại, chưa xem và cùng nhóm trước', () => {

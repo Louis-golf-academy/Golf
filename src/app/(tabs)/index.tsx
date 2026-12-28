@@ -13,6 +13,8 @@ import {
   VIDEO_GROUPS,
   byDate,
   domesticFirst,
+  inGroup,
+  newsFirst,
   pickFeatured,
   savedVideos,
   timeAgo,
@@ -68,7 +70,7 @@ export default function Home() {
   const items = useMemo(() => (region ? news.items.filter((i) => i.region === region) : domesticFirst(news.items)), [news, region]);
   const clips = useMemo(() => (region ? videos.items.filter((v) => v.region === region) : videos.items), [videos, region]);
   const featured = useMemo(() => pickFeatured({ ...videos, items: clips }), [videos, clips]);
-  const long = useMemo(() => clips.filter((v) => !v.short && v.id !== featured?.id), [clips, featured]);
+  const long = useMemo(() => newsFirst(clips.filter((v) => !v.short && v.id !== featured?.id)), [clips, featured]);
   const shorts = useMemo(() => clips.filter((v) => v.short), [clips]);
   const upcoming = useMemo(
     () => tournaments.tournaments.filter((t) => t.region === 'vn' && tournamentStatus(t) !== 'past').sort(byDate).slice(0, 6),
@@ -82,7 +84,7 @@ export default function Home() {
       const chosen: SavedVideo[] =
         group === 'saved'
           ? savedVideos(saved, videos.items)
-          : videos.items.filter((v) => (group === 'all' ? true : group === 'shorts' ? v.short : v.group === group));
+          : videos.items.filter((v) => group === 'all' || inGroup(v, group));
       return chosen.map((video) => ({ key: video.id, video }));
     }
     return mix(long.slice(TOP_VIDEOS), items.slice(TOP_NEWS));

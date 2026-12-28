@@ -6,11 +6,13 @@ import { decode, dropRepeats } from './parse.mjs';
 const DAY = 86400000;
 /** YouTube chỉ cho giữ dữ liệu API tối đa 30 ngày nếu không làm mới */
 const KEEP_MS = 29 * DAY;
-const PER_CHANNEL = 20;
+/** Tối đa YouTube cho mỗi lần gọi; kênh đăng nhiều video ngắn vẫn còn chỗ cho highlights */
+const PER_CHANNEL = 50;
 const SHORT_MAX_S = 90;
 
 // Xét theo thứ tự: nhóm đứng trước được ưu tiên. Không khớp thì dùng nhóm mặc định của kênh.
 const RULES = [
+  ['news', /press conference|\bnews\b|\breacts?\b|explained|unpacked|announce|bản tin|tin tức|golfnews 360|họp báo|công bố/i],
   ['bestshots', /best (?:golf )?(?:shots?|moments)|(?:un)?lucky (?:golf )?shots|crazy golf moments|dramatic finishes|top \d+ shots|top shots|shots? of the|hole[- ]in[- ]one|\bace[sd]?\b|albatross|walk-?off|luckiest|cú đánh (?:đẹp|xuất sắc|hay)|điểm ace/i],
   ['highlights', /highlight|condensed|final round|round \d|recap|vòng \d|vòng cuối|chung kết|diễn biến/i],
   ['equipment', /what'?s in the bag|\bwitb\b|equipment|new (?:drivers?|irons?|putters?|wedges?|golf balls?|clubs)|clubs? test|\breview\b|gậy mới|thiết bị/i],
@@ -18,11 +20,14 @@ const RULES = [
   ['stories', /interview|story|stories|journey|documentary|feature|podcast|life of|inside the|emotional|phỏng vấn|hành trình|nhân vật|trò chuyện/i],
 ];
 
-/** Video trong nước luôn vào Golf Vietnam, video ngắn vào Golf Shorts */
+/** Người xem mở app chủ yếu để xem tin tức và highlights, nên hai nhóm này được giữ nhiều hơn */
+const perGroup = (group) => (group === 'news' || group === 'highlights' ? 30 : 15);
+
+/** Video ngắn vào nhóm riêng. Video trong nước là tin tức hoặc highlights thì xếp theo loại, app vẫn hiện trong mục Golf Việt Nam */
 export function groupOf({ title, short }, channel) {
-  if (channel.region === 'vn') return 'vietnam';
-  if (short) return 'shorts';
-  return RULES.find(([, re]) => re.test(title))?.[0] ?? channel.group;
+  const rule = RULES.find(([, re]) => re.test(title))?.[0];
+  if (channel.region === 'vn') return !short && (rule === 'news' || rule === 'highlights') ? rule : 'vietnam';
+  return short ? 'shorts' : (rule ?? channel.group);
 }
 
 /** PT1H2M3S → 3723 giây */
@@ -60,12 +65,12 @@ export function fromApi(videos, channel) {
     });
 }
 
-/** Bỏ trùng theo mã video và tiêu đề gần giống, mới nhất lên đầu, giữ tối đa `perGroup` video mỗi nhóm */
-export function mergeVideos(items, perGroup = 15) {
+/** Bỏ trùng theo mã video và tiêu đề gần giống, mới nhất lên đầu, giữ tối đa `limit` video mỗi nhóm */
+export function mergeVideos(items, limit = perGroup) {
   const seen = new Set();
   const count = {};
   const sorted = [...items].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).filter((v) => !seen.has(v.id) && seen.add(v.id));
-  return dropRepeats(sorted).filter((v) => (count[v.group] = (count[v.group] ?? 0) + 1) <= perGroup);
+  return dropRepeats(sorted).filter((v) => (count[v.group] = (count[v.group] ?? 0) + 1) <= limit(v.group));
 }
 
 async function api(path, params, key) {

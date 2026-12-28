@@ -1,5 +1,5 @@
 // Video của bản tin (test: npm run test:videos). Video học theo giáo trình nằm riêng trong src/content/index.ts.
-export type VideoGroup = 'vietnam' | 'highlights' | 'bestshots' | 'shorts' | 'strategy' | 'equipment' | 'stories';
+export type VideoGroup = 'news' | 'highlights' | 'vietnam' | 'bestshots' | 'shorts' | 'strategy' | 'equipment' | 'stories';
 export type NewsVideo = {
   /** Mã video YouTube */
   id: string;
@@ -25,8 +25,9 @@ export function savedVideos(saved: Record<string, SavedVideo | boolean | null>, 
 }
 
 export const VIDEO_GROUPS: { key: VideoGroup; label: string }[] = [
-  { key: 'vietnam', label: 'Golf Việt Nam' },
+  { key: 'news', label: 'Tin tức' },
   { key: 'highlights', label: 'Highlights giải đấu' },
+  { key: 'vietnam', label: 'Golf Việt Nam' },
   { key: 'bestshots', label: 'Cú đánh đẹp' },
   { key: 'shorts', label: 'Video ngắn' },
   { key: 'strategy', label: 'Chiến thuật' },
@@ -47,23 +48,34 @@ export function clock(seconds: number) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
+/** Golf Việt Nam gồm mọi video trong nước, kể cả tin tức và highlights */
+export const inGroup = (v: NewsVideo, g: VideoGroup) => (g === 'shorts' ? !!v.short : g === 'vietnam' ? v.region === 'vn' : v.group === g);
+
 const HOUR = 3600000;
 const JUST_OUT_MS = 3 * HOUR;
 const ROTATE_MS = 3 * 24 * HOUR;
 const ROTATE_MIN = 6;
 
+const isNews = (v: NewsVideo) => v.group === 'news' || v.group === 'highlights';
+/** Tin tức và highlights của 3 ngày gần nhất lên đầu, phần còn lại giữ thứ tự mới nhất */
+export function newsFirst(items: NewsVideo[], now = Date.now()) {
+  const top = (v: NewsVideo) => isNews(v) && now - Date.parse(v.publishedAt) < ROTATE_MS;
+  return [...items.filter(top), ...items.filter((v) => !top(v))];
+}
+
 /**
  * Video người duyệt đã ghim; nếu không có thì video dài vừa đăng trong 3 giờ, rồi mỗi giờ đổi sang một video dài khác của 3 ngày gần nhất.
- * Kênh chỉ đăng vài video dài mỗi ngày, không đổi lượt thì đầu trang đứng yên cả buổi.
+ * Tin tức và highlights được chọn trước, thiếu mới dùng đến loại khác. Kênh chỉ đăng vài video dài mỗi ngày, không đổi lượt thì đầu trang đứng yên cả buổi.
  */
 export function pickFeatured({ featured, items }: VideoFeed, now = Date.now()): NewsVideo | undefined {
   const pinned = items.find((v) => v.id === featured);
   if (pinned) return pinned;
   const long = items.filter((v) => !v.short);
   const age = (v: NewsVideo) => now - Date.parse(v.publishedAt);
-  if (long[0] && age(long[0]) < JUST_OUT_MS) return long[0];
-  const recent = long.filter((v) => age(v) < ROTATE_MS);
-  const turns = recent.length < ROTATE_MIN ? long.slice(0, ROTATE_MIN) : recent;
+  const latest = newsFirst(long, now)[0];
+  if (latest && age(latest) < JUST_OUT_MS) return latest;
+  const recent = long.filter((v) => isNews(v) && age(v) < ROTATE_MS);
+  const turns = recent.length < ROTATE_MIN ? newsFirst(long, now).slice(0, ROTATE_MIN) : recent;
   return turns[Math.floor(now / HOUR) % turns.length];
 }
 
