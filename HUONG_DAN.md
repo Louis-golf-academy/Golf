@@ -118,10 +118,11 @@ iPhone không cho cài app từ file nếu chưa có tài khoản Apple Develope
 
 ## 10. Chơi mô phỏng (bản thử một hố)
 Mở từ tab Luyện tập. Hố hiện tại là hố giả định tự vẽ, không theo sân có thật.
-- **Chỉnh luật chơi**: mọi con số (lực, gió, lie, độ lệch, putting, túi gậy mẫu, cách chấm Strategy IQ) nằm trong `src/sim/config.ts`. Đây là giá trị giả định, chưa hiệu chỉnh bằng số liệu ngoài sân.
-- **Thêm hoặc sửa hố**: dữ liệu ở `src/sim/hole.ts`, đơn vị yard. Sửa xong chạy `node scripts/sim/render-hole.mjs` để vẽ lại bản đồ.
+- **Chỉnh luật chơi**: mọi con số (thanh lực, gió, lie, độ lệch, putting, túi gậy mẫu, cách chấm Strategy IQ) nằm trong `src/sim/config.ts`. Đây là giá trị giả định, chưa hiệu chỉnh bằng số liệu ngoài sân.
+- **Thêm hoặc sửa hố**: dữ liệu ở `src/sim/holes.ts`, đơn vị yard. Sửa xong chạy `node scripts/sim/render-hole.mjs <mã hố>` để vẽ lại bản đồ.
 - **Kiểm tra**: `npm run test:sim`. Chạy `node scripts/sim/probe.mjs` để máy tự chơi và xem điểm trung bình từng trình độ.
-- **Strategy IQ** so số gậy kỳ vọng của lựa chọn đã đánh với lựa chọn tốt nhất, trên cùng 400 cú thử, nên không phụ thuộc may rủi của điểm rơi.
+- **Thanh lực**: nhấn giữ nút Đánh, thả ở 80% là đúng tầm. Tốc độ chạy và vùng chuẩn ở `SIM.bar`.
+- **Strategy IQ** chỉ chấm gậy, tầm và hướng, không chấm tay thả lực. Cách tính: so số gậy kỳ vọng của lựa chọn đã đánh với lựa chọn tốt nhất, trên cùng 400 cú thử, nên không phụ thuộc may rủi của điểm rơi.
 
 ## Cấu trúc mã
 - `src/app/` các màn hình (Expo Router): `(tabs)/index` Trang chủ, `(tabs)/learn` Học tập, `watch` xem video bản tin, `scores` bảng điểm, `golfer` thành tích golfer, `tournaments` lịch giải, `reference` Tra cứu, `(tabs)/progress` Tiến độ, `lesson/[id]` đọc bài, `ref/[key]` trang phụ lục.

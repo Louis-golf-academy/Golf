@@ -5,14 +5,14 @@ import { colors, radius } from '../../lib/theme';
 import { bearing, dir, dist, plan, spreadOf } from '../../sim/engine.ts';
 import { terrainOf } from '../../sim/terrain.ts';
 import { far, near, SURFACE_LABEL, toUnit, windSide, windText } from '../../sim/text.ts';
+import { HOLES } from '../../sim/holes.ts';
 import type { Choice, Pt, ShotKind } from '../../sim/types.ts';
-import { defaultChoice, teeOf, useRound, type RoundApi } from '../../sim/useRound.ts';
+import { bestKey, defaultChoice, teeOf, useRound, type RoundApi } from '../../sim/useRound.ts';
 import { BagEditor } from './BagEditor';
-import { HoleMap } from './HoleMap';
+import { HoldButton } from './HoldButton';
+import { HoleMap, IMAGES } from './HoleMap';
 import { Button, ReliefChooser, Scorecard, ShotReport } from './ResultPanel';
 import { ShotPanel } from './ShotPanel';
-
-const COVER = require('../../../assets/sim/thu-1-green.jpg');
 
 export function SimGame() {
   const api = useRound();
@@ -41,21 +41,30 @@ function Lobby({ api, onBag }: { api: RoundApi; onBag: () => void }) {
   const on = bag.filter((c) => c.on);
   return (
     <ScrollView contentContainerStyle={st.page}>
+      {HOLES.length > 1 && (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {HOLES.map((h) => (
+            <Pressable key={h.id} onPress={() => api.patch({ hole: h.id })} style={[st.pick, h.id === hole.id && st.pickOn]} accessibilityRole="radio" accessibilityState={{ checked: h.id === hole.id }}>
+              <Text style={[st.teeName, h.id === hole.id && { color: '#fff' }]}>{h.name}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <View style={st.cover}>
-        <Image source={COVER} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <Image source={IMAGES[hole.id].green} style={StyleSheet.absoluteFill} resizeMode="cover" />
         <View style={st.coverText}>
           <Text style={st.coverTitle}>{hole.name}</Text>
           <Text style={st.coverSub}>
-            Par {hole.par}, {far(dist(teeOf(api.tee).at, hole.pin), unit)}. Hồ nước bên phải, green nằm sau hồ.
+            Par {hole.par}, {far(dist(teeOf(hole, api.tee).at, hole.pin), unit)}. {hole.about}
           </Text>
         </View>
       </View>
-      <Text style={st.body}>Chọn gậy, lực và hướng ngắm cho từng cú, rồi xem quyết định của bạn tốt đến đâu. Đây là hố giả định, không phải sân có thật.</Text>
+      <Text style={st.body}>Chọn gậy, hướng ngắm rồi canh thanh lực cho từng cú, rồi xem quyết định của bạn tốt đến đâu.</Text>
       <View style={st.card}>
         <Text style={st.cardHead}>Chọn tee</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {hole.tees.map((t) => (
-            <Pressable key={t.id} onPress={() => api.patch({ tee: t.id })} style={[st.tee, t.id === api.tee && st.teeOn]} accessibilityRole="radio" accessibilityState={{ checked: t.id === api.tee }}>
+          {hole.tees.map((t, i) => (
+            <Pressable key={t.label} onPress={() => api.patch({ tee: i })} style={[st.tee, i === api.tee && st.teeOn]} accessibilityRole="radio" accessibilityState={{ checked: i === api.tee }}>
               <View style={[st.teeDot, { backgroundColor: t.color }]} />
               <Text style={st.teeName}>{t.label}</Text>
               <Text style={st.teeYards}>{far(dist(t.at, hole.pin), unit)}</Text>
@@ -83,8 +92,8 @@ function Play({ api, onBag }: { api: RoundApi; onBag: () => void }) {
   // Máy gập mở ra hoặc màn hình ngang: bản đồ bên trái, bảng điều khiển bên phải
   const wide = width >= 640 && width > height * 0.8;
 
-  const [turn, setTurn] = useState(() => ({ ball, bag, choice: defaultChoice(bag, ball) }));
-  if (turn.ball !== ball || turn.bag !== bag) setTurn({ ball, bag, choice: turn.ball === ball && bag.some((c) => c.on && c.id === turn.choice.club) ? turn.choice : defaultChoice(bag, ball) });
+  const [turn, setTurn] = useState(() => ({ ball, bag, choice: defaultChoice(hole, bag, ball) }));
+  if (turn.ball !== ball || turn.bag !== bag) setTurn({ ball, bag, choice: turn.ball === ball && bag.some((c) => c.on && c.id === turn.choice.club) ? turn.choice : defaultChoice(hole, bag, ball) });
   const { choice } = turn;
   const setChoice = (c: Choice) => setTurn((t) => ({ ...t, choice: c }));
 
@@ -100,7 +109,7 @@ function Play({ api, onBag }: { api: RoundApi; onBag: () => void }) {
   const here = played ? played.from : ball;
 
   const viewNow = (): { pts: Pt[]; margin: number } => {
-    if (whole) return { pts: [teeOf(tee).at, hole.pin], margin: 24 };
+    if (whole) return { pts: [teeOf(hole, tee).at, hole.pin], margin: 24 };
     if (played) {
       const d = dist(played.from, played.result.end);
       return { pts: [played.from, played.result.land, played.result.end, ...(d < 40 ? [hole.pin] : [])], margin: d < 40 ? Math.max(1.5, d * 0.25) : 30 };
@@ -124,15 +133,20 @@ function Play({ api, onBag }: { api: RoundApi; onBag: () => void }) {
     api.clearPlayed();
     setLanded(false);
   };
-  const shoot = () => {
+  const shoot = (release: number) => {
     setWhole(false);
     setLanded(false);
-    api.shoot(choice);
+    api.shoot(choice, release);
   };
   const restart = (sameWind: boolean) => {
     setLanded(false);
     setWhole(false);
     api.start(sameWind);
+  };
+
+  const leave = () => {
+    setLanded(false);
+    api.leave();
   };
 
   const map = (
@@ -184,9 +198,8 @@ function Play({ api, onBag }: { api: RoundApi; onBag: () => void }) {
         unit={unit}
         caddie={api.caddie}
         onChoice={setChoice}
-        onKind={(k: ShotKind) => setChoice({ ...defaultChoice(bag, ball, k), aim: choice.aim })}
+        onKind={(k: ShotKind) => setChoice({ ...defaultChoice(hole, bag, ball, k), aim: choice.aim })}
         onCaddie={() => api.patch({ caddie: !api.caddie })}
-        onHit={shoot}
       />
     );
   else
@@ -207,15 +220,17 @@ function Play({ api, onBag }: { api: RoundApi; onBag: () => void }) {
         )}
         {done && !played && (
           <>
-            <Scorecard hole={hole} strokes={strokes} shots={shots} best={api.best[tee] ?? null} unit={unit} />
+            <Scorecard hole={hole} strokes={strokes} shots={shots} best={api.best[bestKey(hole.id, tee)] ?? null} unit={unit} />
             <Button text="Chơi lại, gió như cũ" onPress={() => restart(true)} />
             <Button quiet text="Chơi lại với gió khác" onPress={() => restart(false)} />
-            <Button quiet text="Chỉnh túi gậy" onPress={onBag} />
+            <Button quiet text="Đổi hố hoặc tee" onPress={leave} />
           </>
         )}
       </View>
     );
-  const cta = played && landed && !relief ? <Button text={done ? 'Xem kết quả hố' : 'Đánh tiếp'} onPress={next} /> : null;
+  const cta = waiting ? (
+    <HoldButton label={choice.kind === 'putt' ? 'Putt' : 'Đánh'} onRelease={shoot} />
+  ) : played && landed && !relief ? <Button text={done ? 'Xem kết quả hố' : 'Đánh tiếp'} onPress={next} /> : null;
 
   return (
     <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
@@ -233,6 +248,9 @@ function Play({ api, onBag }: { api: RoundApi; onBag: () => void }) {
                   <Text style={st.linkText}>Chơi lại từ đầu</Text>
                 </Pressable>
               )}
+              <Pressable onPress={leave} hitSlop={6} style={st.link} accessibilityRole="button">
+                <Text style={st.linkText}>Đổi hố, tee</Text>
+              </Pressable>
             </View>
           )}
         </ScrollView>
@@ -248,6 +266,8 @@ const st = StyleSheet.create({
   body: { fontSize: 16, lineHeight: 23, color: colors.ink },
   card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 10, borderWidth: 1, borderColor: colors.line },
   cardHead: { fontSize: 17, fontWeight: '800', color: colors.green },
+  pick: { flex: 1, minHeight: 48, paddingHorizontal: 10, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenSoft },
+  pickOn: { backgroundColor: colors.green },
   tee: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.line },
   teeOn: { borderColor: colors.green, backgroundColor: colors.greenSoft },
   teeDot: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: '#9AA59E' },

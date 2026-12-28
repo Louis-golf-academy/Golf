@@ -1,12 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '../../lib/theme';
 import type { Relief } from '../../sim/engine.ts';
-import { dist } from '../../sim/engine.ts';
+import { dist, strikeOf } from '../../sim/engine.ts';
 import { explain, far, near, outcomeTitle, scoreName, SURFACE_LABEL } from '../../sim/text.ts';
 import type { Hole, Unit } from '../../sim/types.ts';
+import { PowerBar } from './HoldButton';
 import type { Played, Shot } from '../../sim/useRound.ts';
 
 export const iqColor = (iq: number) => (iq >= 70 ? colors.greenMid : iq >= 45 ? '#9A6206' : '#B3261E');
+const STRIKE = { soft: 'Đánh nhẹ', good: 'Chuẩn', over: 'Quá lực' };
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export function Button({ text, onPress, quiet = false }: { text: string; onPress: () => void; quiet?: boolean }) {
@@ -19,7 +21,7 @@ export function Button({ text, onPress, quiet = false }: { text: string; onPress
 
 /** Giải thích cú vừa đánh: bóng đi thế nào, và quyết định tốt đến đâu */
 export function ShotReport({ played, unit }: { played: Played; unit: Unit }) {
-  const { world, from, choice, result, verdict } = played;
+  const { world, from, choice, release, result, verdict } = played;
   if (!verdict)
     return (
       <View style={{ gap: 6 }}>
@@ -27,7 +29,7 @@ export function ShotReport({ played, unit }: { played: Played; unit: Unit }) {
         <Text style={st.muted}>Đang phân tích quyết định…</Text>
       </View>
     );
-  const x = explain(world, from, choice, result, verdict, unit);
+  const x = explain(world, from, choice, result, verdict, unit, release);
   return (
     <View style={{ gap: 14 }}>
       <View style={st.top}>
@@ -36,6 +38,13 @@ export function ShotReport({ played, unit }: { played: Played; unit: Unit }) {
           <Text style={[st.iq, { color: iqColor(verdict.iq) }]}>{verdict.iq}</Text>
           <Text style={st.iqLabel}>Strategy IQ</Text>
         </View>
+      </View>
+      <View style={{ gap: 5 }}>
+        <View style={st.between}>
+          <Text style={st.head}>Thanh lực</Text>
+          <Text style={st.strong}>{STRIKE[strikeOf(release).quality]} ({pct(release)})</Text>
+        </View>
+        <PowerBar at={release} />
       </View>
       <View style={{ gap: 4 }}>
         <Text style={st.head}>{x.verdict}</Text>
@@ -102,6 +111,7 @@ export function ReliefChooser({ options, suggested, hole, unit, onPick }: { opti
 export function Scorecard({ hole, strokes, shots, best, unit }: { hole: Hole; strokes: number; shots: Shot[]; best: number | null; unit: Unit }) {
   const rated = shots.filter((s) => s.iq !== null);
   const iq = rated.length ? Math.round(rated.reduce((n, s) => n + s.iq!, 0) / rated.length) : null;
+  const pure = shots.filter((s) => strikeOf(s.release).quality === 'good').length;
   const penalties = shots.filter((s) => s.penalty).length;
   const worst = rated.reduce<Shot | null>((a, s) => ((s.loss ?? 0) > (a?.loss ?? 0.1) ? s : a), null);
   return (
@@ -143,6 +153,9 @@ export function Scorecard({ hole, strokes, shots, best, unit }: { hole: Hole; st
         {worst
           ? `Quyết định mất điểm nhiều nhất là cú ${shots.indexOf(worst) + 1}, tốn thêm khoảng ${worst.loss!.toFixed(1).replace('.', ',')} gậy so với lựa chọn tốt nhất.`
           : 'Không có quyết định nào làm mất nhiều điểm. Phần còn lại là độ lệch của từng cú đánh.'}
+      </Text>
+      <Text style={st.text}>
+        Thả lực chuẩn {pure} trên {shots.length} cú. Strategy IQ chỉ chấm gậy, tầm và hướng, không chấm tay thả lực.
       </Text>
       <Text style={st.muted}>Điểm và Strategy IQ là chỉ số trong game, không thay handicap chính thức.</Text>
     </View>

@@ -8,7 +8,7 @@ import type { Hole, Pt, Unit } from '../../sim/types.ts';
 import { colors } from '../../lib/theme';
 import { noScroll } from './Slider';
 
-const IMAGES: Record<string, { hole: number; green: number }> = {
+export const IMAGES: Record<string, { hole: number; green: number }> = {
   'thu-1': { hole: require('../../../assets/sim/thu-1-hole.jpg'), green: require('../../../assets/sim/thu-1-green.jpg') },
 };
 
@@ -26,9 +26,6 @@ function frameOf(hole: Hole, pts: Pt[], w: number, h: number, margin: number): C
   const clamp = (c: number, lo: number, hi: number, half: number) => (hi - lo < half * 2 ? (lo + hi) / 2 : Math.max(lo + half, Math.min(hi - half, c)));
   return { x: clamp((ax + bx) / 2, x0, x1, w / 2 / s), y: clamp((ay + by) / 2 + top / 2 / s, y0, y1, h / 2 / s), s };
 }
-
-/** Nhãn khoảng cách nằm về bên trái, trên hàng cây, để không che đường bóng */
-const arcX = (d: number) => Math.min(d * 0.9, 106);
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -175,6 +172,7 @@ export function HoleMap({ hole, unit, ball, view, viewMargin, aim, onAim, trail,
     );
   }
 
+  const arcX = (d: number) => Math.min(d * 0.9, hole.labelsLeft);
   const gap = cam.s > 25 ? 1.5 : 3;
   const arrows = useMemo(() => {
     const t = terrainOf(hole);
@@ -216,7 +214,7 @@ export function HoleMap({ hole, unit, ball, view, viewMargin, aim, onAim, trail,
                 </Text>
               ))}
             {hole.tees.map((t) =>
-              [-4, 4].map((dx) => <View key={t.id + dx} style={{ position: 'absolute', left: X(t.at.x + dx) - 4, top: Y(t.at.y) - 4, width: 8, height: 8, borderRadius: 4, backgroundColor: t.color, borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)' }} />),
+              [-4, 4].map((dx) => <View key={t.label + dx} style={{ position: 'absolute', left: X(t.at.x + dx) - 4, top: Y(t.at.y) - 4, width: 8, height: 8, borderRadius: 4, backgroundColor: t.color, borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)' }} />),
             )}
             {trail.map((s, i) => line(s.from, s.to, 'rgba(255,255,255,0.45)', 2, i))}
             {shot && !flying && line(shot.from, shot.result.end, '#FFE08A', 2.5)}

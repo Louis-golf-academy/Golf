@@ -14,7 +14,7 @@ export function defaultBag(level: Level): Club[] {
 
 export const playable = (bag: Club[]) => bag.filter((c) => c.on && c.group !== 'putter' && c.carry > 0);
 
-/** Gậy đưa bóng tới gần khoảng cách này nhất khi đánh 90% lực */
+/** Gậy đưa bóng tới gần khoảng cách này nhất */
 export function clubFor(bag: Club[], yards: number): Club {
-  return playable(bag).reduce((a, b) => (Math.abs(b.carry * 0.925 - yards) < Math.abs(a.carry * 0.925 - yards) ? b : a));
+  return playable(bag).reduce((a, b) => (Math.abs(b.carry - yards) < Math.abs(a.carry - yards) ? b : a));
 }

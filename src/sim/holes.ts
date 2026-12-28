@@ -3,13 +3,14 @@ import type { Hole } from './types.ts';
 /** Hố giả định tự vẽ cho bản thử, không mô phỏng sân có thật nào */
 export const HOLE_1: Hole = {
   id: 'thu-1',
-  name: 'Hố thử số 1',
+  name: 'Hố tập có hồ nước',
+  about: 'Hồ nước bên phải, green nằm sau hồ. Hố giả định, không phải sân có thật.',
   par: 4,
   tees: [
-    { id: 'black', label: 'Đen', color: '#1B1F1C', at: { x: 0, y: -30 } },
-    { id: 'blue', label: 'Xanh', color: '#1F5FBF', at: { x: 0, y: 0 } },
-    { id: 'white', label: 'Trắng', color: '#FFFFFF', at: { x: 0, y: 22 } },
-    { id: 'red', label: 'Đỏ', color: '#C62839', at: { x: 0, y: 48 } },
+    { label: 'Đen', color: '#1B1F1C', at: { x: 0, y: -30 } },
+    { label: 'Xanh', color: '#1F5FBF', at: { x: 0, y: 0 } },
+    { label: 'Trắng', color: '#FFFFFF', at: { x: 0, y: 22 } },
+    { label: 'Đỏ', color: '#C62839', at: { x: 0, y: 48 } },
   ],
   pin: { x: 59, y: 349 },
   frame: { x0: -170, y0: -110, x1: 210, y1: 450 },
@@ -40,6 +41,12 @@ export const HOLE_1: Hole = {
     [{ x: 40, y: 20 }, { x: 62, y: 14 }, { x: 78, y: 60 }, { x: 88, y: 110 }, { x: 86, y: 146 }, { x: 62, y: 142 }, { x: 46, y: 90 }],
     [{ x: 98, y: 306 }, { x: 113, y: 290 }, { x: 115, y: 340 }, { x: 110, y: 382 }, { x: 70, y: 384 }, { x: 62, y: 379 }, { x: 88, y: 368 }],
   ],
+  outsideTrees: 0.85,
+  labelsLeft: 106,
   elevation: [{ y: 0, z: 0 }, { y: 200, z: -4 }, { y: 300, z: 0 }, { y: 345, z: 5 }],
   greenSlope: { x: -0.012, y: -0.02 },
 };
+
+/** Các hố chơi được, theo thứ tự hiện ra */
+export const HOLES: Hole[] = [HOLE_1];
+export const holeOf = (id: string) => HOLES.find((h) => h.id === id) ?? HOLES[0];

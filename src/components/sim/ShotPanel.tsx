@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors, radius } from '../../lib/theme';
+import { colors } from '../../lib/theme';
 import { playable } from '../../sim/bag.ts';
 import { KIND_LABEL, SIM } from '../../sim/config.ts';
 import { hit, kindsAt, NO_LUCK, plan, type World } from '../../sim/engine.ts';
@@ -10,7 +10,7 @@ import { Slider } from './Slider';
 
 const CLUB_W = 78;
 
-export function ShotPanel({ world, ball, choice, unit, caddie, onChoice, onKind, onCaddie, onHit }: {
+export function ShotPanel({ world, ball, choice, unit, caddie, onChoice, onKind, onCaddie }: {
   world: World;
   ball: Ball;
   choice: Choice;
@@ -19,14 +19,14 @@ export function ShotPanel({ world, ball, choice, unit, caddie, onChoice, onKind,
   onChoice: (c: Choice) => void;
   onKind: (k: ShotKind) => void;
   onCaddie: () => void;
-  onHit: () => void;
 }) {
   const kinds = kindsAt(world.hole, ball);
   const p = plan(world.bag, choice);
   const putt = choice.kind === 'putt';
   const step = putt ? 1 / (SIM.puttMax * 3) : 0.01;
-  const min = choice.kind === 'full' ? SIM.minFullPower : putt ? step : 0.05;
-  // Putt ngắn thì thang lực cũng ngắn lại để chỉnh được từng foot
+  const full = choice.kind === 'full';
+  const min = putt ? step : 0.05;
+  // Putt ngắn thì thang kéo cũng ngắn lại để chỉnh được từng foot
   const far2 = Math.hypot(ball.x - world.hole.pin.x, ball.y - world.hole.pin.y);
   const max = putt ? Math.min(1, Math.max(12 * step, Math.ceil((far2 * 2.2) / SIM.puttMax / step) * step)) : 1;
   const nudgeAim = putt ? 0.5 : 1;
@@ -40,8 +40,8 @@ export function ShotPanel({ world, ball, choice, unit, caddie, onChoice, onKind,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ball, choice.kind]);
 
-  const power = putt ? near(p.roll, unit) : `${Math.round(choice.power * 100)}%`;
-  const reach = putt ? slopeText(world.hole, choice.aim) : `bay ${far(p.carry, unit)}, lăn ${far(p.roll, unit)}`;
+  const reach = putt ? near(p.roll, unit) : far(full ? p.carry : p.carry + p.roll, unit);
+  const detail = putt ? slopeText(world.hole, choice.aim) : full ? `rồi lăn khoảng ${far(p.roll, unit)}` : `bay ${far(p.carry, unit)}, lăn ${far(p.roll, unit)}`;
 
   return (
     <View style={{ gap: 8 }}>
@@ -68,15 +68,17 @@ export function ShotPanel({ world, ball, choice, unit, caddie, onChoice, onKind,
         </ScrollView>
       )}
       <View style={st.line}>
-        <Text style={st.label}>Lực</Text>
-        <Text style={st.value}>{power}</Text>
-        <Text style={st.sub} numberOfLines={1}>{reach}</Text>
+        <Text style={st.label}>{full ? 'Tầm' : putt ? 'Tầm putt' : 'Tầm đánh'}</Text>
+        <Text style={st.value}>{reach}</Text>
+        <Text style={st.sub} numberOfLines={1}>{detail}</Text>
       </View>
-      <View style={st.line}>
-        <Step sign="−" label="Giảm lực" onPress={() => onChoice({ ...choice, power: Math.max(min, choice.power - step) })} />
-        <Slider label="Lực đánh" text={power} value={Math.min(max, choice.power)} min={min} max={max} step={step} onChange={(v) => onChoice({ ...choice, power: v })} />
-        <Step sign="+" label="Tăng lực" onPress={() => onChoice({ ...choice, power: Math.min(max, choice.power + step) })} />
-      </View>
+      {!full && (
+        <View style={st.line}>
+          <Step sign="−" label="Giảm tầm đánh" onPress={() => onChoice({ ...choice, power: Math.max(min, choice.power - step) })} />
+          <Slider label="Tầm đánh" text={reach} value={Math.min(max, choice.power)} min={min} max={max} step={step} onChange={(v) => onChoice({ ...choice, power: v })} />
+          <Step sign="+" label="Tăng tầm đánh" onPress={() => onChoice({ ...choice, power: Math.min(max, choice.power + step) })} />
+        </View>
+      )}
       <View style={st.line}>
         <Step sign="‹" label="Ngắm sang trái" onPress={() => onChoice({ ...choice, aim: choice.aim - nudgeAim })} />
         <Text style={[st.aim, { flex: 1 }]}>{aimText(world.hole, ball, choice.aim, unit)}</Text>
@@ -87,9 +89,6 @@ export function ShotPanel({ world, ball, choice, unit, caddie, onChoice, onKind,
           <Text style={st.caddieText}>{caddie ? caddieText(hit(world, ball, choice, NO_LUCK), world, choice, unit) : 'Tự tính gió và lie, hoặc bấm để hỏi caddie'}</Text>
         </Pressable>
       )}
-      <Pressable onPress={onHit} style={({ pressed }) => [st.hit, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-        <Text style={st.hitText}>{putt ? 'Putt' : 'Đánh'}</Text>
-      </Pressable>
     </View>
   );
 }
@@ -120,6 +119,4 @@ const st = StyleSheet.create({
   stepText: { fontSize: 24, lineHeight: 28, color: colors.green, fontWeight: '600' },
   caddie: { minHeight: 40, justifyContent: 'center', borderRadius: 10, backgroundColor: colors.warn, paddingHorizontal: 12, paddingVertical: 8 },
   caddieText: { fontSize: 14, lineHeight: 19, color: colors.ink },
-  hit: { minHeight: 52, borderRadius: radius, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
-  hitText: { fontSize: 19, fontWeight: '800', color: colors.ink },
 });

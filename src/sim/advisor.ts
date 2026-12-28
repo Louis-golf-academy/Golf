@@ -109,9 +109,9 @@ function* search(w: World, ball: Ball): Generator<undefined, Advice> {
     // Bỏ gậy chắc chắn quá dài; khi còn xa thì giữ mọi gậy đủ dài để tính đường an toàn
     const clubs = playable(w.bag);
     const longest = Math.max(...clubs.map((c) => c.carry));
-    const usable = clubs.filter((c) => c.carry * 0.62 < d + 15 && c.carry >= Math.min(d * 0.8, longest * 0.55) - 10);
+    const usable = clubs.filter((c) => c.carry < d * 1.15 + 15 && c.carry >= Math.min(d * 0.8, longest * 0.55) - 10);
     for (const c of usable.length ? usable : clubs) {
-      for (const power of [1, 0.9, 0.75]) for (const a of range(-24, 24, 4)) list.push({ kind: 'full', club: c.id, power, aim: to + a });
+      for (const a of range(-24, 24, 3)) list.push({ kind: 'full', club: c.id, power: 1, aim: to + a });
     }
   }
 
@@ -128,8 +128,7 @@ function* search(w: World, ball: Ball): Generator<undefined, Advice> {
   const near = first.flatMap(({ choice: c }) => {
     const dp = c.kind === 'putt' ? c.power * 0.07 : 0.04;
     const da = c.kind === 'putt' ? 1.2 : 1.6;
-    const min = c.kind === 'full' ? SIM.minFullPower : 0.01;
-    return [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => ({ ...c, power: Math.max(min, Math.min(1, c.power + i * dp)), aim: c.aim + j * da })));
+    return (c.kind === 'full' ? [0] : [-1, 0, 1]).flatMap((i) => [-1, 0, 1].map((j) => ({ ...c, power: Math.max(0.01, Math.min(1, c.power + i * dp)), aim: c.aim + j * da })));
   });
   const few = yield* score(near, FINE.slice(0, 90), 5);
   return (yield* score(few.map((x) => x.choice), FINE, 1))[0];

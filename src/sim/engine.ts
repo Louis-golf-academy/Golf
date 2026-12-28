@@ -34,7 +34,7 @@ export function drawLuck(rnd: () => number): Luck {
 export type World = { hole: Hole; bag: Club[]; level: Level; wind: Wind };
 
 /** Từng yếu tố đã cộng hoặc trừ bao nhiêu yard; dùng để giải thích cú đánh */
-export type Factors = { base: number; lie: number; wind: number; slope: number; luck: number; drift: number; sideLuck: number };
+export type Factors = { base: number; strike: number; lie: number; wind: number; slope: number; luck: number; drift: number; sideLuck: number };
 
 export type Result = {
   end: Ball;
@@ -50,7 +50,13 @@ export type Result = {
   roll: Pt[];
 };
 
-export const powerCarry = (p: number) => SIM.powerBase + (1 - SIM.powerBase) * p;
+/** Điểm thả thanh lực (0 đến 1) đổi thành: đi được mấy phần tầm đã chọn, và lệch ngang nhân lên mấy lần */
+export function strikeOf(release: number): { length: number; spread: number; quality: 'soft' | 'good' | 'over' } {
+  const { target, perfect, overCarry, overSpread } = SIM.bar;
+  const off = release - target;
+  if (Math.abs(off) <= perfect) return { length: 1, spread: 1, quality: 'good' };
+  return off < 0 ? { length: release / target, spread: 1, quality: 'soft' } : { length: 1 + off * overCarry, spread: 1 + off * overSpread, quality: 'over' };
+}
 
 const isShort = (k: ShotKind) => k === 'pitch' || k === 'chip';
 
@@ -72,7 +78,7 @@ export function plan(bag: Club[], c: Choice): { carry: number; roll: number } {
     return { carry, roll: s.roll * carry + s.rollMin };
   }
   const club = bag.find((b) => b.id === c.club)!;
-  return { carry: club.carry * powerCarry(c.power), roll: ROLL[club.group] };
+  return { carry: club.carry * c.power, roll: ROLL[club.group] };
 }
 
 /** Độ lệch chuẩn (yard) theo hai chiều của lựa chọn này tại lie này */
@@ -83,9 +89,8 @@ export function spreadOf(w: World, surface: Surface, c: Choice): { side: number;
   const lie = LIE[surface]?.spread ?? 1;
   if (c.kind !== 'full') return { side: SIM[c.kind].sideSd * skill * lie * (p.carry + p.roll), long: SIM[c.kind].longSd * skill * lie * p.carry };
   const club = w.bag.find((b) => b.id === c.club)!;
-  const hard = 1 + Math.max(0, c.power - SIM.smoothPower) * SIM.hardSwingSpread;
   const deck = club.group === 'driver' && surface !== 'tee' ? DRIVER_OFF_DECK_SPREAD : 1;
-  const side = club.spread * (p.carry / club.carry) * hard * deck * lie;
+  const side = club.spread * (p.carry / club.carry) * deck * lie;
   return { side, long: side * SIM.longSpread };
 }
 
@@ -131,27 +136,31 @@ function rollOut(w: World, from: Pt, heading: number, speed: number, trace: Pt[]
 }
 
 /** Tính một cú đánh. Kết quả chỉ phụ thuộc tham số truyền vào, nên có thể tính lại y hệt từ nhật ký */
-export function hit(w: World, ball: Ball, c: Choice, luck: Luck, withRoll = false): Result {
+export function hit(w: World, ball: Ball, c: Choice, luck: Luck, withRoll = false, release: number = SIM.bar.target): Result {
   const { hole, wind } = w;
   const t = terrainOf(hole);
   const sd = spreadOf(w, ball.surface, c);
   const p = plan(w.bag, c);
+  const strike = strikeOf(release);
   const trace: Pt[] | null = withRoll ? [] : null;
 
   if (c.kind === 'putt') {
     const skill = LEVELS[w.level].skill;
-    const heading = c.aim + luck.side * SIM.puttAngleSd * skill;
-    const length = Math.max(0.05, p.roll * (1 + luck.long * SIM.puttPaceSd * skill));
+    const heading = c.aim + luck.side * SIM.puttAngleSd * skill * strike.spread;
+    // Trên green, đẩy quá tay làm bóng lăn dài hơn hẳn
+    const pushed = p.roll * (release > SIM.bar.target ? 1 + (strike.length - 1) * 3 : strike.length);
+    const length = Math.max(0.05, pushed * (1 + luck.long * SIM.puttPaceSd * skill));
     const r = rollOut(w, ball, heading, Math.sqrt(2 * SIM.friction.green * length), trace);
     return {
       ...r, land: { x: ball.x, y: ball.y }, apex: 0, hitTree: false, roll: trace ?? [],
-      factors: { base: p.roll, lie: 0, wind: 0, slope: 0, luck: length - p.roll, drift: 0, sideLuck: luck.side * sd.side },
+      factors: { base: p.roll, strike: pushed - p.roll, lie: 0, wind: 0, slope: 0, luck: length - pushed, drift: 0, sideLuck: luck.side * sd.side },
     };
   }
 
   const club = c.kind === 'full' ? w.bag.find((b) => b.id === c.club)! : null;
   const short = isShort(c.kind);
-  const afterLie = p.carry * (LIE[ball.surface]?.carry[club ? club.group : 'short'] ?? 1);
+  const struck = p.carry * strike.length;
+  const afterLie = struck * (LIE[ball.surface]?.carry[club ? club.group : 'short'] ?? 1);
   const angle = (wind.to - c.aim) * RAD;
   const along = wind.speed * Math.cos(angle);
   const across = wind.speed * Math.sin(angle);
@@ -163,11 +172,12 @@ export function hit(w: World, ball: Ball, c: Choice, luck: Luck, withRoll = fals
   const afterSlope = Math.max(1, afterWind - rise);
   const carry = Math.max(0.5, afterSlope + luck.long * sd.long);
   const drift = (across * SIM.crosswind * bite * carry) / 100;
-  const side = drift + luck.side * sd.side;
-  const factors: Factors = { base: p.carry, lie: afterLie - p.carry, wind: afterWind - afterLie, slope: afterSlope - afterWind, luck: carry - afterSlope, drift, sideLuck: luck.side * sd.side };
+  const sideLuck = luck.side * sd.side * strike.spread;
+  const side = drift + sideLuck;
+  const factors: Factors = { base: p.carry, strike: struck - p.carry, lie: afterLie - struck, wind: afterWind - afterLie, slope: afterSlope - afterWind, luck: carry - afterSlope, drift, sideLuck };
 
   const land = { x: ball.x + d.x * carry + d.y * side, y: ball.y + d.y * carry - d.x * side };
-  const apex = club ? APEX[club.group] * Math.min(1, c.power + 0.1) : SIM[c.kind as 'pitch' | 'chip'].apex * p.carry;
+  const apex = club ? APEX[club.group] * Math.min(1, strike.length) : SIM[c.kind as 'pitch' | 'chip'].apex * p.carry;
 
   // Bay thấp qua rừng thì có thể chạm cây
   let clear = 1;
@@ -191,7 +201,7 @@ export function hit(w: World, ball: Ball, c: Choice, luck: Luck, withRoll = fals
     return { end: { ...land, surface: 'water' }, holed: false, land, apex, hitTree: false, entry: { x: ball.x + (land.x - ball.x) * u, y: ball.y + (land.y - ball.y) * u }, factors, roll: [] };
   }
   const flyer = club && ball.surface === 'rough' ? 1.3 : 1;
-  const length = p.roll * flyer * (short ? LAND_SHORT : LAND_FULL)[landed];
+  const length = p.roll * strike.length * flyer * (short ? LAND_SHORT : LAND_FULL)[landed];
   const speed = Math.sqrt(2 * SIM.friction[landed === 'bunker' ? 'rough' : landed] * length);
   const r = rollOut(w, land, bearing(ball, land), speed, trace);
   return { ...r, land, apex, hitTree: false, factors, roll: trace ?? [] };

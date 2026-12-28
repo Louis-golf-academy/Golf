@@ -1,16 +1,22 @@
-import type { ClubGroup, Level, ShotKind, Surface, TeeId } from './types.ts';
+import type { ClubGroup, Level, ShotKind, Surface } from './types.ts';
 
 /**
  * Mọi con số của luật chơi nằm ở đây để dễ chỉnh.
  * Đây là giá trị giả định cho bản thử, chưa hiệu chỉnh bằng số liệu đo ngoài sân.
  */
 export const SIM = {
-  /** Cú đánh đầy: carry = carry của gậy × (nền + (1 − nền) × % lực). 50% lực vẫn đi được 62,5% khoảng cách */
-  powerBase: 0.25,
-  minFullPower: 0.5,
-  /** Đánh trên mức này thì độ lệch tăng nhanh */
-  smoothPower: 0.92,
-  hardSwingSpread: 3,
+  /** Thanh lực: nhấn giữ thì chạy từ 0 tới 1 trong chừng này mili giây, thả ở `target` là đúng tầm đã chọn */
+  bar: {
+    ms: 1500,
+    target: 0.8,
+    /** Lệch trong khoảng này vẫn tính là chuẩn */
+    perfect: 0.02,
+    /** Thả quá sớm coi như chạm nhầm, không tính cú đánh */
+    ignore: 0.12,
+    /** Đánh quá lực: mỗi 0,1 vượt vạch bay xa thêm 6% và lệch ngang thêm 50% */
+    overCarry: 0.6,
+    overSpread: 5,
+  },
 
   /** Phần carry mất hoặc thêm cho mỗi mph gió dọc */
   headwind: 0.009,
@@ -18,23 +24,23 @@ export const SIM = {
   /** Yard bóng dạt ngang cho mỗi mph gió ngang và mỗi 100 yard carry */
   crosswind: 0.75,
 
-  /** Lệch dài ngắn so với lệch trái phải */
-  longSpread: 0.75,
+  /** Lệch dài ngắn so với lệch trái phải. Phần lớn sai số dài ngắn đến từ tay người chơi trên thanh lực */
+  longSpread: 0.45,
 
   /** Chiều cao cây (yard) và khả năng chạm cây trên mỗi yard bay thấp qua rừng */
   treeHeight: 13,
   treeHit: 0.025,
 
-  /** Pitch và chip: carry tối đa ở 100% lực, và quãng lăn trên green = roll × carry + rollMin */
-  pitch: { carry: 50, roll: 0.22, rollMin: 1, longSd: 0.12, sideSd: 0.045, apex: 0.3 },
-  chip: { carry: 20, roll: 1.5, rollMin: 0, longSd: 0.13, sideSd: 0.05, apex: 0.1 },
+  /** Pitch và chip: carry tối đa, và quãng lăn trên green = roll × carry + rollMin */
+  pitch: { carry: 50, roll: 0.22, rollMin: 1, longSd: 0.08, sideSd: 0.045, apex: 0.3 },
+  chip: { carry: 20, roll: 1.5, rollMin: 0, longSd: 0.09, sideSd: 0.05, apex: 0.1 },
   /** Còn cách cờ trong khoảng này thì được chọn pitch và chip */
   shortGameRange: 70,
 
-  /** Putt: 100% lực là cú lăn dài chừng này yard trên mặt phẳng */
+  /** Putt dài nhất lăn chừng này yard trên mặt phẳng */
   puttMax: 30,
   puttAngleSd: 1.5,
-  puttPaceSd: 0.08,
+  puttPaceSd: 0.05,
 
   /** Ma sát (yard/s²) từng mặt sân khi bóng lăn */
   friction: { green: 0.667, fringe: 1.6, tee: 1.8, fairway: 1.8, rough: 6, trees: 7, bunker: 30, water: 1000, ob: 6 } as Record<Surface, number>,
@@ -66,11 +72,11 @@ export const LIE: Partial<Record<Surface, LieRow>> = {
 /** Driver đánh không có tee thì khó hơn hẳn */
 export const DRIVER_OFF_DECK_SPREAD = 1.6;
 
-export const LEVELS: Record<Level, { label: string; tee: TeeId; distance: number; skill: number; /** số gậy kỳ vọng cộng thêm so với chuyên nghiệp */ extra: number }> = {
-  beginner: { label: 'Mới chơi', tee: 'red', distance: 0.74, skill: 1.5, extra: 0.6 },
-  b100: { label: 'Break 100', tee: 'white', distance: 0.87, skill: 1.25, extra: 0.45 },
-  b90: { label: 'Break 90', tee: 'blue', distance: 1, skill: 1, extra: 0.3 },
-  b80: { label: 'Break 80', tee: 'black', distance: 1.07, skill: 0.78, extra: 0.15 },
+export const LEVELS: Record<Level, { label: string; /** thứ tự tee, 0 là xa nhất */ tee: number; distance: number; skill: number; /** số gậy kỳ vọng cộng thêm so với chuyên nghiệp */ extra: number }> = {
+  beginner: { label: 'Mới chơi', tee: 3, distance: 0.74, skill: 1.5, extra: 0.6 },
+  b100: { label: 'Break 100', tee: 2, distance: 0.87, skill: 1.25, extra: 0.45 },
+  b90: { label: 'Break 90', tee: 1, distance: 1, skill: 1, extra: 0.3 },
+  b80: { label: 'Break 80', tee: 0, distance: 1.07, skill: 0.78, extra: 0.15 },
 };
 
 /** Túi mẫu ở mức Break 90: tên, nhóm, carry (yard), độ lệch trái phải (% carry) */

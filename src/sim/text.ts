@@ -1,5 +1,5 @@
 import { KIND_LABEL, SIM } from './config.ts';
-import { bearing, dir, dist, plan, wrap, type Result, type World } from './engine.ts';
+import { bearing, dir, dist, plan, strikeOf, wrap, type Result, type World } from './engine.ts';
 import type { Outlook, Verdict } from './advisor.ts';
 import type { Ball, Choice, Club, Surface, Unit, Wind } from './types.ts';
 
@@ -53,10 +53,10 @@ export function aimText(hole: World['hole'], ball: Ball, aim: number, u: Unit): 
 
 export function choiceText(w: World, ball: Ball, c: Choice, u: Unit): string {
   const aim = aimText(w.hole, ball, c.aim, u).toLowerCase();
-  const power = `${Math.round(c.power * 100)}% lực`;
-  if (c.kind === 'putt') return `Putt mạnh cỡ ${near(c.power * SIM.puttMax, u)}, ${aim}`;
-  if (c.kind === 'full') return `${w.bag.find((b) => b.id === c.club)?.name ?? c.club} ${power}, ${aim}`;
-  return `${KIND_LABEL[c.kind]} ${power}, ${aim}`;
+  if (c.kind === 'putt') return `Putt tầm ${near(c.power * SIM.puttMax, u)}, ${aim}`;
+  if (c.kind === 'full') return `${w.bag.find((b) => b.id === c.club)?.name ?? c.club}, ${aim}`;
+  const p = plan(w.bag, c);
+  return `${KIND_LABEL[c.kind]} tầm ${far(p.carry + p.roll, u)}, ${aim}`;
 }
 
 export type Explanation = {
@@ -83,7 +83,7 @@ export function outcomeTitle(w: World, r: Result, u: Unit): string {
   return `${r.hitTree ? 'Bóng chạm cây' : r.end.surface === 'green' ? 'Trên green' : SURFACE_LABEL[r.end.surface]}, còn ${onGreen ? near(left, u) : far(left, u)}`;
 }
 
-export function explain(w: World, ball: Ball, c: Choice, r: Result, v: Verdict, u: Unit): Explanation {
+export function explain(w: World, ball: Ball, c: Choice, r: Result, v: Verdict, u: Unit, release: number): Explanation {
   const f = r.factors;
   const total = dist(ball, w.hole.pin);
   const { mine } = v;
@@ -93,12 +93,14 @@ export function explain(w: World, ball: Ball, c: Choice, r: Result, v: Verdict, 
 
   const parts: Explanation['parts'] = [];
   if (putt) {
-    parts.push({ label: 'Lực đã chọn', value: near(f.base, u) });
+    parts.push({ label: 'Tầm putt đã chọn', value: near(f.base, u) });
+    if (Math.abs(f.strike) >= 1 / 6) parts.push({ label: f.strike < 0 ? 'Thả lực sớm' : 'Thả lực muộn', value: `${f.strike < 0 ? '−' : '+'}${near(Math.abs(f.strike), u)}` });
     if (Math.abs(f.luck) >= 1 / 6) parts.push({ label: 'Độ lệch lực', value: `${f.luck < 0 ? '−' : '+'}${near(Math.abs(f.luck), u)}` });
   } else {
     const club = c.kind === 'full' ? w.bag.find((b) => b.id === c.club)?.name : KIND_LABEL[c.kind];
-    parts.push({ label: `${club} ${pct(c.power)}%`, value: far(f.base, u) });
+    parts.push({ label: `${club}, tầm chuẩn`, value: far(f.base, u) });
     const add = (label: string, yd: number) => Math.abs(yd) >= 0.5 && parts.push({ label, value: signed(yd, u) });
+    add(f.strike < 0 ? 'Thả lực sớm, đánh nhẹ' : 'Thả lực muộn, đánh quá tay', f.strike);
     add(`Bóng nằm ở ${SURFACE_LABEL[ball.surface].toLowerCase()}`, f.lie);
     add('Gió', f.wind);
     add(f.slope < 0 ? 'Đánh lên dốc' : 'Đánh xuống dốc', f.slope);
@@ -129,12 +131,14 @@ export function explain(w: World, ball: Ball, c: Choice, r: Result, v: Verdict, 
   function reason(): string {
     const bad = r.end.surface === 'water' || r.end.surface === 'ob' || r.end.surface === 'trees' || r.end.surface === 'bunker';
     if (good) {
+      const { quality } = strikeOf(release);
+      if (bad && quality !== 'good') return `Chọn gậy và hướng như vậy là đúng. Bóng vào chỗ xấu chủ yếu do thả lực ${quality === 'soft' ? 'sớm, bóng thiếu tầm' : 'muộn, bóng quá tầm và dễ lệch'}.`;
       if (bad) return `Bóng vào chỗ xấu là do độ lệch của cú đánh, không phải do chọn sai. Đánh lại vẫn nên chọn như vậy.`;
-      return putt ? `Lực và hướng đều hợp lý. Từ đây, khoảng ${pct(mine.holed)}% số putt sẽ vào.` : 'Gậy, lực và hướng đều hợp lý với tình huống này.';
+      return putt ? `Tầm và hướng đều hợp lý. Từ đây, khoảng ${pct(mine.holed)}% số putt sẽ vào.` : 'Gậy và hướng đều hợp lý với tình huống này.';
     }
     if (putt) {
       const off = mine.long - best.long;
-      const pace = off < -0.3 ? 'Lực hơi nhẹ, bóng thường dừng trước lỗ. ' : off > 0.3 ? 'Lực hơi mạnh, bóng thường trôi qua lỗ. ' : '';
+      const pace = off < -0.3 ? 'Tầm chọn hơi ngắn, bóng thường dừng trước lỗ. ' : off > 0.3 ? 'Tầm chọn hơi dài, bóng thường trôi qua lỗ. ' : '';
       const line = Math.abs(mine.side - best.side) > 0.15 ? `Đường này chưa bù đủ độ dốc, bóng thường trôi sang ${mine.side < best.side ? 'trái' : 'phải'}. ` : '';
       return `${pace}${line}Tỷ lệ vào khoảng ${pct(mine.holed)}%, lựa chọn tốt hơn là ${pct(best.holed)}%.`;
     }

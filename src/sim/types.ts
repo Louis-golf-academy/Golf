@@ -2,8 +2,7 @@ export type Pt = { x: number; y: number };
 
 export type Surface = 'tee' | 'fairway' | 'rough' | 'fringe' | 'green' | 'bunker' | 'trees' | 'water' | 'ob';
 
-export type TeeId = 'black' | 'blue' | 'white' | 'red';
-export type Tee = { id: TeeId; label: string; color: string; at: Pt };
+export type Tee = { label: string; color: string; at: Pt };
 
 /**
  * Dữ liệu một hố, đơn vị yard: tee xanh ở gốc tọa độ, y tăng dần về phía green, x tăng sang phải.
@@ -12,6 +11,8 @@ export type Tee = { id: TeeId; label: string; color: string; at: Pt };
 export type Hole = {
   id: string;
   name: string;
+  /** Dòng giới thiệu ở màn hình chọn hố */
+  about: string;
   par: number;
   /** Các tee theo màu, từ xa tới gần */
   tees: Tee[];
@@ -29,6 +30,12 @@ export type Hole = {
   bunkers: Pt[][];
   water: Pt[][];
   trees: Pt[][];
+  /** Chỉ để vẽ, không ảnh hưởng luật chơi: đường xe điện, sân tập, và mật độ cây ngoài ranh giới (0 đến 1) */
+  paths?: Pt[][];
+  range?: Pt[];
+  outsideTrees: number;
+  /** Nhãn khoảng cách đặt cách cờ bao nhiêu yard về bên trái */
+  labelsLeft: number;
   /** Độ cao theo khoảng cách từ tee (yard), nối thẳng giữa các mốc */
   elevation: { y: number; z: number }[];
   /** Độ dốc mặt green: hướng bóng bị kéo về, độ lớn là tỷ lệ dốc (0.02 = 2%) */
@@ -44,7 +51,7 @@ export type Unit = 'yd' | 'm';
 export type Wind = { speed: number; to: number };
 
 export type ShotKind = 'full' | 'pitch' | 'chip' | 'putt';
-/** aim: độ, cùng quy ước với gió. power: 0 đến 1 */
+/** aim: độ, cùng quy ước với gió. power: tầm đánh so với tối đa, 0 đến 1; cú đầy luôn là 1 */
 export type Choice = { kind: ShotKind; club: string; power: number; aim: number };
 
 export type Ball = Pt & { surface: Surface };

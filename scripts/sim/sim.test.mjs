@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { bestChoice, judge } from '../../src/sim/advisor.ts';
 import { defaultBag } from '../../src/sim/bag.ts';
 import { bearing, dir, dist, drawLuck, hit, kindsAt, NO_LUCK, reliefs, seeded, spreadOf } from '../../src/sim/engine.ts';
-import { HOLE_1 } from '../../src/sim/hole.ts';
+import { HOLE_1, HOLES } from '../../src/sim/holes.ts';
 import { slopeText } from '../../src/sim/text.ts';
 import { terrainOf } from '../../src/sim/terrain.ts';
 
@@ -36,15 +36,31 @@ test('gió ngược làm ngắn nhiều hơn gió xuôi làm dài; gió ngang đ
 });
 
 test('rough và bunker trừ theo phần trăm và theo gậy, không trừ cố định', () => {
-  const lost = (surface, club) => -hit(world({ hole: flat }), { x: 0, y: 150, surface }, full(club, 0.8, 0), NO_LUCK).factors.lie;
+  const lost = (surface, club) => -hit(world({ hole: flat }), { x: 0, y: 150, surface }, full(club, 1, 0), NO_LUCK).factors.lie;
   assert.ok(lost('rough', '3W') > lost('rough', 'SW') * 2);
   assert.ok(lost('bunker', '7I') > lost('rough', '7I'));
 });
 
-test('đánh hết lực thì lệch nhiều hơn 90% lực', () => {
-  const w = world();
-  assert.ok(spreadOf(w, 'tee', full('D', 1, 0)).side > spreadOf(w, 'tee', full('D', 0.9, 0)).side * 1.2);
-  assert.ok(spreadOf(w, 'rough', full('7I', 0.9, 0)).side > spreadOf(w, 'fairway', full('7I', 0.9, 0)).side);
+test('thanh lực: thả ở 80% là đúng tầm, sớm thì ngắn, muộn thì dài và lệch hơn', () => {
+  const w = world({ hole: flat });
+  const at80 = { side: 1, long: 0, tree: 1 };
+  const go = (release) => hit(w, tee, full('7I', 1, 0), at80, false, release);
+  assert.equal(go(0.8).factors.strike, 0);
+  assert.equal(go(0.815).factors.strike, 0);
+  assert.ok(go(0.6).land.y < 145 * 0.8);
+  assert.ok(go(0.95).land.y > 145);
+  assert.ok(go(0.95).land.x > go(0.8).land.x * 1.5);
+  assert.ok(spreadOf(w, 'rough', full('7I', 1, 0)).side > spreadOf(w, 'fairway', full('7I', 1, 0)).side);
+});
+
+test('mọi hố: tee và cờ đúng chỗ, tee xếp từ xa tới gần', () => {
+  for (const h of HOLES) {
+    const t = terrainOf(h);
+    for (const x of h.tees) assert.equal(t.surfaceAt(x.at.x, x.at.y), 'tee', `${h.id} ${x.label}`);
+    assert.equal(t.surfaceAt(h.pin.x, h.pin.y), 'green', h.id);
+    const d = h.tees.map((x) => dist(x.at, h.pin));
+    assert.deepEqual(d, [...d].sort((a, b) => b - a));
+  }
 });
 
 test('putt: đúng lực thì vào, quá mạnh thì trượt qua, dốc kéo bóng lệch', () => {
@@ -64,7 +80,7 @@ test('cùng hạt giống và lựa chọn thì tính lại ra đúng cú đánh
 });
 
 test('bóng xuống nước: thả bóng trên cạn, không gần cờ hơn điểm vào nước', () => {
-  const r = hit(world(), tee, full('D', 0.95, bearing(tee, { x: 60, y: 225 })), NO_LUCK);
+  const r = hit(world(), tee, full('D', 1, bearing(tee, { x: 60, y: 225 })), NO_LUCK);
   assert.equal(r.end.surface, 'water');
   const options = reliefs(HOLE_1, tee, r);
   assert.deepEqual(options.map((o) => o.id), ['lateral', 'back', 'replay']);
