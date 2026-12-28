@@ -6,9 +6,10 @@ on:
   push:
     branches: ["main"]
 
-  # Cập nhật tin, video và bảng điểm mỗi giờ (chỉ chạy trên nhánh mặc định)
+  # Cập nhật tin, video và bảng điểm (chỉ chạy trên nhánh mặc định).
+  # GitHub hay chạy trễ 20 đến 50 phút, nên hẹn hai lần để giờ nào cũng có bản mới
   schedule:
-    - cron: "17 * * * *"
+    - cron: "7,37 * * * *"
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:

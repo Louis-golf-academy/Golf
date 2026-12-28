@@ -6,6 +6,7 @@ import type { ScoreFeed } from './golfStats';
 import { fetchLive, readCache, type LiveData } from './liveData';
 
 const STALE_MS = 15 * 60 * 1000;
+const CHECK_MS = 60 * 1000;
 
 type Ctx = LiveData & { loading: boolean; failed: boolean; refresh: () => Promise<void> };
 const LiveContext = createContext<Ctx | null>(null);
@@ -44,10 +45,16 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     readCache().then(merge).finally(refresh);
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && Date.now() - lastTry.current > STALE_MS) refresh();
-    });
-    return () => sub.remove();
+    const check = () => {
+      if (AppState.currentState === 'active' && Date.now() - lastTry.current > STALE_MS) refresh();
+    };
+    const sub = AppState.addEventListener('change', check);
+    // App để mở trên màn hình cũng phải tự có bản mới
+    const timer = setInterval(check, CHECK_MS);
+    return () => {
+      sub.remove();
+      clearInterval(timer);
+    };
   }, [merge, refresh]);
 
   // Tin đã hiện trong app thì không báo lại; ngày giải đổi thì đặt lại lời nhắc

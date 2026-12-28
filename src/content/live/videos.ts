@@ -47,12 +47,24 @@ export function clock(seconds: number) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
-const VN_FRESH_MS = 3 * 86400000;
+const HOUR = 3600000;
+const JUST_OUT_MS = 3 * HOUR;
+const ROTATE_MS = 3 * 24 * HOUR;
+const ROTATE_MIN = 6;
 
-/** Video người duyệt đã ghim; nếu không có thì video trong nước mới trong 3 ngày, rồi đến video dài mới nhất */
-export function pickFeatured({ featured, items }: VideoFeed, now = Date.now()) {
+/**
+ * Video người duyệt đã ghim; nếu không có thì video dài vừa đăng trong 3 giờ, rồi mỗi giờ đổi sang một video dài khác của 3 ngày gần nhất.
+ * Kênh chỉ đăng vài video dài mỗi ngày, không đổi lượt thì đầu trang đứng yên cả buổi.
+ */
+export function pickFeatured({ featured, items }: VideoFeed, now = Date.now()): NewsVideo | undefined {
+  const pinned = items.find((v) => v.id === featured);
+  if (pinned) return pinned;
   const long = items.filter((v) => !v.short);
-  return items.find((v) => v.id === featured) ?? long.find((v) => v.region === 'vn' && now - Date.parse(v.publishedAt) < VN_FRESH_MS) ?? long[0];
+  const age = (v: NewsVideo) => now - Date.parse(v.publishedAt);
+  if (long[0] && age(long[0]) < JUST_OUT_MS) return long[0];
+  const recent = long.filter((v) => age(v) < ROTATE_MS);
+  const turns = recent.length < ROTATE_MIN ? long.slice(0, ROTATE_MIN) : recent;
+  return turns[Math.floor(now / HOUR) % turns.length];
 }
 
 /** Xem tiếp: cùng loại ngắn/dài, video chưa xem trước, rồi đến cùng nhóm */
