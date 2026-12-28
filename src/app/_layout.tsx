@@ -58,6 +58,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="tournaments" options={{ title: 'Lịch giải golf' }} />
         <Stack.Screen name="scores" options={{ title: 'Bảng điểm và kết quả' }} />
         <Stack.Screen name="golfer" options={{ title: 'Golfer' }} />
+        <Stack.Screen name="simulation" options={{ title: 'Chơi mô phỏng' }} />
         <Stack.Screen name="alerts" options={{ title: 'Thông báo' }} />
         <Stack.Screen name="reference" options={{ title: 'Tra cứu' }} />
         <Stack.Screen name="ref/[key]" options={{ title: 'Tra cứu' }} />

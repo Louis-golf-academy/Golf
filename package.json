@@ -43,6 +43,7 @@
     "build:news": "node scripts/news/build.mjs",
     "test:news": "node --test scripts/news/*.test.mjs",
     "test:videos": "node --test scripts/videos.test.mjs",
+    "test:sim": "node --test scripts/sim/sim.test.mjs",
     "test:alerts": "node --test scripts/alerts.test.mjs",
     "test:auth": "node --test scripts/auth.test.mjs",
     "lint": "expo lint"
