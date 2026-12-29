@@ -15,7 +15,7 @@ export default function Tactics() {
         off ? null : (
           <View style={ui.card}>
             <Text style={ui.head}>Chơi cùng bạn</Text>
-            <Text style={ui.muted}>Đấu 1 hoặc 3 hố với 1 đến 3 người bạn. Cùng túi gậy, cùng gió, mỗi người chơi lúc rảnh.</Text>
+            <Text style={ui.muted}>Đấu 1 hoặc 3 hố đường A với 1 đến 3 người bạn. Cùng túi gậy, cùng gió, mỗi người chơi lúc rảnh.</Text>
             <Btn icon="trophy-outline" text="Tạo thử thách" onPress={() => router.push('/challenge/new')} />
             <Btn quiet text={me?.invites ? `Thử thách của tôi (${me.invites} lời mời)` : 'Thử thách của tôi'} onPress={() => router.push('/challenges')} />
           </View>

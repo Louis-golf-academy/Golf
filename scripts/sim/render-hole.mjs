@@ -12,10 +12,13 @@ import { smooth, teeBox, terrainOf } from '../../src/sim/terrain.ts';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
 const hole = HOLES.find((h) => h.id === (process.argv[2] ?? HOLES[0].id));
 const terrain = terrainOf(hole);
-const map = JSON.parse(readFileSync(new URL('./decor/longbien-a.json', import.meta.url)));
+const map = JSON.parse(readFileSync(new URL(`./decor/longbien-${/^lb-\d([bc])$/.exec(hole.id)?.[1] ?? 'a'}.json`, import.meta.url)));
 /** Đường xe điện tách từ sơ đồ, là những vùng tô kín chứ không phải nét */
 const roads = placeOnHole(hole.id, map.paths);
-const range = hole.range ?? placeOnHole(hole.id, [map.range])[0];
+const range = hole.range ?? (map.range && placeOnHole(hole.id, [map.range])[0]);
+/** Khu nhà ngoài ranh giới */
+const land = placeOnHole(hole.id, map.land ?? []);
+const roofs = placeOnHole(hole.id, map.roofs ?? []);
 const { frame } = hole;
 const Y = (y) => (frame.y1 - y).toFixed(2);
 const path = (pts) => `M${pts.map((p) => `${p.x.toFixed(2)} ${Y(p.y)}`).join('L')}Z`;
@@ -34,6 +37,7 @@ for (let y = frame.y0; y < frame.y1; y += 6.5)
     const py = y + rnd() * 5;
     const s = terrain.surfaceAt(px, py);
     const r = 3.4 + rnd() * 2.6;
+    if (s === 'ob' && land.some((p) => inside(p, px, py))) continue;
     if (range && s === 'ob' && inside(range, px, py)) continue;
     if (s === 'trees' || (s === 'ob' && rnd() < hole.outsideTrees && ['ob', 'trees'].includes(terrain.surfaceAt(px + 7, py)) && ['ob', 'trees'].includes(terrain.surfaceAt(px - 7, py)))) canopy.push({ x: px, y: py, r, t: Math.floor(rnd() * 3) });
   }
@@ -62,6 +66,7 @@ const body = `<defs>
 <rect x="${frame.x0}" y="0" width="${w}" height="${h}" fill="#3f7f42"/>
 <path d="${path(hole.boundary)}" fill="#5a9a4b"/>
 ${Array.from({ length: 1500 }, () => { const x = frame.x0 + rnd() * w; const y = rnd() * h; return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(1 + rnd() * 3).toFixed(1)}" ry="${(0.6 + rnd() * 1.2).toFixed(1)}" fill="${rnd() < 0.5 ? '#4d8c43' : '#69a757'}" opacity=".45"/>`; }).join('')}
+${land.length ? `<path d="${land.map(path).join('')}" fill="#dfe0d8" stroke="#c4c6bc" stroke-width="1"/><path d="${roofs.map(path).join('')}" fill="#d9826b" stroke="#a95a45" stroke-width=".6"/>` : ''}
 ${range ? `<path d="${path(range)}" fill="#8fc46f" stroke="#6fa95a" stroke-width="1.5" stroke-dasharray="1 5"/>` : ""}
 ${(hole.paths ?? []).map((p) => `<path d="${curve(p)}" fill="none" stroke="#c9ccc3" stroke-width="4.4" stroke-linejoin="round"/><path d="${curve(p)}" fill="none" stroke="#f1f0ea" stroke-width="3.2" stroke-linejoin="round"/>`).join("")}
 <path d="${roads.map(path).join('')}" fill="#f1f0ea" fill-rule="evenodd" stroke="#c9ccc3" stroke-width=".8"/>

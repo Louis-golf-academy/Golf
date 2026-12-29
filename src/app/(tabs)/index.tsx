@@ -21,7 +21,7 @@ import { useProgress } from '../../lib/progress';
 import { useSocial } from '../../lib/social';
 import { colors, radius } from '../../lib/theme';
 import { LEVELS } from '../../sim/config.ts';
-import { holeOf, NINE } from '../../sim/holes.ts';
+import { COURSES, holeOf } from '../../sim/holes.ts';
 import { totalsOf } from '../../sim/round.ts';
 import { useGame } from '../../sim/SimProvider';
 
@@ -137,7 +137,8 @@ function GameTile() {
   const { going, round, mode, history, openHole, openNine } = useGame();
   const single = mode === 'single' && round && !round.done && round.shots.length > 0 ? round.hole : null;
   const played = new Set(Object.values(history).flatMap((r) => r.holes.map((h) => h.hole)));
-  const hole = single ? holeOf(single) : going ? holeOf(going.round.hole) : (NINE.find((h) => !played.has(h.id)) ?? NINE[0]);
+  const real = COURSES.flatMap((c) => c.holes);
+  const hole = single ? holeOf(single) : going ? holeOf(going.round.hole) : (real.find((h) => !played.has(h.id)) ?? real[0]);
   return (
     <Tile
       image={IMAGES[hole.id].mini}

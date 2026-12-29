@@ -1,10 +1,11 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '../../lib/theme';
 import { LEVELS } from '../../sim/config.ts';
-import { holeOf, NINE } from '../../sim/holes.ts';
+import { courseOf, holeOf, shortName } from '../../sim/holes.ts';
 import { PART_LABEL, PART_LESSON, totalsOf, vsPar, type HoleResult, type RoundResult } from '../../sim/round.ts';
 import { teeOf } from '../../sim/SimProvider.tsx';
 import { scoreName } from '../../sim/text.ts';
+import type { Hole } from '../../sim/types.ts';
 import { Button, iqColor } from './ResultPanel';
 
 export const parOf = (id: string) => holeOf(id).par;
@@ -14,7 +15,7 @@ export const dayText = (iso: string) => {
   return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}, ${two(d.getHours())}:${two(d.getMinutes())}`;
 };
 const over = (d: number) => (d === 0 ? 'đúng par' : d > 0 ? `hơn par ${d} gậy` : `dưới par ${-d} gậy`);
-const short = (id: string) => holeOf(id).name.replace('Long Biên ', '');
+const short = (id: string) => shortName(holeOf(id));
 
 /** Ô số gậy theo lối scorecard: vòng tròn là dưới par, ô vuông là trên par */
 function Score({ n, par }: { n: number | undefined; par: number }) {
@@ -28,12 +29,12 @@ function Score({ n, par }: { n: number | undefined; par: number }) {
 }
 
 /** Dải điểm 9 hố, hiện giữa các hố */
-export function RoundStrip({ results }: { results: HoleResult[] }) {
+export function RoundStrip({ holes, results }: { holes: Hole[]; results: HoleResult[] }) {
   const t = totalsOf(results, parOf);
   return (
     <View style={st.strip}>
       <View style={st.row}>
-        {NINE.map((h, i) => (
+        {holes.map((h, i) => (
           <View key={h.id} style={st.cell}>
             <Text style={st.small}>{short(h.id)}</Text>
             <Score n={results[i]?.strokes} par={h.par} />
@@ -71,7 +72,7 @@ export function RoundSummary({ round, onLesson }: { round: RoundResult; onLesson
               {t.strokes} <Text style={st.vs}>({vsPar(t.strokes - t.par)})</Text>
             </Text>
             <Text style={st.muted}>
-              {nine ? `9 hố sân A Long Biên, ${over(t.strokes - t.par)}` : `${first.name}, ${scoreName(t.strokes, t.par)}`}
+              {nine ? `9 hố ${courseOf(first.id).inline} Long Biên, ${over(t.strokes - t.par)}` : `${first.name}, ${scoreName(t.strokes, t.par)}`}
             </Text>
             <Text style={st.muted}>
               {dayText(round.date)}. Tee {teeOf(first, round.tee).label.toLowerCase()}, mức {LEVELS[round.level].label}

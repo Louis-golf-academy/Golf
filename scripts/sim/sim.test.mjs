@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { bestChoice, judge } from '../../src/sim/advisor.ts';
 import { defaultBag } from '../../src/sim/bag.ts';
 import { bearing, dir, dist, drawLuck, hit, kindsAt, lengthFrom, nextTarget, NO_LUCK, reliefs, seeded, spreadOf } from '../../src/sim/engine.ts';
-import { HOLE_1, HOLES, NINE } from '../../src/sim/holes.ts';
+import { courseOf, COURSES, HOLE_1, HOLES, NINE } from '../../src/sim/holes.ts';
 import { mergeRounds, resultOf, totalsOf, vsPar } from '../../src/sim/round.ts';
 import { slopeText } from '../../src/sim/text.ts';
 import { terrainOf } from '../../src/sim/terrain.ts';
@@ -138,6 +138,32 @@ test('sân A Long Biên: đủ 9 hố, đúng par và chiều dài trên sơ đ�
   assert.deepEqual(NINE.map((h) => Math.round(lengthFrom(h, h.tees[0].at))), [473, 449, 381, 188, 543, 199, 383, 480, 539]);
   assert.deepEqual(NINE.map((h) => h.index).sort(), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
   for (const h of NINE) for (const p of h.path?.slice(0, 1) ?? []) assert.equal(terrainOf(h).surfaceAt(p.x, p.y), 'fairway', h.id);
+});
+
+test('sân B và C Long Biên: đủ 9 hố, đúng par, index và chiều dài trên sơ đồ', () => {
+  const want = {
+    b: { par: [5, 3, 4, 4, 3, 4, 4, 5, 4], yards: [506, 190, 402, 344, 189, 385, 370, 615, 447], index: [5, 7, 8, 9, 6, 3, 2, 4, 1] },
+    c: { par: [4, 4, 4, 4, 3, 4, 4, 5, 3], yards: [381, 381, 350, 385, 141, 335, 422, 521, 167], index: [5, 2, 8, 9, 3, 7, 1, 6, 4] },
+  };
+  for (const c of COURSES.slice(1)) {
+    assert.deepEqual(c.holes.map((h) => h.id), [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `lb-${n}${c.id}`));
+    assert.deepEqual(c.holes.map((h) => h.par), want[c.id].par);
+    assert.deepEqual(c.holes.map((h) => Math.round(lengthFrom(h, h.tees[0].at))), want[c.id].yards);
+    assert.deepEqual(c.holes.map((h) => h.index), want[c.id].index);
+  }
+});
+
+test('mọi hố: cờ trên green, tee trên cạn, tee gần dần, tra đúng đường', () => {
+  for (const c of COURSES)
+    for (const h of c.holes) {
+      const t = terrainOf(h);
+      assert.equal(t.surfaceAt(h.pin.x, h.pin.y), 'green', h.id);
+      for (const tee of h.tees) assert.ok(!['water', 'ob', 'bunker'].includes(t.surfaceAt(tee.at.x, tee.at.y)), `${h.id} tee ${tee.label}`);
+      const far = h.tees.map((x) => lengthFrom(h, x.at));
+      assert.deepEqual(far, [...far].sort((a, b) => b - a), h.id);
+      for (const p of h.path ?? []) assert.ok(!['water', 'ob', 'bunker'].includes(t.surfaceAt(p.x, p.y)), `${h.id} điểm ngắm`);
+      assert.equal(courseOf(h.id), c);
+    }
 });
 
 test('hố uốn cong: từ tee ngắm điểm uốn, gần cờ thì ngắm cờ', () => {

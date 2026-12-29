@@ -134,7 +134,7 @@ Mỗi lần nhánh `main` đổi, `static.yml` phát hành bản web và bản c
 iPhone không cho cài app từ file nếu chưa có tài khoản Apple Developer. Trong lúc chờ, dùng hồ sơ cài đặt (`.mobileconfig`) để đưa bản web ra màn hình chính.
 
 ## 10. Tab Chiến thuật (chơi mô phỏng)
-Có 9 hố sân A Long Biên, chơi liền một vòng hoặc từng hố, và một hố tập tự vẽ có hồ nước. Hố 1A chỉnh tay (`src/sim/longbien.ts`). Tám hố còn lại dựng từ các vùng tách theo màu của sơ đồ sân (`src/sim/longbienMap.ts`), xoay và phóng theo số yard in trên sơ đồ. Khoảng cách từ tee vàng đúng theo sơ đồ; ba tee còn lại, mặt sân phẳng và độ dốc green là giả định.
+Có đủ 27 hố sân Long Biên chia ba đường A, B, C. Chọn đường rồi chơi liền 9 hố hoặc từng hố; số vòng và vòng tốt nhất tính riêng từng đường. Ngoài ra có một hố tập tự vẽ có hồ nước. Hố 1A chỉnh tay (`src/sim/longbien.ts`). Các hố còn lại dựng từ các vùng tách theo màu của sơ đồ sân (`src/sim/longbienMap.ts`, `longbienMapB.ts`, `longbienMapC.ts`), xoay và phóng theo số yard in trên sơ đồ. Sơ đồ đường C không vẽ cây nên các hố đường C không có cây trong sân. Khoảng cách từ tee vàng đúng theo sơ đồ; ba tee còn lại, mặt sân phẳng và độ dốc green là giả định.
 - **Kết quả**: vòng 9 hố và hố lẻ đã xong được cất cùng tiến độ học trong tài khoản, giữ 40 vòng và 40 hố lẻ mới nhất. Cách tính ở `src/sim/round.ts`. Ván đang chơi dở chỉ lưu trên máy.
 - **Chỉnh luật chơi**: mọi con số (thanh lực, gió, lie, độ lệch, putting, túi gậy mẫu, cách chấm Strategy IQ) nằm trong `src/sim/config.ts`. Đây là giá trị giả định, chưa hiệu chỉnh bằng số liệu ngoài sân.
 - **Thêm hoặc sửa hố**: dữ liệu ở `src/sim/holes.ts`, đơn vị yard. Sửa xong chạy `node scripts/sim/render-hole.mjs <mã hố>` để vẽ lại bản đồ (ba ảnh webp trong `assets/sim/`).
@@ -152,6 +152,7 @@ Cần tài khoản Supabase đã bật ở mục 8. Bảng dữ liệu nằm tro
 - **Tắt khẩn cấp cả tính năng**: `update private.social_flags set social = false;` (bật lại bằng `true`). Phần học, tập và chơi một mình không bị ảnh hưởng.
 - **Xử lý báo cáo**: tài khoản quản trị mở Tài khoản > Báo cáo. Có thể bỏ qua, gỡ bài hoặc khóa người đó khỏi tính năng bạn bè.
 - **Hủy kết quả một trận bị lỗi**: gọi `admin_void` với mã trận và lý do, bằng tài khoản quản trị.
+- **Sân thi đấu 2D** hiện chỉ có đường A. Muốn mở đường B, C: thêm mã hố vào `private.pars()` và chỗ kiểm tra `holes` trong `social.sql`, vào `TRIPLES` và `contestHole` trong `src/sim/contest.ts`, chạy lại SQL rồi deploy lại hàm `play`.
 - **Đổi luật chơi 2D** (`src/sim/config.ts`, hố, túi gậy): điểm thi đấu tính trên máy chủ, nên phải deploy lại hàm `play`. Nếu kết quả cú đánh thay đổi thì tăng `ENGINE` trong `src/sim/contest.ts` và số `'engine'` trong `social.sql`. Chỉ làm khi không còn trận đang mở.
 - **Kiểm tra**: `npm run test:social` chạy đúng `social.sql` trên một Postgres thu nhỏ.
 - **Google Play**: trong Play Console phải khai app có nội dung người dùng tạo, có báo cáo và chặn; cập nhật mục An toàn dữ liệu (tên hiển thị, bài chia sẻ).

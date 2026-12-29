@@ -4,7 +4,7 @@ import { bestRelief, findBest, judge, type Advice, type Verdict } from './adviso
 import { defaultBag } from './bag.ts';
 import { LEVELS } from './config.ts';
 import { drawLuck, drawWind, hit, reliefs, seeded, type Relief, type Result, type World } from './engine.ts';
-import { HOLES, holeOf, NINE } from './holes.ts';
+import { courseOf, COURSES, HOLES, holeOf, type CourseId } from './holes.ts';
 import { resultOf, type HoleResult, type RoundResult } from './round.ts';
 import type { Ball, Choice, Club, Hole, Level, Shot, Unit } from './types.ts';
 
@@ -16,6 +16,8 @@ type Saved = {
   level: Level;
   unit: Unit;
   tee: number;
+  /** Đường 9 hố đang chọn ở tab Chiến thuật */
+  course: CourseId;
   caddie: boolean;
   bag: Club[];
   /** Đang mở hố lẻ hay vòng 9 hố. Mỗi bên giữ ván dở của mình */
@@ -30,7 +32,7 @@ type Saved = {
 
 const KEY = 'golf-louis/sim/v2';
 const OLD_KEY = 'golf-louis/sim/v1';
-const fresh: Saved = { level: 'b100', unit: 'yd', tee: LEVELS.b100.tee, caddie: false, bag: defaultBag('b100'), mode: 'single', round: null, tour: null, best: {}, outbox: [] };
+const fresh: Saved = { level: 'b100', unit: 'yd', tee: LEVELS.b100.tee, course: 'a', caddie: false, bag: defaultBag('b100'), mode: 'single', round: null, tour: null, best: {}, outbox: [] };
 const newSeed = () => Math.floor(Math.random() * 1e9);
 export const teeOf = (hole: Hole, tee: number) => hole.tees[Math.min(tee, hole.tees.length - 1)];
 export const bestKey = (hole: string, tee: number) => `${hole}/${tee}`;
@@ -40,6 +42,10 @@ const currentOf = (s: Saved) => (s.mode === 'nine' ? (s.tour?.round ?? null) : s
 const withRound = (s: Saved, round: Round): Saved => (s.mode === 'nine' ? (s.tour ? { ...s, tour: { ...s.tour, round } } : s) : { ...s, round });
 const judged = (r: Round) => r.shots.every((x) => x.iq !== null);
 
+/** Chín hố của đường mà vòng này đang chơi */
+const nineOf = (t: Tour) => courseOf(t.round.hole).holes;
+const unfinished = (t: Tour | null): t is Tour => !!t && t.results.length < nineOf(t).length;
+
 /** Xong hố và đã chấm đủ mọi cú thì ghi kết quả */
 function settle(s: Saved): Saved {
   const r = currentOf(s);
@@ -48,7 +54,7 @@ function settle(s: Saved): Saved {
   if (s.mode === 'single') return { ...s, outbox: [...s.outbox, { id: `h${r.luckSeed}`, date: new Date().toISOString(), tee: r.tee, level: s.level, holes: [result] }] };
   const tour = s.tour!;
   const results = [...tour.results, result];
-  return { ...s, tour: { ...tour, results }, outbox: results.length === NINE.length ? [...s.outbox, { id: tour.id, date: tour.date, tee: tour.tee, level: s.level, holes: results }] : s.outbox };
+  return { ...s, tour: { ...tour, results }, outbox: results.length === nineOf(tour).length ? [...s.outbox, { id: tour.id, date: tour.date, tee: tour.tee, level: s.level, holes: results }] : s.outbox };
 }
 
 export { defaultChoice } from './defaultChoice.ts';
@@ -133,7 +139,7 @@ function useSim(history: Record<string, RoundResult>, onFinish: ((r: RoundResult
     };
   }, [open, shot, todo, luckSeed, hole, bag]);
 
-  const patch = useCallback((p: Partial<Pick<Saved, 'unit' | 'caddie' | 'bag' | 'tee'>>) => setSaved((s) => ({ ...s, ...p })), []);
+  const patch = useCallback((p: Partial<Pick<Saved, 'unit' | 'caddie' | 'bag' | 'tee' | 'course'>>) => setSaved((s) => ({ ...s, ...p })), []);
 
   const shoot = useCallback(
     (choice: Choice, release: number) => {
@@ -184,16 +190,17 @@ function useSim(history: Record<string, RoundResult>, onFinish: ((r: RoundResult
   const openNine = useCallback(() => {
     setPlayed(null);
     setSaved((s) => {
-      if (s.tour && s.tour.results.length < NINE.length) return { ...s, mode: 'nine' };
+      if (unfinished(s.tour)) return { ...s, mode: 'nine' };
       const date = new Date().toISOString();
-      return { ...s, mode: 'nine', tour: { id: `n${newSeed()}`, date, tee: s.tee, round: newRound(NINE[0].id, s.tee), results: [] } };
+      const first = COURSES.find((c) => c.id === s.course)!.holes[0];
+      return { ...s, mode: 'nine', tour: { id: `n${newSeed()}`, date, tee: s.tee, round: newRound(first.id, s.tee), results: [] } };
     });
   }, []);
   const nextHole = useCallback(() => {
     setPlayed(null);
     setSaved((s) => {
       const t = s.tour;
-      return s.mode === 'nine' && t && t.round.done && t.results.length < NINE.length ? { ...s, tour: { ...t, round: newRound(NINE[t.results.length].id, t.tee) } } : s;
+      return s.mode === 'nine' && unfinished(t) && t.round.done ? { ...s, tour: { ...t, round: newRound(nineOf(t)[t.results.length].id, t.tee) } } : s;
     });
   }, []);
   const dropNine = useCallback(() => setSaved((s) => ({ ...s, tour: null, mode: 'single' })), []);
@@ -209,7 +216,7 @@ function useSim(history: Record<string, RoundResult>, onFinish: ((r: RoundResult
     return {
       ...saved, history, ready, round, hole, world, played, shoot, drop, openHole, restart, openNine, nextHole, dropNine, setLevel, patch, clearPlayed, setOpen,
       /** Vòng 9 hố còn chơi dở */
-      going: tour && tour.results.length < NINE.length ? tour : null,
+      going: unfinished(tour) ? tour : null,
       /** Mọi cú của hố này đã chấm xong */
       judged: !!round && judged(round),
       suggested: world && round?.relief ? bestRelief(world, round.relief) : null,
