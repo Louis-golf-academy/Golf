@@ -442,6 +442,10 @@ end $$;
 -- ---------------------------------------------------------------- Tìm, mời, kết bạn, chặn, báo cáo
 
 /* Tìm đúng mã, hoặc tìm theo tên trong số người đã bật cho tìm theo tên */
+-- Gõ không dấu vẫn tìm ra: "duong" ra "Dương Lê"
+create or replace function private.fold(s text) returns text language sql immutable set search_path = '' as $$
+  select replace(regexp_replace(lower(normalize(s, NFD)), '[\u0300-\u036f]', '', 'g'), 'đ', 'd') $$;
+
 create or replace function public.golfer_find(p_query text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := private.me(); q text := btrim(coalesce(p_query, '')); as_code text;
@@ -458,7 +462,7 @@ begin
     from (
       select g.user_id from private.golfers g
       where not g.banned and not private.blocked(me, g.user_id)
-        and (g.code = as_code or (g.by_name and g.user_id <> me and length(q) >= 3 and strpos(lower(g.name), lower(normalize(q, NFC))) = 1))
+        and (g.code = as_code or (g.by_name and g.user_id <> me and length(q) >= 3 and strpos(' ' || private.fold(g.name), ' ' || private.fold(q)) > 0))
       order by (g.code = as_code) desc, g.name limit 5) x
   );
 end $$;

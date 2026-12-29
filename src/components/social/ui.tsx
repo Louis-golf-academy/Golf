@@ -24,13 +24,14 @@ export function Btn({ text, icon, onPress, quiet = false, danger = false, small 
 }
 
 const TINTS = ['#0E4D2F', '#1F5FBF', '#8A4B08', '#6B3FA0', '#A3324A', '#0F6B73'];
-/** Ảnh đại diện là chữ cái đầu của tên, nên không cần duyệt ảnh */
+/** Ảnh đại diện là chữ cái đầu của họ và tên, nên không cần duyệt ảnh */
 export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
-  const last = name.trim().split(/\s+/).pop() ?? '';
+  const words = name.trim().split(/\s+/);
+  const letters = [words[0], words.length > 1 ? words[words.length - 1] : ''].map((w) => [...w][0] ?? '').join('').toUpperCase();
   const tint = TINTS[[...name].reduce((n, c) => n + c.codePointAt(0)!, 0) % TINTS.length];
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: tint, alignItems: 'center', justifyContent: 'center' }} accessible={false}>
-      <Text style={{ color: '#fff', fontWeight: '800', fontSize: size * 0.42 }}>{([...last][0] ?? '?').toUpperCase()}</Text>
+      <Text style={{ color: '#fff', fontWeight: '800', fontSize: size * 0.36 }}>{letters || '?'}</Text>
     </View>
   );
 }

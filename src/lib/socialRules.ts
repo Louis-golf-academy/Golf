@@ -83,6 +83,7 @@ export function leftText(iso: string, now = Date.now()) {
   if (m <= 0) return 'Đã hết hạn';
   if (m < 60) return `Còn ${m} phút`;
   const h = Math.floor(m / 60);
+  if (h > 48) return `Còn ${Math.round(h / 24)} ngày`;
   return h < 10 && m % 60 ? `Còn ${h} giờ ${m % 60} phút` : `Còn ${h} giờ`;
 }
 export function agoText(iso: string, now = Date.now()) {
