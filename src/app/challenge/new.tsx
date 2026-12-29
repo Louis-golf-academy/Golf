@@ -82,7 +82,7 @@ function Form({ home, old, code, drill }: Start & Params) {
 
       {kind === 'sim' ? (
         <>
-          <Section title="Sân A Long Biên" />
+          <Section title="Đường A sân Long Biên" />
           <Chips options={[{ key: '3', label: '3 hố' }, { key: '1', label: '1 hố' }]} value={size} onChange={setSize} />
           {size === '3' ? (
             <Chips options={TRIPLES.map((t, i) => ({ key: String(i), label: holesText(t) }))} value={triple} onChange={setTriple} />

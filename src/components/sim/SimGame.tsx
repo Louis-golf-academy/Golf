@@ -3,7 +3,7 @@ import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../lib/theme';
 import { spreadOf, strikeOf } from '../../sim/engine.ts';
-import { NINE } from '../../sim/holes.ts';
+import { courseOf, shortName } from '../../sim/holes.ts';
 import type { Choice, ShotKind } from '../../sim/types.ts';
 import { bestKey, defaultChoice, teeOf, useGame, type SimApi } from '../../sim/SimProvider.tsx';
 import { HoldButton } from './HoldButton';
@@ -38,7 +38,7 @@ function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: No
   const { hole, world, unit, played, bag, tour, judged } = api;
   const { ball, strokes, shots, done, tee, relief } = round;
   const nine = api.mode === 'nine' ? tour : null;
-  const upNext = nine ? NINE[nine.results.length] : undefined;
+  const upNext = nine ? courseOf(round.hole).holes[nine.results.length] : undefined;
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   // Máy gập mở ra hoặc màn hình ngang: bản đồ bên trái, bảng điều khiển bên phải
@@ -132,7 +132,7 @@ function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: No
             <Scorecard hole={hole} strokes={strokes} shots={shots} best={api.best[bestKey(hole.id, tee)] ?? null} unit={unit} />
             {nine ? (
               <>
-                <RoundStrip results={nine.results} />
+                <RoundStrip holes={courseOf(round.hole).holes} results={nine.results} />
                 <Button quiet text={upNext ? 'Nghỉ, chơi tiếp sau' : 'Về tab Chiến thuật'} onPress={onLeave} />
               </>
             ) : (
@@ -163,7 +163,7 @@ function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: No
   ) : played && landed && !relief ? <Button text={done ? 'Xem kết quả hố' : 'Đánh tiếp'} onPress={next} /> : !nine || !done || played ? null : !judged ? (
     <Text style={st.wait}>Đang chấm Strategy IQ…</Text>
   ) : upNext ? (
-    <Button text={`Sang hố ${upNext.name.replace('Long Biên ', '')}`} onPress={api.nextHole} />
+    <Button text={`Sang hố ${shortName(upNext)}`} onPress={api.nextHole} />
   ) : (
     <Button text="Xem kết quả vòng" onPress={() => onResult(nine.id)} />
   );

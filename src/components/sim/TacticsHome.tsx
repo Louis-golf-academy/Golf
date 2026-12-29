@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '../../lib/theme';
 import { lengthFrom } from '../../sim/engine.ts';
-import { HOLES, holeOf, NINE } from '../../sim/holes.ts';
+import { courseOf, COURSES, HOLE_1, holeOf, shortName } from '../../sim/holes.ts';
 import { totalsOf, vsPar, type RoundResult } from '../../sim/round.ts';
 import { bestKey, teeOf, useGame } from '../../sim/SimProvider.tsx';
 import { far, scoreName } from '../../sim/text.ts';
@@ -11,7 +11,6 @@ import { IMAGES } from './HoleMap';
 import { Button, iqColor } from './ResultPanel';
 import { dayText, parOf, Stat } from './RoundSummary';
 
-const PAR = NINE.reduce((n, h) => n + h.par, 0);
 const SHOWN = 6;
 /** 3215 yd thành 3.215 yd */
 const dotted = (s: string) => s.replace(/(\d)(\d{3})(?=\D)/, '$1.$2');
@@ -22,21 +21,32 @@ export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { 
   const { unit, tee, bag, going, history } = api;
   const [all, setAll] = useState(false);
   const rounds = Object.values(history).sort((a, b) => b.date.localeCompare(a.date));
-  const nines = rounds.filter((r) => r.holes.length > 1).map((r) => totalsOf(r.holes, parOf));
+  const course = COURSES.find((c) => c.id === api.course)!;
+  const nine = course.holes;
+  const par = nine.reduce((n, h) => n + h.par, 0);
+  const nines = rounds.filter((r) => r.holes.length > 1 && courseOf(r.holes[0].hole) === course).map((r) => totalsOf(r.holes, parOf));
   const iq = rounds.length ? totalsOf(rounds.flatMap((r) => r.holes), parOf).iq : null;
   const best = nines.reduce<number | null>((a, t) => (a === null || t.strokes < a ? t.strokes : a), null);
   const on = bag.filter((c) => c.on);
-  const length = (tees: number) => NINE.reduce((n, h) => n + lengthFrom(h, teeOf(h, tees).at), 0);
+  const length = (tees: number) => nine.reduce((n, h) => n + lengthFrom(h, teeOf(h, tees).at), 0);
   const soFar = going ? totalsOf(going.results, parOf) : null;
 
   return (
     <ScrollView contentContainerStyle={st.page}>
       <View style={st.card}>
-        <Text style={st.title}>Sân A Long Biên</Text>
-        <Text style={st.muted}>9 hố, par {PAR}. Chọn gậy, hướng ngắm rồi canh thanh lực; mỗi cú đều được chấm quyết định đúng đến đâu.</Text>
+        <Text style={st.title}>Sân Long Biên</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {COURSES.map((c) => (
+            <Pressable key={c.id} onPress={() => api.patch({ course: c.id })} style={[st.tee, c === course && st.teeOn]} accessibilityRole="radio" accessibilityState={{ checked: c === course }}>
+              <Text style={st.strong}>{c.name}</Text>
+              <Text style={st.small}>Par {c.holes.reduce((n, h) => n + h.par, 0)}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={st.muted}>{course.name} có 9 hố, par {par}. Chọn gậy, hướng ngắm rồi canh thanh lực; mỗi cú đều được chấm quyết định đúng đến đâu.</Text>
         <View style={{ flexDirection: 'row', marginTop: 4 }}>
           <Stat n={String(nines.length)} label="Vòng đã chơi" />
-          <Stat n={best === null ? '–' : `${best} (${vsPar(best - PAR)})`} label="Vòng tốt nhất" />
+          <Stat n={best === null ? '–' : `${best} (${vsPar(best - par)})`} label="Vòng tốt nhất" />
           <Stat n={iq === null ? '–' : String(iq)} label={iq === null ? 'Strategy IQ' : `IQ trung bình ${rounds.reduce((n, r) => n + r.holes.length, 0)} hố`} />
         </View>
       </View>
@@ -49,13 +59,13 @@ export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { 
         }}
         accessibilityRole="button"
       >
-        <Text style={st.playTitle}>{going ? `Chơi tiếp vòng 9 hố, hố ${holeOf(going.round.hole).name.replace('Long Biên ', '')}` : 'Chơi 9 hố'}</Text>
+        <Text style={st.playTitle}>{going ? `Chơi tiếp vòng 9 hố, hố ${shortName(holeOf(going.round.hole))}` : `Chơi 9 hố ${course.inline}`}</Text>
         <Text style={st.playText}>
           {going
             ? soFar && going.results.length
-              ? `Đã xong ${going.results.length} hố, ${soFar.strokes} gậy (${vsPar(soFar.strokes - soFar.par)}). Tee ${teeOf(NINE[0], going.tee).label.toLowerCase()}`
-              : `Tee ${teeOf(NINE[0], going.tee).label.toLowerCase()}, chưa xong hố đầu`
-            : `Từ hố 1A tới 9A, tee ${teeOf(NINE[0], tee).label.toLowerCase()}, ${dotted(far(length(tee), unit))}. Nghỉ giữa chừng được`}
+              ? `Đã xong ${going.results.length} hố, ${soFar.strokes} gậy (${vsPar(soFar.strokes - soFar.par)}). Tee ${teeOf(nine[0], going.tee).label.toLowerCase()}`
+              : `Tee ${teeOf(nine[0], going.tee).label.toLowerCase()}, chưa xong hố đầu`
+            : `Từ hố ${shortName(nine[0])} tới ${shortName(nine[8])}, tee ${teeOf(nine[0], tee).label.toLowerCase()}, ${dotted(far(length(tee), unit))}. Nghỉ giữa chừng được`}
         </Text>
       </Pressable>
       {going && (
@@ -69,7 +79,7 @@ export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { 
       <View style={st.card}>
         <Text style={st.head}>Chọn tee</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {NINE[0].tees.map((t, i) => (
+          {nine[0].tees.map((t, i) => (
             <Pressable key={t.label} onPress={() => api.patch({ tee: i })} style={[st.tee, i === tee && st.teeOn]} accessibilityRole="radio" accessibilityState={{ checked: i === tee }}>
               <View style={[st.teeDot, { backgroundColor: t.color }]} />
               <Text style={st.strong}>{t.label}</Text>
@@ -94,8 +104,8 @@ export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { 
         </Pressable>
       )}
 
-      <Text style={st.section}>Chơi từng hố</Text>
-      {HOLES.map((h) => (
+      <Text style={st.section}>Chơi từng hố {course.inline}</Text>
+      {[...nine, HOLE_1].map((h) => (
         <HoleCard
           key={h.id}
           hole={h}
@@ -119,7 +129,7 @@ function ResultRow({ round, onPress }: { round: RoundResult; onPress: () => void
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [st.card, st.result, pressed && { opacity: 0.85 }]} accessibilityRole="button">
       <View style={{ flex: 1 }}>
-        <Text style={st.strong}>{nine ? '9 hố sân A Long Biên' : holeOf(round.holes[0].hole).name}</Text>
+        <Text style={st.strong}>{nine ? `9 hố ${courseOf(round.holes[0].hole).inline} Long Biên` : holeOf(round.holes[0].hole).name}</Text>
         <Text style={st.muted}>{dayText(round.date)}</Text>
       </View>
       <View style={{ alignItems: 'flex-end' }}>

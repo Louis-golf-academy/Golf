@@ -1,4 +1,6 @@
 import { NINE_A } from './longbienMap.ts';
+import { NINE_B } from './longbienMapB.ts';
+import { NINE_C } from './longbienMapC.ts';
 import type { Hole, Pt } from './types.ts';
 
 /**
@@ -76,7 +78,7 @@ export const LONG_BIEN_1A: Hole = {
 /** Một hố trên sơ đồ: đường đánh từ tee vàng qua các điểm ngắm tới cờ, và ba bệ tee còn lại từ xa tới gần (điểm ảnh) */
 type Plan = { n: number; par: number; yards: number; index: number; line: [number, number][]; tees: [number, number][]; side: 1 | -1; about: string };
 
-const PLANS: Plan[] = [
+const PLANS_A: Plan[] = [
   { n: 2, par: 4, yards: 449, index: 5, side: 1, line: [[533, 644.6], [483, 451.4], [476.5, 318]], tees: [[528, 626], [517, 611], [512.5, 588]], about: 'Hồ dài bên trái chỗ bóng rơi, bunker hai bên khi còn chừng 150 yard.' },
   { n: 3, par: 4, yards: 381, index: 7, side: -1, line: [[401, 443.4], [380, 249.4], [311, 177]], tees: [[399, 427], [412, 409], [416, 387.5]], about: 'Phát bóng dọc mép hồ rồi rẽ trái. Bunker chờ ở góc cua và trước green.' },
   { n: 4, par: 3, yards: 188, index: 8, side: 1, line: [[281.5, 249], [245.2, 114.7]], tees: [[277, 236], [272, 220], [270, 202]], about: 'Par 3 qua hồ, bunker trước và sau green.' },
@@ -86,6 +88,34 @@ const PLANS: Plan[] = [
   { n: 8, par: 4, yards: 480, index: 1, side: 1, line: [[785.8, 327.2], [663.6, 465], [609.6, 585], [577.4, 613]], tees: [[793.5, 342], [781, 360], [764, 380]], about: 'Hố khó nhất. Fairway hẹp có bunker hai bên, biên sân sát bên trái, ba bunker chắn trước green.' },
   { n: 9, par: 5, yards: 539, index: 4, side: -1, line: [[427, 658.6], [525, 832], [634.6, 919], [665.8, 975.8]], tees: [[437.5, 672.6], [449.4, 689], [460, 706]], about: 'Hồ lớn bên phải suốt nửa sau, nhiều bunker nhỏ quanh green.' },
 ];
+
+const PLANS_B: Plan[] = [
+  { n: 1, par: 5, yards: 506, index: 5, side: 1, line: [[840.5, 651.5], [663.4, 525.7], [574.6, 346.3], [556.5, 283.5]], tees: [[819, 642], [798, 629], [779, 621]], about: 'Hố dài và gần như thẳng. Bunker bên phải chỗ bóng rơi, green có nhiều bunker bao quanh.' },
+  { n: 2, par: 3, yards: 190, index: 7, side: -1, line: [[505.4, 332.7], [552.5, 501]], tees: [[508, 345], [509, 363], [513, 390]], about: 'Par 3, bunker hai bên đường vào green và thêm một bunker phía sau bên phải.' },
+  { n: 3, par: 4, yards: 402, index: 8, side: 1, line: [[586.4, 537.3], [432.6, 702.3], [355.6, 824.7]], tees: [[574, 554], [568, 570], [557, 587]], about: 'Biên sân chạy suốt bên trái. Ba bunker bên trái chỗ bóng rơi, bunker trước bên phải green.' },
+  { n: 4, par: 4, yards: 344, index: 9, side: -1, line: [[354.4, 895.3], [201.5, 725.5], [120.3, 684]], tees: [[340.7, 882], [324, 866], [303, 851]], about: 'Biên sân và cụm bunker nằm bên trái chỗ bóng rơi. Gần green có bunker bên phải.' },
+  { n: 5, par: 3, yards: 189, index: 6, side: 1, line: [[134.3, 609], [290.7, 683]], tees: [[150, 619], [166, 630], [184, 639]], about: 'Par 3 qua mép hồ. Nước ở phía trước và bên trái green, bunker bên phải.' },
+  { n: 6, par: 4, yards: 385, index: 3, side: -1, line: [[305.6, 788.3], [438.5, 598.5], [466.4, 473.7]], tees: [[319, 782], [333, 765], [345, 747]], about: 'Hồ bên trái ngay sau tee. Hai bunker chắn cuối fairway, ba bunker quanh green.' },
+  { n: 7, par: 4, yards: 370, index: 2, side: 1, line: [[484.3, 347], [359.5, 563.5], [246.6, 590.7]], tees: [[478, 361], [467, 378], [454, 407]], about: 'Hồ lớn suốt bên phải tới sát green, fairway vòng sang phải theo mép hồ.' },
+  { n: 8, par: 5, yards: 615, index: 4, side: -1, line: [[158, 576], [356.4, 426.3], [494.4, 258.7], [552, 169.5]], tees: [[177, 569], [188, 549], [204, 531]], about: 'Hố dài nhất sân. Phát bóng qua mép hồ, sau đó bunker nằm rải hai bên tới green.' },
+  { n: 9, par: 4, yards: 447, index: 1, side: 1, line: [[596, 229.5], [706.7, 444], [844, 556.5]], tees: [[604, 249], [617, 273], [632, 303]], about: 'Hố khó nhất đường B. Hồ dài bên trái từ giữa hố tới sát green, bunker nhỏ sau hồ.' },
+];
+
+const PLANS_C: Plan[] = [
+  { n: 1, par: 4, yards: 381, index: 5, side: 1, line: [[176, 747], [376, 672], [483, 635]], tees: [[193, 746], [237, 734], [282, 723]], about: 'Hồ và dải bunker dài chạy dọc bên trái. Bunker trước bên trái green.' },
+  { n: 2, par: 4, yards: 381, index: 2, side: -1, line: [[452, 585.5], [664, 480.7], [721.5, 400]], tees: [[474, 582], [494, 577], [565, 565]], about: 'Hồ sát bên trái từ tee tới green, fairway hẹp. Bunker bên phải đường vào green.' },
+  { n: 3, par: 4, yards: 350, index: 8, side: 1, line: [[809, 382], [609.5, 287], [531, 266.5]], tees: [[793, 375], [778, 365], [746, 348]], about: 'Hồ bên trái. Ba bunker bên phải khi gần green, dải bunker dọc mép trái green.' },
+  { n: 4, par: 4, yards: 385, index: 9, side: -1, line: [[578, 204], [773, 310], [876, 343]], tees: [[587, 214], [605, 215], [620, 217]], about: 'Bunker bên trái chỗ bóng rơi. Sau green là dải bunker rồi tới hồ.' },
+  { n: 5, par: 3, yards: 141, index: 3, side: 1, line: [[858, 274], [975, 264]], tees: [[874, 290], [894, 257], [910, 246]], about: 'Par 3 vào green đảo, bốn phía là nước. Bunker trước bên phải green.' },
+  { n: 6, par: 4, yards: 335, index: 7, side: -1, line: [[1010, 287.5], [884, 462], [825, 511]], tees: [[1016, 309], [1035, 369], [1003, 410]], about: 'Phát bóng qua hồ. Bunker hai bên đường vào green, thêm bunker ở hai mép green.' },
+  { n: 7, par: 4, yards: 422, index: 1, side: 1, line: [[828, 379], [690, 562], [560, 625.5]], tees: [[818, 400], [807, 416], [772, 469]], about: 'Hố khó nhất đường C. Fairway vòng sang phải, bunker bên trái đường vào green.' },
+  { n: 8, par: 5, yards: 521, index: 6, side: -1, line: [[638, 646], [439, 715], [252, 804], [218, 801]], tees: [[621, 660], [599, 671], [577, 686]], about: 'Biên sân chạy suốt bên trái, có dãy bunker giữa hố. Bunker hai bên trước green.' },
+  { n: 9, par: 3, yards: 167, index: 4, side: 1, line: [[70, 918], [174, 819.5]], tees: [[84, 900], [94, 886], [104, 869]], about: 'Par 3 trong góc hẹp, biên sân hai bên. Dải bunker dài từ trước tee tới mép phải green.' },
+];
+
+const MAPS = { a: { map: NINE_A, plans: PLANS_A }, b: { map: NINE_B, plans: PLANS_B }, c: { map: NINE_C, plans: PLANS_C } };
+type Letter = keyof typeof MAPS;
+const idOf = (letter: Letter, n: number) => `lb-${n}${letter}`;
 
 const pairs = (flat: number[]): Pt[] => Array.from({ length: flat.length / 2 }, (_, i) => ({ x: flat[i * 2], y: flat[i * 2 + 1] }));
 const TEES = [['Vàng', '#E9B824'], ['Xanh', '#1F5FBF'], ['Trắng', '#FFFFFF'], ['Đỏ', '#C62839']];
@@ -99,15 +129,16 @@ function toYards({ line, yards }: Plan): (p: Pt) => Pt {
   const r = (v: number) => Math.round(v * 10) / 10;
   return (p) => ({ x: r(((p.y - a[1]) * ux - (p.x - a[0]) * uy) * k), y: r(((p.x - a[0]) * ux + (p.y - a[1]) * uy) * k) });
 }
-const planOf = (id: string) => PLANS.find((p) => `lb-${p.n}a` === id);
-/** Cho script vẽ bản đồ đặt đường xe điện và sân tập vào đúng chỗ */
+const planOf = (id: string) => (Object.keys(MAPS) as Letter[]).flatMap((k) => MAPS[k].plans.filter((p) => idOf(k, p.n) === id))[0] as Plan | undefined;
+/** Cho script vẽ bản đồ đặt đường xe điện, sân tập và nhà vào đúng chỗ */
 export function placeOnHole(id: string, shapes: number[][]): Pt[][] {
   const plan = planOf(id);
   return plan ? shapes.map((s) => pairs(s).map(toYards(plan))) : [];
 }
 
-function build(plan: Plan): Hole {
-  const id = `lb-${plan.n}a`;
+function build(letter: Letter, plan: Plan): Hole {
+  const id = idOf(letter, plan.n);
+  const { map } = MAPS[letter];
   const move = toYards(plan);
   const point = ([x, y]: [number, number]) => move({ x, y });
   const line = plan.line.map(point);
@@ -119,7 +150,7 @@ function build(plan: Plan): Hole {
   const shapes = (list: number[][]) =>
     placeOnHole(id, list).filter((s) => s.some((p) => p.x > frame.x0 && p.x < frame.x1 && p.y > frame.y0 && p.y < frame.y1));
   const own = (s: Pt[]) => s.some((p) => Math.hypot(p.x - pin.x, p.y - pin.y) < 25);
-  const greens = shapes(NINE_A.green);
+  const greens = shapes(map.green);
   const green = greens.filter(own);
   /** Rìa green rộng chừng 3 yard */
   const grow = (s: Pt[]) => {
@@ -131,7 +162,7 @@ function build(plan: Plan): Hole {
   };
   return {
     id,
-    name: `Long Biên ${plan.n}A`,
+    name: `Long Biên ${plan.n}${letter.toUpperCase()}`,
     index: plan.index,
     about: plan.about,
     par: plan.par,
@@ -140,14 +171,14 @@ function build(plan: Plan): Hole {
     path: line.slice(1, -1),
     frame,
     greenFrame: { x0: pin.x - 36, y0: pin.y - 36, x1: pin.x + 36, y1: pin.y + 36 },
-    boundary: placeOnHole(id, [NINE_A.boundary])[0],
-    fairway: shapes(NINE_A.fairway),
+    boundary: placeOnHole(id, [map.boundary])[0],
+    fairway: shapes(map.fairway),
     // Green của hố bên cạnh tính như rìa green, vì luật không cho putt từ đó
     fringe: [...green.map(grow), ...greens.filter((s) => !own(s))],
     green,
-    bunkers: shapes(NINE_A.bunkers),
-    water: shapes(NINE_A.water),
-    trees: shapes(NINE_A.trees),
+    bunkers: shapes(map.bunkers),
+    water: shapes(map.water),
+    trees: shapes(map.trees),
     outsideTrees: 0.12,
     labelsLeft: 62,
     elevation: [{ y: 0, z: 0 }],
@@ -155,5 +186,7 @@ function build(plan: Plan): Hole {
   };
 }
 
-/** Chín hố sân A theo thứ tự chơi. Hố 1A chỉnh tay kỹ hơn, tám hố còn lại dựng từ sơ đồ */
-export const LONG_BIEN_A: Hole[] = [LONG_BIEN_1A, ...PLANS.map(build)];
+/** Chín hố đường A theo thứ tự chơi. Hố 1A chỉnh tay kỹ hơn, các hố còn lại dựng từ sơ đồ */
+export const LONG_BIEN_A: Hole[] = [LONG_BIEN_1A, ...PLANS_A.map((p) => build('a', p))];
+export const LONG_BIEN_B: Hole[] = PLANS_B.map((p) => build('b', p));
+export const LONG_BIEN_C: Hole[] = PLANS_C.map((p) => build('c', p));

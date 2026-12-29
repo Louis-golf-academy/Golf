@@ -1,4 +1,4 @@
-import { LONG_BIEN_A } from './longbien.ts';
+import { LONG_BIEN_A, LONG_BIEN_B, LONG_BIEN_C } from './longbien.ts';
 import type { Hole } from './types.ts';
 
 /** Hố giả định tự vẽ cho bản thử, không mô phỏng sân có thật nào */
@@ -48,9 +48,21 @@ export const HOLE_1: Hole = {
   greenSlope: { x: -0.012, y: -0.02 },
 };
 
-/** Vòng 9 hố */
+/** Đường A, dùng cho thi đấu 2D (contest.ts) */
 export const NINE = LONG_BIEN_A;
 
+/** Ba đường 9 hố của sân Long Biên */
+export type CourseId = 'a' | 'b' | 'c';
+export type Course = { id: CourseId; name: string; /** Tên khi đứng giữa câu */ inline: string; holes: Hole[] };
+export const COURSES: Course[] = [
+  { id: 'a', name: 'Đường A', inline: 'đường A', holes: LONG_BIEN_A },
+  { id: 'b', name: 'Đường B', inline: 'đường B', holes: LONG_BIEN_B },
+  { id: 'c', name: 'Đường C', inline: 'đường C', holes: LONG_BIEN_C },
+];
+/** Đường có hố này; hố tập không thuộc đường nào nên trả về đường A */
+export const courseOf = (hole: string) => COURSES.find((c) => c.holes.some((h) => h.id === hole)) ?? COURSES[0];
+export const shortName = (hole: Hole) => hole.name.replace('Long Biên ', '');
+
 /** Các hố chơi được, theo thứ tự hiện ra */
-export const HOLES: Hole[] = [...LONG_BIEN_A, HOLE_1];
+export const HOLES: Hole[] = [...COURSES.flatMap((c) => c.holes), HOLE_1];
 export const holeOf = (id: string) => HOLES.find((h) => h.id === id) ?? HOLES[0];
