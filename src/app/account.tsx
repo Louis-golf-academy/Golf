@@ -1,7 +1,9 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Field } from '../components/Field';
 import { changePassword, deleteAccount, signOut, useAuth } from '../lib/auth';
+import { useIsAdmin } from '../lib/admin';
 import { authMessage, passwordError } from '../lib/authRules';
 import { confirmDestructive } from '../lib/confirm';
 import { colors, radius } from '../lib/theme';
@@ -10,6 +12,7 @@ const METHOD = { password: 'Tên tài khoản và mật khẩu', google: 'Google
 
 export default function Account() {
   const { user } = useAuth();
+  const isAdmin = useIsAdmin(user?.id);
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [busy, setBusy] = useState(false);
@@ -46,6 +49,12 @@ export default function Account() {
         <Text style={st.sub}>Đăng nhập bằng: {METHOD[user.method]}</Text>
         <Text style={st.sub}>Tiến độ học được lưu vào tài khoản khi có mạng.</Text>
       </View>
+
+      {isAdmin && (
+        <Pressable onPress={() => router.push('/admin')} style={st.button} accessibilityRole="button">
+          <Text style={st.buttonText}>Xem tài khoản đăng ký</Text>
+        </Pressable>
+      )}
 
       {!!message && (
         <Text style={[st.message, { color: message.ok ? colors.greenMid : '#A33' }]} accessibilityRole="alert">

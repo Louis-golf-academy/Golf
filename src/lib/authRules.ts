@@ -1,11 +1,11 @@
 // Quy tắc tài khoản, hàm thuần (test: npm run test:auth).
 
 /** Supabase cần địa chỉ email. Đuôi .invalid không tồn tại, nên không ai nhận được thư đặt lại mật khẩu thay chủ tài khoản */
-const DOMAIN = 'golf-louis.invalid';
+export const USERNAME_DOMAIN = 'golf-louis.invalid';
 export const PASSWORD_MIN = 8;
 
 export const cleanUsername = (s: string) => s.trim().toLowerCase();
-export const usernameToEmail = (name: string) => `${cleanUsername(name)}@${DOMAIN}`;
+export const usernameToEmail = (name: string) => `${cleanUsername(name)}@${USERNAME_DOMAIN}`;
 
 export function usernameError(name: string) {
   const n = cleanUsername(name);

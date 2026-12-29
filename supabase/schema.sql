@@ -23,3 +23,42 @@ language sql security definer set search_path = '' as $$
 $$;
 revoke execute on function public.delete_own_account() from public, anon;
 grant execute on function public.delete_own_account() to authenticated;
+
+-- Quản trị viên: danh sách nằm trong schema private, API không đọc và không ghi được.
+-- Ghi theo mã tài khoản, không theo email: Confirm email đang tắt nên ai cũng có thể tự nhận một email.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+create table if not exists private.admins (
+  user_id uuid primary key references auth.users (id) on delete cascade
+);
+alter table private.admins enable row level security;
+revoke all on private.admins from public, anon, authenticated;
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from private.admins where user_id = (select auth.uid()));
+$$;
+revoke execute on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
+-- Danh sách tài khoản đăng ký, mới nhất trước; người khác gọi thì báo lỗi
+create or replace function public.admin_list_accounts() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Chỉ quản trị viên xem được danh sách tài khoản' using errcode = '42501';
+  end if;
+  return (
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'id', u.id,
+      'email', u.email,
+      'name', coalesce(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name'),
+      'provider', u.raw_app_meta_data ->> 'provider',
+      'created_at', u.created_at
+    ) order by u.created_at desc), '[]'::jsonb)
+    from auth.users u
+  );
+end;
+$$;
+revoke execute on function public.admin_list_accounts() from public, anon;
+grant execute on function public.admin_list_accounts() to authenticated;

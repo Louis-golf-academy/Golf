@@ -109,6 +109,12 @@ where email = 'ten.tai.khoan@golf-louis.invalid';
 ```
 Hãy xác minh đúng người trước khi đặt lại. Địa chỉ đuôi `.invalid` là địa chỉ nội bộ, không nhận được thư.
 
+**Trang quản trị**: tài khoản quản trị mở Hôm nay > Tài khoản > Xem tài khoản đăng ký. Quyền do database kiểm tra (`private.admins`), không chỉ ẩn nút. Thêm một quản trị viên bằng SQL Editor, lấy mã tài khoản (User UID) ở Authentication > Users:
+```sql
+insert into private.admins (user_id) values ('<User UID>');
+```
+Không ghi mã hay email thật vào mã nguồn, vì kho này công khai. Quản trị viên xóa tài khoản rồi tạo lại thì phải thêm lại.
+
 Kiểm tra quy tắc tài khoản và gộp tiến độ: `npm run test:auth`.
 
 ## 9. File APK cài trực tiếp (không cần tài khoản Expo)
