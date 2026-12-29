@@ -12,7 +12,6 @@ import {
   byDate,
   domesticFirst,
   inGroup,
-  newsFirst,
   pickFeatured,
   savedVideos,
   timeAgo,
@@ -66,7 +65,7 @@ export default function News() {
   const items = useMemo(() => (region ? news.items.filter((i) => i.region === region) : domesticFirst(news.items)), [news, region]);
   const clips = useMemo(() => (region ? videos.items.filter((v) => v.region === region) : videos.items), [videos, region]);
   const featured = useMemo(() => pickFeatured({ ...videos, items: clips }), [videos, clips]);
-  const long = useMemo(() => newsFirst(clips.filter((v) => !v.short && v.id !== featured?.id)), [clips, featured]);
+  const long = useMemo(() => clips.filter((v) => !v.short && v.id !== featured?.id), [clips, featured]);
   const shorts = useMemo(() => clips.filter((v) => v.short), [clips]);
   const upcoming = useMemo(
     () => tournaments.tournaments.filter((t) => t.region === 'vn' && tournamentStatus(t) !== 'past').sort(byDate).slice(0, 6),
@@ -97,7 +96,7 @@ export default function News() {
 
   const feed = (
     <View>
-      {featured && <NewsVideoCard item={featured} variant="hero" />}
+      {featured && <NewsVideoCard item={featured} variant="hero" featured />}
       {long.length > 0 && <Text style={st.heading2}>Video mới nhất</Text>}
       {long.slice(0, TOP_VIDEOS).map((v) => (
         <NewsVideoCard key={v.id} item={v} />

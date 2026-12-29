@@ -10,7 +10,7 @@ import { colors, radius } from '../lib/theme';
 type Variant = 'hero' | 'row' | 'short';
 
 /** `replace` dùng trong màn hình xem, để nút quay lại luôn về bản tin */
-export function NewsVideoCard({ item, variant = 'row', replace = false }: { item: SavedVideo; variant?: Variant; replace?: boolean }) {
+export function NewsVideoCard({ item, variant = 'row', replace = false, featured = false }: { item: SavedVideo; variant?: Variant; replace?: boolean; featured?: boolean }) {
   const { watched } = useProgress();
   const [broken, setBroken] = useState(false);
   const seen = !!watched[watchUrl(item.id)];
@@ -33,7 +33,7 @@ export function NewsVideoCard({ item, variant = 'row', replace = false }: { item
         {!!item.duration && <Text style={st.time}>{clock(item.duration)}</Text>}
       </View>
       <View style={hero ? st.heroBody : short ? st.shortBody : st.rowBody}>
-        {!short && <Text style={st.group}>{groupLabel(item.group)}</Text>}
+        {!short && <Text style={st.group}>{[featured && 'Nổi bật', groupLabel(item.group)].filter(Boolean).join(' · ')}</Text>}
         <Text style={hero ? st.heroTitle : st.title} numberOfLines={hero ? 3 : 2}>
           {item.title}
         </Text>

@@ -25,6 +25,13 @@ test('video nổi bật: ghim trước, rồi video vừa đăng, rồi mỗi gi
   assert.equal(pickFeatured({ featured: null, items: [] }, now), undefined);
 });
 
+test('mục ít video: không đưa video cũ hơn 3 ngày lên nổi bật khi có video mới hơn', () => {
+  const at = (h) => ({ group: 'vietnam', publishedAt: new Date(now - h * 3600000).toISOString() });
+  const items = [v('a', at(20)), v('b', at(40)), v('old', { ...at(190), group: 'news' })];
+  const day = Array.from({ length: 12 }, (_, h) => pickFeatured({ featured: null, items }, now + h * 3600000).id);
+  assert.deepEqual([...new Set(day)].sort(), ['a', 'b']);
+});
+
 test('tin tức và highlights mới được ưu tiên hơn loại khác', () => {
   const at = (h) => new Date(now - h * 3600000).toISOString();
   const items = [v('gear', { group: 'equipment', publishedAt: at(4) }), v('news', { group: 'news', publishedAt: at(9) }), v('old', { publishedAt: at(200) })];

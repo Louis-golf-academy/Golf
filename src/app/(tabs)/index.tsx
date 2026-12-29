@@ -10,7 +10,7 @@ import { TodayCard } from '../../components/TodayCard';
 import { IMAGES } from '../../components/sim/HoleMap';
 import { parOf } from '../../components/sim/RoundSummary';
 import { getLesson, lessons, niceTitle } from '../../content';
-import { domesticFirst, newsFirst, pickFeatured } from '../../content/live';
+import { domesticFirst, pickFeatured } from '../../content/live';
 import { lessonPhoto } from '../../content/photos';
 import { recentHoles } from '../../lib/ability';
 import { alertsSupported } from '../../lib/alerts';
@@ -171,14 +171,15 @@ function Tile({ image, title, text, onPress }: { image: number; title: string; t
 function News() {
   const { news, videos, results, scores, loading, failed } = useLive();
   const featured = useMemo(() => pickFeatured(videos), [videos]);
-  const long = useMemo(() => newsFirst(videos.items.filter((v) => !v.short && v.id !== featured?.id)).slice(0, TOP_VIDEOS), [videos, featured]);
+  const long = useMemo(() => videos.items.filter((v) => !v.short && v.id !== featured?.id).slice(0, TOP_VIDEOS), [videos, featured]);
   const shorts = useMemo(() => videos.items.filter((v) => v.short).slice(0, 10), [videos]);
   const items = useMemo(() => domesticFirst(news.items).slice(0, TOP_NEWS), [news]);
   return (
     <View>
       <SectionLink title="Golf hôm nay" link="Tất cả video và tin" onPress={() => openNews()} />
       {failed && <Text style={st.muted}>Chưa kết nối được, đang xem bản đã lưu.</Text>}
-      {featured ? <NewsVideoCard item={featured} variant="hero" /> : <Text style={[st.muted, { marginBottom: 10 }]}>{loading ? 'Đang tải video…' : 'Chưa tải được video. Kéo xuống để thử lại.'}</Text>}
+      {featured ? <NewsVideoCard item={featured} variant="hero" featured /> : <Text style={[st.muted, { marginBottom: 10 }]}>{loading ? 'Đang tải video…' : 'Chưa tải được video. Kéo xuống để thử lại.'}</Text>}
+      {long.length > 0 && <Text style={st.section}>Video mới nhất</Text>}
       {long.map((v) => (
         <NewsVideoCard key={v.id} item={v} />
       ))}
