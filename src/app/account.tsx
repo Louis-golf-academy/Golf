@@ -1,11 +1,13 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Field } from '../components/Field';
-import { changePassword, deleteAccount, signOut, useAuth } from '../lib/auth';
+import { Avatar } from '../components/Avatar';
+import { deleteAccount, signOut, useAuth } from '../lib/auth';
 import { useIsAdmin } from '../lib/admin';
-import { authMessage, passwordError } from '../lib/authRules';
+import { authMessage } from '../lib/authRules';
 import { confirmDestructive } from '../lib/confirm';
+import { useProgress } from '../lib/progress';
 import { colors, radius } from '../lib/theme';
 
 const METHOD = { password: 'Tên tài khoản và mật khẩu', google: 'Google', apple: 'Apple' };
@@ -13,42 +15,42 @@ const METHOD = { password: 'Tên tài khoản và mật khẩu', google: 'Google
 export default function Account() {
   const { user } = useAuth();
   const isAdmin = useIsAdmin(user?.id);
-  const [password, setPassword] = useState('');
-  const [repeat, setRepeat] = useState('');
+  const { avatar } = useProgress();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   if (!user) return null;
 
-  const run = async (job: () => Promise<void>, done?: string) => {
+  const run = async (job: () => Promise<void>) => {
     setBusy(true);
     setMessage(null);
     try {
       await job();
-      if (done) setMessage({ ok: true, text: done });
     } catch (e) {
-      setMessage({ ok: false, text: authMessage(e) });
+      setMessage(authMessage(e));
     } finally {
       setBusy(false);
     }
   };
 
-  const savePassword = () => {
-    const problem = passwordError(password, repeat);
-    if (problem) return setMessage({ ok: false, text: problem });
-    run(async () => {
-      await changePassword(password);
-      setPassword('');
-      setRepeat('');
-    }, 'Đã đổi mật khẩu.');
-  };
-
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 12 }}>
       <View style={st.card}>
-        <Text style={st.name}>{user.name}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Avatar src={avatar?.src} name={user.name} size={64} />
+          <Text style={[st.name, { flex: 1 }]}>{user.name}</Text>
+        </View>
         <Text style={st.sub}>Đăng nhập bằng: {METHOD[user.method]}</Text>
         <Text style={st.sub}>Tiến độ học được lưu vào tài khoản khi có mạng.</Text>
       </View>
+
+      <Pressable onPress={() => router.push('/account-settings')} style={({ pressed }) => [st.card, st.row, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+        <Ionicons name="settings-outline" size={22} color={colors.green} />
+        <View style={{ flex: 1 }}>
+          <Text style={st.title}>Cài đặt tài khoản</Text>
+          <Text style={st.sub}>{user.method === 'password' ? 'Ảnh đại diện, đổi mật khẩu' : 'Ảnh đại diện'}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+      </Pressable>
 
       {isAdmin && (
         <Pressable onPress={() => router.push('/admin')} style={st.button} accessibilityRole="button">
@@ -57,20 +59,9 @@ export default function Account() {
       )}
 
       {!!message && (
-        <Text style={[st.message, { color: message.ok ? colors.greenMid : '#A33' }]} accessibilityRole="alert">
-          {message.text}
+        <Text style={[st.message, { color: '#A33' }]} accessibilityRole="alert">
+          {message}
         </Text>
-      )}
-
-      {user.method === 'password' && (
-        <View style={st.card}>
-          <Text style={st.title}>Đổi mật khẩu</Text>
-          <Field label="Mật khẩu mới" secret value={password} onChangeText={setPassword} autoComplete="new-password" textContentType="newPassword" />
-          <Field label="Nhập lại mật khẩu mới" secret value={repeat} onChangeText={setRepeat} autoComplete="new-password" textContentType="newPassword" />
-          <Pressable onPress={savePassword} disabled={busy} style={[st.button, busy && { opacity: 0.7 }]} accessibilityRole="button">
-            <Text style={st.buttonText}>Lưu mật khẩu mới</Text>
-          </Pressable>
-        </View>
       )}
 
       <Pressable onPress={() => run(signOut)} disabled={busy} style={[st.button, st.outline]} accessibilityRole="button">
@@ -90,6 +81,7 @@ export default function Account() {
 
 const st = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, borderWidth: 1, borderColor: colors.line, gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   name: { fontSize: 20, fontWeight: '800', color: colors.green },
   title: { fontSize: 16, fontWeight: '700', color: colors.ink },
   sub: { fontSize: 14, lineHeight: 20, color: colors.muted },

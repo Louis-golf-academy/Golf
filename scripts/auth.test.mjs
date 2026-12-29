@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { accountLabel, methodLabel, searchAccounts, vnDateTime } from '../src/lib/accountList.ts';
 import { authMessage, passwordError, usernameError, usernameToEmail } from '../src/lib/authRules.ts';
+import { initialOf, isPhoto, isPreset } from '../src/lib/avatarRules.ts';
 import { emptyProgress, mergeProgress } from '../src/lib/progressState.ts';
 
 test('tên tài khoản', () => {
@@ -60,4 +61,20 @@ test('danh sách tài khoản cho quản trị viên', () => {
   assert.equal(searchAccounts([minh, huy], '').length, 2);
   // 17:05 UTC đã sang ngày hôm sau ở Việt Nam
   assert.equal(vnDateTime('2026-12-26T17:05:00Z'), '27/12/2026 00:05');
+});
+
+test('ảnh đại diện: chỉ nhận ảnh có sẵn hoặc ảnh đã thu nhỏ', () => {
+  assert.ok(isPreset('mu-xanh') && !isPreset('khac') && !isPreset(null));
+  assert.ok(isPhoto('data:image/jpeg;base64,AAAA'));
+  for (const bad of [null, 'https://a.vn/a.jpg', 'data:image/svg+xml;base64,AAAA', `data:image/jpeg;base64,${'A'.repeat(100_001)}`]) assert.ok(!isPhoto(bad));
+  assert.equal(initialOf(' đức '), 'Đ');
+  assert.equal(initialOf(''), '?');
+});
+
+test('ảnh đại diện: bản đổi sau thắng, kể cả khi vừa gỡ', () => {
+  const old = { ...emptyProgress, avatar: { src: 'mu-xanh', at: '2026-01-01' } };
+  const removed = { ...emptyProgress, avatar: { src: null, at: '2026-01-02' } };
+  assert.equal(mergeProgress(old, removed).avatar.src, null);
+  assert.equal(mergeProgress(removed, old).avatar.src, null);
+  assert.equal(mergeProgress(emptyProgress, old).avatar.src, 'mu-xanh');
 });

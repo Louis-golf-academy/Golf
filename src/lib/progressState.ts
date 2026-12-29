@@ -1,5 +1,6 @@
 import type { SavedVideo } from '../content/live/videos';
 import type { Profile } from './coach.ts';
+import { newestAvatar, type Avatar } from './avatarRules.ts';
 import { mergeRounds, type RoundResult } from '../sim/round.ts';
 
 // Dữ liệu tiến độ và cách gộp hai bản (test: npm run test:auth).
@@ -23,8 +24,9 @@ export type ProgressState = {
   scores: Record<string, Score[]>; // kết quả theo mã bài tập, mới nhất trước
   checks: Record<string, boolean>; // mục KPI tự tích
   profile: Profile | null;
+  avatar: Avatar | null; // null là chưa từng chọn
 };
-export const emptyProgress: ProgressState = { done: {}, notes: {}, quiz: {}, kpi: {}, drills: {}, watched: {}, saved: {}, rounds: {}, scores: {}, checks: {}, profile: null };
+export const emptyProgress: ProgressState = { done: {}, notes: {}, quiz: {}, kpi: {}, drills: {}, watched: {}, saved: {}, rounds: {}, scores: {}, checks: {}, profile: null, avatar: null };
 
 const KEEP_SCORES = 50;
 /** Gộp các lần ghi của một bài, bỏ trùng theo thời điểm */
@@ -56,5 +58,5 @@ export function mergeProgress(local: ProgressState, remote: ProgressState): Prog
   const scores = { ...remote.scores };
   for (const k in local.scores) scores[k] = mergeScores(local.scores[k], scores[k] ?? []);
   const profile = (local.profile?.at ?? '') >= (remote.profile?.at ?? '') ? local.profile : remote.profile;
-  return { scores, checks: either(local.checks, remote.checks), profile, done: either(local.done, remote.done), drills: either(local.drills, remote.drills), watched: either(local.watched, remote.watched), saved: { ...remote.saved, ...local.saved }, rounds: mergeRounds(local.rounds, remote.rounds), quiz, notes, kpi, last: local.last ?? remote.last };
+  return { scores, checks: either(local.checks, remote.checks), profile, avatar: newestAvatar(local.avatar, remote.avatar), done: either(local.done, remote.done), drills: either(local.drills, remote.drills), watched: either(local.watched, remote.watched), saved: { ...remote.saved, ...local.saved }, rounds: mergeRounds(local.rounds, remote.rounds), quiz, notes, kpi, last: local.last ?? remote.last };
 }
