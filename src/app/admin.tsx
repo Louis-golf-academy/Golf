@@ -1,0 +1,112 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { accountLabel, methodLabel, searchAccounts, vnDateTime, type AccountRow } from '../lib/accountList';
+import { fetchAccounts } from '../lib/admin';
+import { colors, radius } from '../lib/theme';
+
+export default function Admin() {
+  const [rows, setRows] = useState<AccountRow[] | null>(null);
+  const [error, setError] = useState<'denied' | 'failed' | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [q, setQ] = useState('');
+
+  const load = useCallback(
+    () =>
+      fetchAccounts()
+        .then((data) => {
+          setRows(data);
+          setError(null);
+        })
+        .catch((e: { code?: string }) => setError(e?.code === '42501' ? 'denied' : 'failed'))
+        .finally(() => setBusy(false)),
+    [],
+  );
+  useEffect(() => {
+    load();
+  }, [load]);
+  const reload = () => {
+    setBusy(true);
+    load();
+  };
+
+  const shown = useMemo(() => searchAccounts(rows ?? [], q), [rows, q]);
+
+  if (error === 'denied')
+    return (
+      <View style={st.center}>
+        <Text style={st.lead}>Chỉ tài khoản quản trị xem được trang này.</Text>
+      </View>
+    );
+  if (!rows)
+    return (
+      <View style={st.center}>
+        {busy ? (
+          <ActivityIndicator color={colors.green} size="large" />
+        ) : (
+          <>
+            <Text style={st.lead}>Chưa tải được danh sách. Hãy kiểm tra mạng rồi thử lại.</Text>
+            <Pressable onPress={reload} style={st.button} accessibilityRole="button">
+              <Text style={st.buttonText}>Thử lại</Text>
+            </Pressable>
+          </>
+        )}
+      </View>
+    );
+
+  return (
+    <FlatList
+      data={shown}
+      keyExtractor={(a) => a.id}
+      contentContainerStyle={st.page}
+      keyboardShouldPersistTaps="handled"
+      refreshing={busy}
+      onRefresh={reload}
+      ListHeaderComponent={
+        <View style={{ gap: 10 }}>
+          <View style={st.head}>
+            <Text style={st.count}>{rows.length} tài khoản</Text>
+            <Pressable onPress={reload} disabled={busy} style={[st.button, busy && { opacity: 0.6 }]} accessibilityRole="button">
+              <Text style={st.buttonText}>{busy ? 'Đang tải…' : 'Tải lại'}</Text>
+            </Pressable>
+          </View>
+          {error === 'failed' && (
+            <Text style={st.error} accessibilityRole="alert">
+              Chưa tải lại được. Đây là danh sách cũ.
+            </Text>
+          )}
+          <TextInput style={st.search} value={q} onChangeText={setQ} placeholder="Tìm tên hoặc email…" placeholderTextColor={colors.muted} autoCapitalize="none" accessibilityLabel="Tìm tài khoản" />
+          <Text style={st.meta}>Mới đăng ký xếp trước, theo giờ Việt Nam.</Text>
+        </View>
+      }
+      ListEmptyComponent={<Text style={st.lead}>Không tìm thấy tài khoản phù hợp.</Text>}
+      renderItem={({ item }) => {
+        const { title, login } = accountLabel(item);
+        return (
+          <View style={st.card}>
+            <Text style={st.name}>{title}</Text>
+            {!!login && <Text style={st.login}>{login}</Text>}
+            <Text style={st.meta}>
+              Đăng ký {vnDateTime(item.created_at)} · {methodLabel(item)}
+            </Text>
+          </View>
+        );
+      }}
+    />
+  );
+}
+
+const st = StyleSheet.create({
+  page: { padding: 16, paddingBottom: 32, gap: 10, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  count: { fontSize: 20, fontWeight: '800', color: colors.green },
+  lead: { fontSize: 15, lineHeight: 22, color: colors.muted, textAlign: 'center' },
+  error: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#A33' },
+  button: { minHeight: 44, borderRadius: 22, paddingHorizontal: 20, backgroundColor: colors.green, justifyContent: 'center' },
+  buttonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  search: { borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10, fontSize: 16, color: colors.ink },
+  card: { backgroundColor: colors.card, borderRadius: radius, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 3 },
+  name: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.ink },
+  login: { fontSize: 14, lineHeight: 20, color: colors.ink },
+  meta: { fontSize: 13, lineHeight: 19, color: colors.muted },
+});

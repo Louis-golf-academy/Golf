@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { accountLabel, methodLabel, searchAccounts, vnDateTime } from '../src/lib/accountList.ts';
 import { authMessage, passwordError, usernameError, usernameToEmail } from '../src/lib/authRules.ts';
 import { emptyProgress, mergeProgress } from '../src/lib/progressState.ts';
 
@@ -46,4 +47,17 @@ test('kết quả chơi mô phỏng của hai máy được giữ cả hai', () 
   const r = (id) => ({ id, date: id, tee: 0, level: 'b90', holes: [{}] });
   const m = mergeProgress({ ...emptyProgress, rounds: { a: r('a') } }, { ...emptyProgress, rounds: { b: r('b') } });
   assert.deepEqual(Object.keys(m.rounds).sort(), ['a', 'b']);
+});
+
+test('danh sách tài khoản cho quản trị viên', () => {
+  const row = (email, name, provider) => ({ id: email, email, name, provider, created_at: '2026-12-26T17:05:00Z' });
+  const minh = row('minh.golf@golf-louis.invalid', null, 'email');
+  const huy = row('huy@example.com', 'Huy Trần', 'google');
+  assert.deepEqual(accountLabel(minh), { title: 'minh.golf', login: '' });
+  assert.deepEqual(accountLabel(huy), { title: 'Huy Trần', login: 'huy@example.com' });
+  assert.equal(methodLabel(minh), 'Mật khẩu');
+  assert.deepEqual(searchAccounts([minh, huy], 'tran'), [huy]);
+  assert.equal(searchAccounts([minh, huy], '').length, 2);
+  // 17:05 UTC đã sang ngày hôm sau ở Việt Nam
+  assert.equal(vnDateTime('2026-12-26T17:05:00Z'), '27/12/2026 00:05');
 });

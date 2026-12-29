@@ -121,6 +121,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="account" options={{ title: 'Tài khoản' }} />
+        <Stack.Screen name="admin" options={{ title: 'Tài khoản đăng ký' }} />
       </Stack.Protected>
       <Stack.Protected guard={authEnabled && !signedIn}>
         <Stack.Screen name="sign-in" options={{ headerShown: false, title: 'Đăng nhập' }} />
