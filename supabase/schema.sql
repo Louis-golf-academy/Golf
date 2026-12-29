@@ -41,7 +41,48 @@ $$;
 revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
 
--- Danh sách tài khoản đăng ký, mới nhất trước; người khác gọi thì báo lỗi
+-- Thời gian dùng app: mỗi phiên một dòng. Rời app quá 30 phút rồi quay lại thì tính là phiên mới
+create table if not exists private.app_sessions (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  started_at timestamptz not null,
+  last_at timestamptz not null,
+  seconds integer not null check (seconds >= 0)
+);
+create index if not exists app_sessions_user on private.app_sessions (user_id, last_at desc);
+alter table private.app_sessions enable row level security;
+revoke all on private.app_sessions from public, anon, authenticated;
+
+-- App báo số giây vừa dùng, tính từ lần báo thành công trước. Máy chủ không cộng quá thời gian thật đã trôi qua,
+-- nên báo trùng hoặc mở hai máy cùng lúc không làm tăng gấp đôi
+create or replace function public.usage_beat(p_seconds integer) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := (select auth.uid());
+  t timestamptz;
+  s integer := least(greatest(coalesce(p_seconds, 0), 0), 14400);
+  cur private.app_sessions;
+begin
+  if me is null then
+    raise exception 'Chưa đăng nhập' using errcode = '42501';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended(me::text || 'usage', 1));
+  t := clock_timestamp();
+  select * into cur from private.app_sessions where user_id = me order by last_at desc limit 1;
+  if cur.id is not null and t - make_interval(secs => s) < cur.last_at + interval '30 minutes' then
+    update private.app_sessions
+    set seconds = seconds + least(s, greatest(0, round(extract(epoch from t - cur.last_at)))::integer), last_at = t
+    where id = cur.id;
+  else
+    insert into private.app_sessions (user_id, started_at, last_at, seconds) values (me, t - make_interval(secs => s), t, s);
+  end if;
+end;
+$$;
+revoke execute on function public.usage_beat(integer) from public, anon;
+grant execute on function public.usage_beat(integer) to authenticated;
+
+-- Danh sách tài khoản đăng ký, mới nhất trước; người khác gọi thì báo lỗi.
+-- usage là null khi tài khoản chưa có phiên nào; tháng tính theo giờ Việt Nam
 create or replace function public.admin_list_accounts() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -54,9 +95,20 @@ begin
       'email', u.email,
       'name', coalesce(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name'),
       'provider', u.raw_app_meta_data ->> 'provider',
-      'created_at', u.created_at
+      'created_at', u.created_at,
+      'usage', g.usage
     ) order by u.created_at desc), '[]'::jsonb)
     from auth.users u
+    left join (
+      select a.user_id, jsonb_build_object(
+        'sessions', count(*),
+        'month', count(*) filter (where a.started_at >= date_trunc('month', now() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh'),
+        'seconds', sum(a.seconds),
+        'last_started', (array_agg(a.started_at order by a.last_at desc))[1],
+        'last_seconds', (array_agg(a.seconds order by a.last_at desc))[1]
+      ) as usage
+      from private.app_sessions a group by a.user_id
+    ) g on g.user_id = u.id
   );
 end;
 $$;

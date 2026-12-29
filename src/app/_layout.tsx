@@ -12,6 +12,7 @@ import { ProgressProvider, useProgress } from '../lib/progress';
 import { useInviteLinks } from '../lib/invite';
 import { SocialProvider } from '../lib/social';
 import { colors } from '../lib/theme';
+import { useUsage } from '../lib/usage';
 import { SimProvider, useGame } from '../sim/SimProvider';
 
 /** Màn hình bị lỗi thì báo bằng tiếng Việt và cho thử lại, thay vì trang trắng */
@@ -40,6 +41,7 @@ export default function RootLayout() {
 
 function App() {
   const { status, user } = useAuth();
+  useUsage(user?.id);
   if (status === 'loading')
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.green }}>

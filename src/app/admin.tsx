@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { accountLabel, methodLabel, searchAccounts, vnDateTime, type AccountRow } from '../lib/accountList';
+import { accountLabel, methodLabel, searchAccounts, usageStats, vnDateTime, type AccountRow } from '../lib/accountList';
 import { fetchAccounts } from '../lib/admin';
 import { colors, radius } from '../lib/theme';
 
@@ -75,12 +75,13 @@ export default function Admin() {
             </Text>
           )}
           <TextInput style={st.search} value={q} onChangeText={setQ} placeholder="Tìm tên hoặc email…" placeholderTextColor={colors.muted} autoCapitalize="none" accessibilityLabel="Tìm tài khoản" />
-          <Text style={st.meta}>Mới đăng ký xếp trước, theo giờ Việt Nam.</Text>
+          <Text style={st.meta}>Mới đăng ký xếp trước, theo giờ Việt Nam. Rời app quá 30 phút rồi mở lại được tính là phiên mới.</Text>
         </View>
       }
       ListEmptyComponent={<Text style={st.lead}>Không tìm thấy tài khoản phù hợp.</Text>}
       renderItem={({ item }) => {
         const { title, login } = accountLabel(item);
+        const stats = usageStats(item);
         return (
           <View style={st.card}>
             <Text style={st.name}>{title}</Text>
@@ -88,6 +89,19 @@ export default function Admin() {
             <Text style={st.meta}>
               Đăng ký {vnDateTime(item.created_at)} · {methodLabel(item)}
             </Text>
+            {stats ? (
+              <View style={st.stats}>
+                {stats.map((s) => (
+                  <View key={s.label} style={st.stat}>
+                    <Text style={st.meta}>{s.label}</Text>
+                    <Text style={st.value}>{s.value}</Text>
+                    {!!s.note && <Text style={st.meta}>{s.note}</Text>}
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Text style={[st.meta, st.none]}>Chưa có dữ liệu sử dụng</Text>
+            )}
           </View>
         );
       }}
@@ -108,5 +122,9 @@ const st = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: radius, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 3 },
   name: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.ink },
   login: { fontSize: 14, lineHeight: 20, color: colors.ink },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line },
+  stat: { width: '50%', paddingRight: 8 },
+  value: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.green },
+  none: { marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line },
   meta: { fontSize: 13, lineHeight: 19, color: colors.muted },
 });

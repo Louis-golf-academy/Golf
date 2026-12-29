@@ -113,6 +113,8 @@ Hãy xác minh đúng người trước khi đặt lại. Địa chỉ đuôi `.
 ```sql
 insert into private.admins (user_id) values ('<User UID>');
 ```
+Mỗi tài khoản có thời gian phiên gần nhất, thời gian lũy kế, tổng số phiên và số phiên trong tháng. App báo mỗi phút khi đang mở (`src/lib/usage.ts`, bảng `private.app_sessions`); rời app quá 30 phút rồi mở lại là phiên mới. Lần dùng khi mất mạng chỉ được cộng nếu có mạng lại trước khi tắt app.
+
 Không ghi mã hay email thật vào mã nguồn, vì kho này công khai. Quản trị viên xóa tài khoản rồi tạo lại thì phải thêm lại.
 
 Kiểm tra quy tắc tài khoản và gộp tiến độ: `npm run test:auth`.

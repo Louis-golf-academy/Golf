@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accountLabel, methodLabel, searchAccounts, vnDateTime } from '../src/lib/accountList.ts';
+import { accountLabel, methodLabel, durationText, searchAccounts, usageStats, vnDateTime } from '../src/lib/accountList.ts';
 import { authMessage, passwordError, usernameError, usernameToEmail } from '../src/lib/authRules.ts';
+import { usageClock } from '../src/lib/usageClock.ts';
 import { emptyProgress, mergeProgress } from '../src/lib/progressState.ts';
 
 test('tên tài khoản', () => {
@@ -60,4 +61,31 @@ test('danh sách tài khoản cho quản trị viên', () => {
   assert.equal(searchAccounts([minh, huy], '').length, 2);
   // 17:05 UTC đã sang ngày hôm sau ở Việt Nam
   assert.equal(vnDateTime('2026-12-26T17:05:00Z'), '27/12/2026 00:05');
+});
+
+test('số liệu sử dụng trên thẻ tài khoản', () => {
+  assert.deepEqual([0, 59, 60, 3600, 12000].map(durationText), ['Dưới 1 phút', 'Dưới 1 phút', '1 phút', '1 giờ', '3 giờ 20 phút']);
+  assert.equal(usageStats({ usage: null }), null);
+  assert.equal(usageStats({}), null);
+  const usage = { sessions: 12, month: 8, seconds: 12000, last_started: '2026-12-29T07:45:00Z', last_seconds: 1500 };
+  // 18:00 UTC ngày 31/12 đã là tháng 1 ở Việt Nam
+  const s = usageStats({ usage }, Date.parse('2026-12-31T18:00:00Z'));
+  assert.deepEqual(s.map((x) => x.value), ['25 phút', '3 giờ 20 phút', '12 phiên', '8 phiên']);
+  assert.equal(s[0].note, '29/12/2026 14:45');
+  assert.equal(s[3].label, 'Trong tháng 1');
+});
+
+test('đồng hồ sử dụng: chỉ đếm lúc app đang mở, chưa gửi được thì giữ lại', () => {
+  const c = usageClock();
+  const s = (n) => n * 1000;
+  c.active(true, s(0));
+  assert.equal(c.pending(s(60)), 60);
+  c.sent(60);
+  assert.equal(c.pending(s(90)), 30);
+  c.active(false, s(100));
+  assert.equal(c.pending(s(5000)), 40);
+  c.active(true, s(5000));
+  assert.equal(c.pending(s(5010)), 50);
+  // Máy ngủ mà không báo rời app: không tính cả quãng ngủ
+  assert.equal(c.pending(s(20000)), 50 + 90);
 });

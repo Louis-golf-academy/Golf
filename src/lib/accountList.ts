@@ -2,7 +2,8 @@
 import { USERNAME_DOMAIN } from './authRules.ts';
 import { plain } from './text.ts';
 
-export type AccountRow = { id: string; email: string | null; name: string | null; provider: string | null; created_at: string };
+export type Usage = { sessions: number; month: number; seconds: number; last_started: string; last_seconds: number };
+export type AccountRow = { id: string; email: string | null; name: string | null; provider: string | null; created_at: string; usage?: Usage | null };
 
 const METHOD: Record<string, string> = { google: 'Google', apple: 'Apple', email: 'Mật khẩu' };
 export const methodLabel = (a: AccountRow) => METHOD[a.provider ?? ''] ?? 'Khác';
@@ -21,6 +22,27 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export function vnDateTime(iso: string) {
   const d = new Date(new Date(iso).getTime() + 7 * 3600 * 1000);
   return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+}
+
+export function durationText(seconds: number) {
+  const m = Math.floor(seconds / 60);
+  if (m < 1) return 'Dưới 1 phút';
+  const h = Math.floor(m / 60);
+  if (!h) return `${m} phút`;
+  return m % 60 ? `${h} giờ ${m % 60} phút` : `${h} giờ`;
+}
+
+/** Bốn số liệu sử dụng trên thẻ tài khoản; null khi chưa ghi nhận phiên nào */
+export function usageStats(a: AccountRow, now = Date.now()) {
+  const u = a.usage;
+  if (!u) return null;
+  const month = new Date(now + 7 * 3600 * 1000).getUTCMonth() + 1;
+  return [
+    { label: 'Phiên gần nhất', value: durationText(u.last_seconds), note: vnDateTime(u.last_started) },
+    { label: 'Thời gian lũy kế', value: durationText(u.seconds) },
+    { label: 'Tổng số phiên', value: `${u.sessions} phiên` },
+    { label: `Trong tháng ${month}`, value: `${u.month} phiên` },
+  ];
 }
 
 export function searchAccounts(rows: AccountRow[], q: string) {
