@@ -10,6 +10,7 @@ App viết bằng Expo (React Native), một mã nguồn chạy cả Android và
 - **Video học** (trong Học): tách riêng khỏi video bản tin; thư viện 74 video thị phạm của V4, lọc theo trình độ và mục tiêu (nền tảng, gậy sắt, hybrid & wood, driver, short game, putting, luật) và tìm theo từ khóa; đánh dấu video đã xem.
 - **Tập**: bài tự luyện theo kỹ năng hoặc theo mục tiêu Break 100/90/80, nhập kết quả bằng nút cộng trừ, app tự so với mức đạt và giữ lịch sử. Phần Giáo trình giữ KPI và checklist của 12 buổi; kết quả tự luyện được tính vào KPI của buổi tương ứng.
 - **Tiến độ**: lục giác năng lực 6 trục (Driver, Approach, Short game, Putting, Ổn định, Chiến thuật) so với 30 ngày trước, handicap hiện tại và mục tiêu; phần trăm bài đã học, số bài kiểm tra đạt, số KPI đạt, số video đã xem; ghi chú "Kết quả / Lỗi cần ôn" từng buổi.
+- **Cài đặt tài khoản** (trong Tài khoản): chọn ảnh đại diện golfer có sẵn (vẽ bằng `scripts/avatars/render.mjs`) hoặc tải ảnh lên, và đổi mật khẩu. Ảnh tải lên được thu còn 256x256 trên máy rồi lưu chung với tiến độ học.
 - **Tra cứu** (trong Học): lộ trình, bảng setup theo nhóm gậy, đánh giá cuối khóa, nhật ký, từ điển Anh–Việt, nguồn tham khảo.
 
 Tài khoản và tiến độ lưu ở Supabase sau khi cấu hình theo mục 8; chưa cấu hình thì dữ liệu chỉ nằm trên máy học viên. Quản lý lớp, giao bài và nhận xét video swing thuộc giai đoạn 2.
@@ -101,7 +102,7 @@ Khi chưa làm mục này, app mở tự do như cũ. Làm xong thì mọi ngư�
    - Web: hai giá trị nằm trong `.github/workflows/static.yml`. Khi đổi dự án Supabase thì sửa ở đó.
    - Bản cài điện thoại: tạo hai biến cùng tên trên Expo bằng `npx eas-cli@latest env:create`, cho cả `preview` và `production`, rồi build bản mới.
 
-**Đặt lại mật khẩu cho học viên quên**: chạy trong SQL Editor, sau đó nhắc học viên đổi lại ở màn hình Tài khoản.
+**Đặt lại mật khẩu cho học viên quên**: chạy trong SQL Editor, sau đó nhắc học viên đổi lại ở Tài khoản > Cài đặt tài khoản.
 ```sql
 update auth.users
 set encrypted_password = extensions.crypt('MatKhauTam123', extensions.gen_salt('bf'))

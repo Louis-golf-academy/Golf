@@ -17,6 +17,7 @@ type Ctx = State & {
   addScore: (drill: string, hit: number, of: number) => void;
   toggleCheck: (id: string) => void;
   setProfile: (profile: Omit<Profile, 'at'>) => void;
+  setAvatar: (src: string | null) => void;
   toggleDrill: (lesson: number, index: number) => void;
   resetDrills: (lesson: number) => void;
   markWatched: (url: string, value?: boolean) => void;
@@ -146,6 +147,9 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
   const setProfile = useCallback((profile: Omit<Profile, 'at'>) => {
     setState((s) => ({ ...s, profile: { ...profile, at: new Date().toISOString() } }));
   }, [setState]);
+  const setAvatar = useCallback((src: string | null) => {
+    setState((s) => ({ ...s, avatar: { src, at: new Date().toISOString() } }));
+  }, [setState]);
   const toggleDrill = useCallback((lesson: number, index: number) => {
     setState((s) => {
       const k = `${lesson}-${index}`;
@@ -164,8 +168,8 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
   const addRound = useCallback((round: RoundResult) => {
     setState((s) => (s.rounds[round.id] ? s : { ...s, rounds: mergeRounds({ [round.id]: round }, s.rounds) }));
   }, [setState]);
-  // Hồ sơ golfer không phải tiến độ nên giữ lại
-  const reset = useCallback(() => setSaved((s) => ({ state: { ...empty, profile: s.state.profile }, pending: 'reset' })), []);
+  // Hồ sơ golfer và ảnh đại diện không phải tiến độ nên giữ lại
+  const reset = useCallback(() => setSaved((s) => ({ state: { ...empty, profile: s.state.profile, avatar: s.state.avatar }, pending: 'reset' })), []);
 
   const value = useMemo<Ctx>(() => {
     const lessonProgress = (id: number) => {
@@ -184,6 +188,7 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
       addScore,
       toggleCheck,
       setProfile,
+      setAvatar,
       toggleDrill,
       resetDrills,
       markWatched,
@@ -193,7 +198,7 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
       lessonProgress,
       totalProgress: doneCount / totalPages,
     };
-  }, [state, ready, toggleDone, setNotes, setLast, saveQuiz, addScore, toggleCheck, setProfile, toggleDrill, resetDrills, markWatched, toggleSaved, addRound, reset]);
+  }, [state, ready, toggleDone, setNotes, setLast, saveQuiz, addScore, toggleCheck, setProfile, setAvatar, toggleDrill, resetDrills, markWatched, toggleSaved, addRound, reset]);
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

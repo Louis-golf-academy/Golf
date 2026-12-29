@@ -86,6 +86,15 @@ function HomeButton() {
   );
 }
 
+/** Cài đặt nằm trong Tài khoản, nên quay lại đó thay vì về trang Hôm nay */
+function BackToAccount() {
+  return (
+    <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/account'))} accessibilityRole="button" accessibilityLabel="Quay lại Tài khoản" style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+      <Ionicons name="arrow-back" size={22} color="#fff" />
+    </Pressable>
+  );
+}
+
 function Screens({ signedIn }: { signedIn: boolean }) {
   useAlertTaps();
   return (
@@ -121,6 +130,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="account" options={{ title: 'Tài khoản' }} />
+        <Stack.Screen name="account-settings" options={{ title: 'Cài đặt tài khoản', headerLeft: BackToAccount }} />
         <Stack.Screen name="admin" options={{ title: 'Tài khoản đăng ký' }} />
       </Stack.Protected>
       <Stack.Protected guard={authEnabled && !signedIn}>

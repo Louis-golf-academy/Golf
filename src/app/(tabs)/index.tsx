@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useState, type ComponentProps } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Avatar } from '../../components/Avatar';
 import { NewsCard } from '../../components/NewsCard';
 import { NewsVideoCard } from '../../components/NewsVideoCard';
 import { Scoreboard } from '../../components/Scoreboard';
@@ -47,7 +48,7 @@ export default function Today() {
           <View style={st.bar}>
             <Text style={st.brand}>ALOUIS GOLF</Text>
             {alertsSupported && <HeaderButton icon="notifications-outline" label="Cài đặt thông báo" onPress={() => router.push('/alerts')} />}
-            {authEnabled && <HeaderButton icon="person-outline" label="Tài khoản" onPress={() => router.push('/account')} />}
+            {authEnabled && <AccountButton />}
           </View>
           <Me />
         </View>
@@ -199,6 +200,18 @@ function SectionLink({ title, link, onPress }: { title: string; link: string; on
         <Text style={st.more}>{link}</Text>
       </Pressable>
     </View>
+  );
+}
+
+/** Có ảnh đại diện thì hiện ảnh thay hình người */
+function AccountButton() {
+  const { avatar } = useProgress();
+  const open = () => router.push('/account');
+  if (!avatar?.src) return <HeaderButton icon="person-outline" label="Tài khoản" onPress={open} />;
+  return (
+    <Pressable onPress={open} style={st.icon} accessibilityRole="button" accessibilityLabel="Tài khoản">
+      <Avatar src={avatar.src} name="" size={32} />
+    </Pressable>
   );
 }
 
