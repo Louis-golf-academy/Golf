@@ -142,6 +142,20 @@ Có 9 hố sân A Long Biên, chơi liền một vòng hoặc từng hố, và m
 - **Thanh lực**: nhấn giữ nút Đánh, thả ở 80% là đúng tầm. Tốc độ chạy và vùng chuẩn ở `SIM.bar`.
 - **Strategy IQ** chỉ chấm gậy, tầm và hướng, không chấm tay thả lực. Cách tính: so số gậy kỳ vọng của lựa chọn đã đánh với lựa chọn tốt nhất, trên cùng 400 cú thử, nên không phụ thuộc may rủi của điểm rơi.
 
+## 11. Bạn bè và Thử thách
+Cần tài khoản Supabase đã bật ở mục 8. Bảng dữ liệu nằm trong schema `private`, app chỉ gọi được các hàm đã cho phép.
+
+1. **SQL Editor**: dán toàn bộ `supabase/social.sql`, bấm Run. Chạy lại nhiều lần không mất dữ liệu.
+2. **Máy chủ tính điểm trận 2D**: chạy `npx supabase functions deploy play`. Chưa có hàm này thì kết bạn và thử thách bài tập vẫn dùng được, chỉ trận 2D không chơi được.
+3. **Nhắc hạn (không bắt buộc)**: bật tiện ích `pg_cron` ở Database > Extensions rồi chạy lại `social.sql`. Không bật thì thử thách vẫn chốt khi có người mở, chỉ thiếu lời nhắc.
+
+- **Tắt khẩn cấp cả tính năng**: `update private.social_flags set social = false;` (bật lại bằng `true`). Phần học, tập và chơi một mình không bị ảnh hưởng.
+- **Xử lý báo cáo**: tài khoản quản trị mở Tài khoản > Báo cáo. Có thể bỏ qua, gỡ bài hoặc khóa người đó khỏi tính năng bạn bè.
+- **Hủy kết quả một trận bị lỗi**: gọi `admin_void` với mã trận và lý do, bằng tài khoản quản trị.
+- **Đổi luật chơi 2D** (`src/sim/config.ts`, hố, túi gậy): điểm thi đấu tính trên máy chủ, nên phải deploy lại hàm `play`. Nếu kết quả cú đánh thay đổi thì tăng `ENGINE` trong `src/sim/contest.ts` và số `'engine'` trong `social.sql`. Chỉ làm khi không còn trận đang mở.
+- **Kiểm tra**: `npm run test:social` chạy đúng `social.sql` trên một Postgres thu nhỏ.
+- **Google Play**: trong Play Console phải khai app có nội dung người dùng tạo, có báo cáo và chặn; cập nhật mục An toàn dữ liệu (tên hiển thị, bài chia sẻ).
+
 ## Cấu trúc mã
 - `src/app/` các màn hình (Expo Router): `(tabs)/index` Hôm nay, `(tabs)/learn` Học, `(tabs)/practice` Tập, `(tabs)/tactics` Chiến thuật, `setup` hồ sơ golfer, `drill/[id]` bài tự luyện, `news` Golf hôm nay, `videos` video học, `watch` xem video bản tin, `scores` bảng điểm, `golfer` thành tích golfer, `tournaments` lịch giải, `reference` Tra cứu, `(tabs)/progress` Tiến độ, `lesson/[id]` đọc bài, `ref/[key]` trang phụ lục.
 - `src/components/PageView.tsx` hiển thị đoạn văn, hình, bảng, khung ghi chú.
