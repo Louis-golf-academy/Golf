@@ -12,6 +12,8 @@ export type NewsVideo = {
   /** Giây; chỉ có khi lấy qua YouTube Data API */
   duration?: number;
   short?: boolean;
+  /** Video về nữ golfer */
+  women?: boolean;
 };
 /** Đủ để hiện lại video đã lưu khi nó không còn trong bản tin */
 export type SavedVideo = Omit<NewsVideo, 'group'> & { group?: VideoGroup };

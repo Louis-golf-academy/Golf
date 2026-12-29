@@ -20,11 +20,27 @@ const RULES = [
   ['stories', /interview|story|stories|journey|documentary|feature|podcast|life of|inside the|emotional|phỏng vấn|hành trình|nhân vật|trò chuyện/i],
 ];
 
+/** Video về nữ golfer: mọi video của kênh có `women: true`, và video kênh khác có tên giải nữ hoặc nữ golfer trong tiêu đề. App dành khoảng 20% chỗ cho nhóm này */
+const WOMEN = new RegExp(
+  [
+    /\b(?:LPGA|KLPGA|JLPGA|women'?s?|women’s|ladies|solheim|curtis cup|annika|nelly korda|jessica korda|lexi thompson|lydia ko|jeeno|thitikul|charley hull|michelle wie|lottie woad|haeran ryu|ruoning yin|angel yin|rose zhang|minjee lee|brooke henderson|lilia vu|c[eé]line boutier|hannah green|jin young ko|leona maguire|georgia hall|hataoka|yuka saso|miyu yamashita|mao saigo|allisen corpuz|megan khang|maja stark|linn grant|paige spiranac|kai trump)\b/,
+    /(?<!\p{L})(?:nữ|lê chúc an|gia hân|xuân khuê minh)(?!\p{L})/,
+  ]
+    .map((r) => r.source)
+    .join('|'),
+  'iu',
+);
+
+/** Bản tin tổng hợp và giải chung nam nữ có nhắc đến nữ nhưng không phải video về nữ golfer */
+const MIXED = /bản tin|nam\s*[-–&]\s*nữ/i;
+
 /** Người xem mở app chủ yếu để xem tin tức và highlights, nên hai nhóm này được giữ nhiều hơn */
 const isNews = (group) => group === 'news' || group === 'highlights';
 const perGroup = (group) => (isNews(group) ? 30 : 15);
 /** Một kênh đăng dồn dập trong ngày có giải không được chiếm hết tin tức và highlights */
 const PER_CHANNEL_NEWS = 6;
+/** Ít kênh có video nữ golfer nên mỗi kênh được giữ nhiều hơn */
+const PER_CHANNEL_WOMEN = 12;
 
 /** Video ngắn vào nhóm riêng. Video trong nước là tin tức hoặc highlights thì xếp theo loại, app vẫn hiện trong mục Golf Việt Nam */
 export function groupOf({ title, short }, channel) {
@@ -40,7 +56,7 @@ export function seconds(iso) {
 }
 
 const make = (channel, v) => {
-  const item = { id: v.id, title: v.title, channel: channel.name, lang: channel.lang, region: channel.region, publishedAt: v.publishedAt, ...(v.duration ? { duration: v.duration } : {}), ...(v.short ? { short: true } : {}) };
+  const item = { id: v.id, title: v.title, channel: channel.name, lang: channel.lang, region: channel.region, publishedAt: v.publishedAt, ...(v.duration ? { duration: v.duration } : {}), ...(v.short ? { short: true } : {}), ...(channel.women || (WOMEN.test(v.title) && !MIXED.test(v.title)) ? { women: true } : {}) };
   return { ...item, group: groupOf(item, channel) };
 };
 
@@ -68,13 +84,13 @@ export function fromApi(videos, channel) {
     });
 }
 
-/** Bỏ trùng theo mã video và tiêu đề gần giống, mới nhất lên đầu, giữ tối đa `limit` video mỗi nhóm */
+/** Bỏ trùng theo mã video và tiêu đề gần giống, mới nhất lên đầu, giữ tối đa `limit` video mỗi nhóm. Video nữ golfer đếm riêng để không bị giải nam đẩy ra */
 export function mergeVideos(items, limit = perGroup) {
   const seen = new Set();
   const count = {};
   const sorted = [...items].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).filter((v) => !seen.has(v.id) && seen.add(v.id));
   const add = (key) => (count[key] = (count[key] ?? 0) + 1);
-  return dropRepeats(sorted).filter((v) => (!isNews(v.group) || add(`${v.group}/${v.channel}`) <= PER_CHANNEL_NEWS) && add(v.group) <= limit(v.group));
+  return dropRepeats(sorted).filter((v) => (!isNews(v.group) || add(`${v.group}/${v.channel}`) <= (v.women ? PER_CHANNEL_WOMEN : PER_CHANNEL_NEWS)) && add(v.women ? `${v.group}/women` : v.group) <= limit(v.group));
 }
 
 async function api(path, params, key) {

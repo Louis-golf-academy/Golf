@@ -66,3 +66,12 @@ test('kênh lỗi thì giữ video cũ còn hạn, bỏ video quá hạn', async
   assert.deepEqual(feed.items.map((v) => v.id), ['a']);
   assert.equal(feed.generatedAt, previous.generatedAt);
 });
+
+test('nhận ra video nữ golfer theo kênh và tiêu đề, không bị giải nam đẩy ra', () => {
+  const v = (title, channel = intl) => fromApi([{ id: title, snippet: { title, publishedAt: '2026-12-20T10:00:00Z', liveBroadcastContent: 'none' }, contentDetails: { duration: 'PT5M' }, status: { embeddable: true, privacyStatus: 'public' } }], channel)[0].women;
+  assert.equal(v('On repeat', { ...intl, women: true }), true);
+  for (const t of ['Can Annika Sorenstam & Her Son Break 30?', "AIG Women's Open highlights", 'Giải nữ quốc gia', 'Lexi Thompson has the answers']) assert.equal(v(t), true, t);
+  for (const t of ['Final Round Highlights', 'Rory McIlroy wins', 'Phụ kiện nữa cho golfer', 'Bản tin 783: ra mắt VGA Ladies Union Cup', 'GIẢI VÔ ĐỊCH NAM - NỮ 2026']) assert.equal(v(t), undefined, t);
+  const item = (i, women) => ({ id: `${women}${i}`, title: `${women} ${i}`, channel: `K${i}`, group: 'highlights', publishedAt: `2026-12-${women ? 10 : 20}T00:00:00Z`, ...(women ? { women } : {}) });
+  assert.equal(mergeVideos([...Array.from({ length: 40 }, (_, i) => item(i, false)), ...Array.from({ length: 8 }, (_, i) => item(i, true))]).filter((x) => x.women).length, 8);
+});

@@ -17,6 +17,12 @@ type Item = { id: string; publishedAt: string | null };
 const DAY = 86400000;
 const VIDEO_DAYS = 3;
 const NEWS_DAYS = 7;
+/** Cứ 5 chỗ thì 1 chỗ là video nữ golfer (khoảng 20%) */
+const WOMEN_EVERY = 5;
+/** Giải nữ ít hơn giải nam nên 3 ngày thường không đủ video: khi đó lấy chừng này video nữ mới nhất */
+const WOMEN_MIN = 10;
+/** Mỗi kênh góp tối đa chừng này, để một giải đăng dồn không chiếm hết chỗ của nữ golfer */
+const WOMEN_PER_CHANNEL = 4;
 /** Độ xáo: mục cũ hơn vẫn có thể đứng trước mục mới hơn chừng này ngày */
 const SPREAD_DAYS = 2;
 
@@ -50,9 +56,30 @@ function split<T extends Item>(items: T[], turn: Turn, days: number): { fresh: T
   };
 }
 
+/** Các video nữ golfer được chọn cho lượt này. Mục chỉ có một hai video nữ cũ thì không kéo chúng lên */
+function womenPool(items: NewsVideo[], turn: Turn) {
+  const women = items.filter((v) => v.women && Date.parse(v.publishedAt) <= turn.at);
+  const recent = women.filter((v) => turn.at - Date.parse(v.publishedAt) < VIDEO_DAYS * DAY);
+  if (recent.length >= WOMEN_MIN || women.length < 3) return recent.length ? split(recent, turn, VIDEO_DAYS).fresh : [];
+  const count: Record<string, number> = {};
+  const varied = women.filter((v) => (count[v.channel] = (count[v.channel] ?? 0) + 1) <= WOMEN_PER_CHANNEL);
+  return split(varied.slice(0, WOMEN_MIN), turn, Infinity).fresh;
+}
+
+/** Xen video nữ vào danh sách, chỗ của nữ dời đi sau mỗi lượt để có lượt nữ golfer là video nổi bật. Hết video khác thì dừng, không dồn video nữ ở cuối */
+function blend(others: NewsVideo[], women: NewsVideo[], turn: Turn) {
+  if (!others.length) return women;
+  const [a, b] = [[...others], [...women]];
+  const out: NewsVideo[] = [];
+  for (let i = turn.n + (turn.seed % WOMEN_EVERY); a.length; i++) out.push((i % WOMEN_EVERY === 0 ? b.shift() : undefined) ?? a.shift()!);
+  return out;
+}
+
+/** Video mới đổi thứ tự theo lượt, khoảng 20% là nữ golfer; phần còn lại theo giờ đăng */
 export function remixVideos(items: NewsVideo[], turn: Turn) {
-  const { fresh, rest } = split(items, turn, VIDEO_DAYS);
-  return [...fresh, ...rest];
+  const men = items.filter((v) => !v.women);
+  const top = blend(men.length ? split(men, turn, VIDEO_DAYS).fresh : [], womenPool(items, turn), turn);
+  return [...top, ...items.filter((v) => !top.includes(v))];
 }
 
 /** Tin trong nước của 7 ngày gần nhất lên đầu; tin của 7 ngày gần nhất đổi thứ tự theo lượt */
@@ -70,15 +97,20 @@ const MIN_NEWS = 3;
  * rồi `latest` video mới nhất theo giờ đăng. Không video nào xuất hiện hai lần; `more` là phần còn lại theo giờ đăng.
  */
 export function videoFront({ featured: pin, items }: VideoFeed, turn: Turn, count: { picks: number; latest: number }) {
+  const isNews = (v: NewsVideo) => v.group === 'news' || v.group === 'highlights';
   const long = items.filter((v) => !v.short);
-  const news = split(long.filter((v) => v.group === 'news' || v.group === 'highlights'), turn, VIDEO_DAYS).fresh;
+  const men = long.filter((v) => !v.women);
+  const news = split(men.filter(isNews), turn, VIDEO_DAYS).fresh;
   const recent = news.filter((v) => turn.at - Date.parse(v.publishedAt) < VIDEO_DAYS * DAY);
   // Mục ít tin tức như Việt Nam thì chọn trong mọi video dài
-  const pool = recent.length < MIN_NEWS ? split(long, turn, VIDEO_DAYS).fresh : news;
-  const featured: NewsVideo | undefined = items.find((v) => v.id === pin) ?? pool[0];
+  const pool = recent.length < MIN_NEWS ? split(men, turn, VIDEO_DAYS).fresh : news;
+  const women = womenPool(long, turn);
+  const featured: NewsVideo | undefined = items.find((v) => v.id === pin) ?? blend(pool, women, turn)[0];
   const others = long.filter((v) => v.id !== featured?.id);
   const latest = others.slice(0, count.latest);
-  const left = pool.filter((v) => v.id !== featured?.id && !latest.includes(v) && (v.group === 'news' || v.group === 'highlights')).slice(0, count.picks);
+  const free = (v: NewsVideo) => isNews(v) && v.id !== featured?.id && !latest.includes(v);
+  // Bỏ video đã hiện rồi mới xen, để chỗ của nữ golfer không bị mất. Chỗ đầu tiên là của video nổi bật
+  const left = blend(pool.filter(free), women.filter(free), { ...turn, n: turn.n + 1 }).slice(0, count.picks);
   const picks = left.length > 1 ? left : [];
   return { featured, picks, latest, more: others.slice(count.latest).filter((v) => !picks.includes(v)) };
 }

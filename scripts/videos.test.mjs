@@ -59,6 +59,38 @@ test('mục ít video: không đưa video cũ hơn 3 ngày lên nổi bật khi 
   assert.deepEqual([...new Set(leads)].sort(), ['a', 'b']);
 });
 
+test('khoảng 20% là video nữ golfer, kể cả khi video nữ cũ hơn 3 ngày', () => {
+  const women = Array.from({ length: 10 }, (_, i) => v(`w${i}`, { women: true, publishedAt: at(100 + i * 40) }));
+  const items = [...many, ...women].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  for (const seed of [7, 8, 10]) {
+    let leads = 0;
+    let shown = 0;
+    for (let n = 0; n < 50; n++) {
+      const f = videoFront({ featured: null, items }, turn({ n, seed }), COUNT);
+      const count = [f.featured, ...f.picks].filter((x) => x.women).length;
+      assert.equal(count, 1, 'mỗi lượt đúng 1 trong 5 video đầu trang');
+      leads += f.featured.women ? 1 : 0;
+      shown += count;
+      assert.deepEqual(ids([f.featured, ...f.picks, ...f.latest, ...f.more]).sort(), ids(items).sort());
+    }
+    assert.equal(leads, 10);
+    assert.equal(shown, 50);
+  }
+  const list = remixVideos(items, turn());
+  const sameChannel = new Set(Array.from({ length: 50 }, (_, n) => videoFront({ featured: null, items }, turn({ n }), COUNT)).flatMap((f) => [f.featured, ...f.picks]).filter((x) => x.women).map((x) => x.id));
+  assert.ok(sameChannel.size <= 4, 'một kênh không chiếm hết chỗ của nữ golfer');
+  assert.deepEqual(ids(list).sort(), ids(items).sort());
+  assert.equal(list.slice(0, 10).filter((x) => x.women).length, 2);
+});
+
+test('mục chỉ có một hai video nữ cũ thì không kéo lên đầu; mục toàn video nữ vẫn đủ', () => {
+  const items = [v('a', { publishedAt: at(5) }), v('b', { publishedAt: at(9) }), v('c', { publishedAt: at(12) }), v('w', { women: true, publishedAt: at(200) })];
+  for (let n = 0; n < 6; n++) assert.notEqual(videoFront({ featured: null, items }, turn({ n }), COUNT).featured.id, 'w');
+  const only = ['x', 'y', 'z'].map((id, i) => v(id, { women: true, publishedAt: at(5 + i) }));
+  assert.deepEqual(ids(remixVideos(only, turn())).sort(), ['x', 'y', 'z']);
+  assert.ok(videoFront({ featured: null, items: only }, turn(), COUNT).featured);
+});
+
 test('tin đọc: tin trong nước 7 ngày lên đầu, tin cũ giữ thứ tự', () => {
   const n = (id, region, h) => ({ id, region, publishedAt: h === null ? null : at(h) });
   const items = [n('i1', 'intl', 1), n('v1', 'vn', 5), n('i2', 'intl', 9), n('v2', 'vn', 30), n('i3', 'intl', 200), n('v3', 'vn', 300), n('x', 'intl', null)];
