@@ -45,7 +45,7 @@ export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { 
         </View>
         <Text style={st.muted}>{course.name} có 9 hố, par {par}. Chọn gậy, hướng ngắm rồi canh thanh lực; mỗi cú đều được chấm quyết định đúng đến đâu.</Text>
         <View style={{ flexDirection: 'row', marginTop: 4 }}>
-          <Stat n={String(nines.length)} label={`Vòng ${course.inline}`} />
+          <Stat n={String(nines.length)} label="Vòng đã chơi" />
           <Stat n={best === null ? '–' : `${best} (${vsPar(best - par)})`} label="Vòng tốt nhất" />
           <Stat n={iq === null ? '–' : String(iq)} label={iq === null ? 'Strategy IQ' : `IQ trung bình ${rounds.reduce((n, r) => n + r.holes.length, 0)} hố`} />
         </View>
