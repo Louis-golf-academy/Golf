@@ -28,36 +28,39 @@ jobs:
       - name: Create Android project
         run: npx expo prebuild --platform android --no-install
       # Mã phiên bản tăng theo số lần chạy, vì Google Play không nhận hai file cùng mã.
-      # Truyền qua Gradle chứ không sửa app.json, để app vẫn nhận bản cập nhật tự động
+      # Sửa trong thư mục android tạm chứ không sửa app.json, để app vẫn nhận bản cập nhật tự động
+      - name: Set version code
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode $((100 + GITHUB_RUN_NUMBER))/" android/app/build.gradle
+          grep "versionCode $((100 + GITHUB_RUN_NUMBER))" android/app/build.gradle
       - name: Build AAB
         working-directory: android
-        run: ./gradlew bundleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64 -Pandroid.injected.version.code=$((100 + GITHUB_RUN_NUMBER))
+        run: ./gradlew bundleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64
         env:
           # Hai giá trị Supabase này công khai theo thiết kế
           EXPO_PUBLIC_SUPABASE_URL: https://fmydgcermhphcritcics.supabase.co
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_TicAyqxiGhMvrWk8G-O5LA_lvPBsFKb
+      - run: cp android/app/build/outputs/bundle/release/app-release.aab app-release.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aab
+          path: app-release.aab
+          retention-days: 7
       - name: Check bundle and make a test APK
         run: |
           gh release download --repo google/bundletool --pattern 'bundletool-all-*.jar' --output bundletool.jar
-          aab=android/app/build/outputs/bundle/release/app-release.aab
+          aab=app-release.aab
           java -jar bundletool.jar validate --bundle "$aab" > /dev/null
           java -jar bundletool.jar dump manifest --bundle "$aab" | tee manifest.xml
           grep -q "versionCode=\"$((100 + GITHUB_RUN_NUMBER))\"" manifest.xml
-          java -jar bundletool.jar dump resources --bundle "$aab" --resource string/expo_runtime_version --values || true
           npx expo-updates runtimeversion:resolve --platform android | jq .runtimeVersion
           java -jar bundletool.jar build-apks --mode universal --bundle "$aab" --output app.apks \
             --ks android/app/debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android
           unzip -p app.apks universal.apk > app-release.apk
-          cp "$aab" app-release.aab
+          # Mã native trong file phải khớp thì app mới nhận bản cập nhật tự động
+          unzip -p app-release.apk assets/fingerprint | cmp - <(npx expo-updates runtimeversion:resolve --platform android | jq -jr .runtimeVersion)
         env:
           GH_TOKEN: ${{ github.token }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: aab
-          path: |
-            app-release.aab
-            manifest.xml
-          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: aab-test-apk
