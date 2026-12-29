@@ -1,0 +1,32 @@
+name: Check update on AAB 102
+on:
+  push:
+    branches: ["google-play-nhap"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: aab-test-apk
+          run-id: 52426912465
+          github-token: ${{ github.token }}
+      - run: echo "RUNTIME=$(unzip -p app-release.apk assets/fingerprint)" | tee -a "$GITHUB_ENV"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 scripts/android_update_check.py app-release.apk "$RUNTIME" 9eebd00fa250df330166a239b1c39d63947112dc update-check
