@@ -3,6 +3,7 @@ import resultSeed from './results.json';
 import tournamentSeed from './tournaments.json';
 import type { VideoFeed } from './videos';
 
+export * from './remix';
 export * from './videos';
 
 export type Region = 'vn' | 'intl';
@@ -92,14 +93,6 @@ const TOUR_ORDER = ['VGA Tour', 'VGA Development Tour', 'VGA Junior Tour'];
 /** Sắp theo thời gian; trong cùng tháng, giải đã có ngày đứng trước, rồi đến cấp độ giải */
 export const byDate = (a: Tournament, b: Tournament) =>
   (a.start ?? `${a.month}-99`).localeCompare(b.start ?? `${b.month}-99`) || TOUR_ORDER.indexOf(a.tour) - TOUR_ORDER.indexOf(b.tour);
-
-const VN_FIRST_MS = 7 * 86400000;
-
-/** Tin trong nước của 7 ngày gần nhất lên đầu, phần còn lại giữ thứ tự thời gian */
-export function domesticFirst(items: NewsItem[], now = Date.now()) {
-  const top = (i: NewsItem) => i.region === 'vn' && !!i.publishedAt && now - Date.parse(i.publishedAt) < VN_FIRST_MS;
-  return [...items.filter(top), ...items.filter((i) => !top(i))];
-}
 
 export function timeAgo(iso: string, now = Date.now()) {
   const min = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clock, lessonFor, newsFirst, pickFeatured, savedVideos, upNext } from '../src/content/live/videos.ts';
+import { remixNews, remixVideos, videoFront } from '../src/content/live/remix.ts';
+import { clock, lessonFor, savedVideos, upNext, watchUrl } from '../src/content/live/videos.ts';
 import { boardResults } from '../src/lib/golfStats.ts';
 
 const now = Date.parse('2026-12-27T00:00:00Z');
@@ -12,32 +13,61 @@ test('thời lượng', () => {
   assert.equal(clock(3723), '1:02:03');
 });
 
-test('video nổi bật: ghim trước, rồi video vừa đăng, rồi mỗi giờ một video khác', () => {
-  const HOUR = 3600000;
-  const at = (h) => ({ publishedAt: new Date(now - h * HOUR).toISOString() });
-  const items = [v('s', { short: true, ...at(1) }), ...[5, 10, 20, 30, 40, 50, 100].map((h) => v(`h${h}`, at(h)))];
-  assert.equal(pickFeatured({ featured: 's', items }, now).id, 's');
-  assert.equal(pickFeatured({ featured: null, items: [v('new', at(2)), ...items] }, now).id, 'new');
-  const day = Array.from({ length: 12 }, (_, h) => pickFeatured({ featured: 'gone', items }, now + h * HOUR).id);
-  assert.ok(day.every((id, i) => i === 0 || id !== day[i - 1]), 'giờ nào cũng đổi');
-  assert.deepEqual([...new Set(day.slice(0, 6))].sort(), ['h10', 'h20', 'h30', 'h40', 'h5', 'h50']);
-  assert.equal(pickFeatured({ featured: null, items: [items[0], v('old', at(900))] }, now).id, 'old');
-  assert.equal(pickFeatured({ featured: null, items: [] }, now), undefined);
+const at = (h) => new Date(now - h * 3600000).toISOString();
+const turn = (over = {}) => ({ seed: 7, n: 0, at: now, seen: {}, ...over });
+const COUNT = { picks: 4, latest: 4 };
+const ids = (list) => list.map((x) => x.id);
+const many = [v('gear', { group: 'equipment', publishedAt: at(1) }), ...Array.from({ length: 13 }, (_, i) => v(`h${i}`, { publishedAt: at(2 + i * 5) })), v('old', { publishedAt: at(200) })];
+
+test('video nổi bật: ghim trước, mỗi lượt một video tin tức hoặc highlights mới khác nhau', () => {
+  assert.equal(videoFront({ featured: 'old', items: many }, turn(), COUNT).featured.id, 'old');
+  const leads = Array.from({ length: 13 }, (_, n) => videoFront({ featured: 'gone', items: many }, turn({ n }), COUNT).featured.id);
+  assert.equal(new Set(leads).size, 13, 'đi hết mọi video rồi mới lặp');
+  assert.ok(!leads.includes('gear') && !leads.includes('old'));
+  assert.equal(videoFront({ featured: null, items: [v('s', { short: true }), v('old', { publishedAt: at(900) })] }, turn(), COUNT).featured.id, 'old');
+  assert.equal(videoFront({ featured: null, items: [] }, turn(), COUNT).featured, undefined);
+});
+
+test('đầu trang: video mới nhất đúng giờ đăng, không video nào lặp hoặc mất', () => {
+  for (let n = 0; n < 13; n++) {
+    const f = videoFront({ featured: null, items: many }, turn({ n }), COUNT);
+    assert.deepEqual(ids(f.latest), ids(many.filter((x) => x !== f.featured).slice(0, 4)));
+    assert.equal(f.picks.length, 4);
+    assert.deepEqual(ids([f.featured, ...f.picks, ...f.latest, ...f.more]).sort(), ids(many).sort());
+  }
+});
+
+test('mỗi máy một thứ tự; cùng lượt thì đứng yên kể cả khi có video mới về', () => {
+  assert.notDeepEqual(ids(remixVideos(many, turn())), ids(remixVideos(many, turn({ seed: 8 }))));
+  const t = turn({ n: 40 });
+  const later = [v('new', { publishedAt: at(-1) }), ...many];
+  const before = videoFront({ featured: null, items: many }, t, COUNT);
+  const after = videoFront({ featured: null, items: later }, t, COUNT);
+  assert.equal(after.featured.id, before.featured.id);
+  assert.equal(after.latest[0].id, 'new');
+  assert.deepEqual(ids(remixVideos(later, t)).filter((id) => id !== 'new'), ids(remixVideos(many, t)));
+});
+
+test('video đã xem lùi ra sau', () => {
+  const seen = Object.fromEntries(many.slice(1, 13).map((x) => [watchUrl(x.id), true]));
+  for (let n = 0; n < 5; n++) assert.equal(videoFront({ featured: null, items: many }, turn({ n, seen }), COUNT).featured.id, 'h12');
 });
 
 test('mục ít video: không đưa video cũ hơn 3 ngày lên nổi bật khi có video mới hơn', () => {
-  const at = (h) => ({ group: 'vietnam', publishedAt: new Date(now - h * 3600000).toISOString() });
-  const items = [v('a', at(20)), v('b', at(40)), v('old', { ...at(190), group: 'news' })];
-  const day = Array.from({ length: 12 }, (_, h) => pickFeatured({ featured: null, items }, now + h * 3600000).id);
-  assert.deepEqual([...new Set(day)].sort(), ['a', 'b']);
+  const items = [v('a', { group: 'vietnam', publishedAt: at(20) }), v('b', { group: 'vietnam', publishedAt: at(40) }), v('old', { group: 'news', publishedAt: at(190) })];
+  const leads = Array.from({ length: 6 }, (_, n) => videoFront({ featured: null, items }, turn({ n }), COUNT).featured.id);
+  assert.deepEqual([...new Set(leads)].sort(), ['a', 'b']);
 });
 
-test('tin tức và highlights mới được ưu tiên hơn loại khác', () => {
-  const at = (h) => new Date(now - h * 3600000).toISOString();
-  const items = [v('gear', { group: 'equipment', publishedAt: at(4) }), v('news', { group: 'news', publishedAt: at(9) }), v('old', { publishedAt: at(200) })];
-  assert.deepEqual(newsFirst(items, now).map((x) => x.id), ['news', 'gear', 'old']);
-  const many = [items[0], ...[5, 6, 7, 8, 9, 10].map((h) => v(`h${h}`, { publishedAt: at(h) }))];
-  for (let h = 0; h < 7; h++) assert.notEqual(pickFeatured({ featured: null, items: many }, now + h * 3600000).id, 'gear');
+test('tin đọc: tin trong nước 7 ngày lên đầu, tin cũ giữ thứ tự', () => {
+  const n = (id, region, h) => ({ id, region, publishedAt: h === null ? null : at(h) });
+  const items = [n('i1', 'intl', 1), n('v1', 'vn', 5), n('i2', 'intl', 9), n('v2', 'vn', 30), n('i3', 'intl', 200), n('v3', 'vn', 300), n('x', 'intl', null)];
+  const out = [0, 1].map((k) => ids(remixNews(items, turn({ n: k }))));
+  for (const o of out) {
+    assert.deepEqual(o.slice(0, 2).sort(), ['v1', 'v2']);
+    assert.deepEqual(o.slice(4), ['i3', 'v3', 'x']);
+  }
+  assert.notEqual(out[0][0], out[1][0]);
 });
 
 test('xem tiếp: cùng loại, chưa xem và cùng nhóm trước', () => {

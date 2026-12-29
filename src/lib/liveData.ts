@@ -5,6 +5,7 @@ import { unpack, type PackedResults, type ScoreFeed, type TourKey } from './golf
 /** Nơi GitHub Actions phát hành các file dữ liệu */
 const BASE = process.env.EXPO_PUBLIC_DATA_URL ?? 'https://louis-golf-academy.github.io/Golf/data';
 const KEY = 'golf-louis/live/v1';
+const TURN_KEY = 'golf-louis/turn/v1';
 const TIMEOUT_MS = 12000;
 
 export type LiveData = { news: NewsFeed; tournaments: TournamentFeed; videos: VideoFeed; results: ResultFeed; scores: ScoreFeed };
@@ -52,4 +53,15 @@ export async function readCache(): Promise<Partial<LiveData>> {
   } catch {
     return {};
   }
+}
+
+/** Lượt xem kế tiếp của máy này. Nhớ qua các lần mở app để mở lại không gặp đúng thứ tự vừa xem */
+export async function nextTurn(): Promise<{ seed: number; n: number }> {
+  let old: { seed?: number; n?: number } | null = null;
+  try {
+    old = JSON.parse((await AsyncStorage.getItem(TURN_KEY)) ?? 'null');
+  } catch {}
+  const turn = { seed: old?.seed ?? Math.floor(Math.random() * 1e9), n: (old?.n ?? -1) + 1 };
+  await AsyncStorage.setItem(TURN_KEY, JSON.stringify(turn)).catch(() => {});
+  return turn;
 }

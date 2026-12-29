@@ -10,12 +10,13 @@ import { TournamentCard } from '../components/TournamentCard';
 import {
   VIDEO_GROUPS,
   byDate,
-  domesticFirst,
   inGroup,
-  pickFeatured,
+  remixNews,
+  remixVideos,
   savedVideos,
   timeAgo,
   tournamentStatus,
+  videoFront,
   type NewsItem,
   type NewsVideo,
   type Region,
@@ -39,7 +40,7 @@ type GroupFilter = 'all' | 'saved' | VideoGroup;
 const GROUP_FILTERS: { key: GroupFilter; label: string }[] = [{ key: 'all', label: 'Mới nhất' }, ...VIDEO_GROUPS, { key: 'saved', label: 'Đã lưu' }];
 
 /** Số video dài và số tin nằm ở phần đầu trang, trước lịch giải */
-const TOP_VIDEOS = 4;
+const TOP_VIDEOS = { picks: 4, latest: 4 };
 const TOP_NEWS = 3;
 
 /** Phần cuối trang trộn tin và video để cuộn tiếp vẫn có cái để xem: cứ 2 mục video thì 1 tin */
@@ -54,7 +55,7 @@ function mix(videos: NewsVideo[], news: NewsItem[]): Row[] {
 
 export default function News() {
   const { show } = useLocalSearchParams<{ show?: string }>();
-  const { news, tournaments, videos, results, scores, loading, failed, refresh } = useLive();
+  const { news, tournaments, videos, results, scores, loading, failed, turn, refresh } = useLive();
   const { saved } = useProgress();
   const [filter, setFilter] = useState<Filter>(() => FILTERS.find((f) => f.key === show)?.key ?? 'all');
   const [group, setGroup] = useState<GroupFilter>('all');
@@ -62,11 +63,10 @@ export default function News() {
   const list = useRef<FlatListInstance>(null);
 
   const region = filter === 'vn' || filter === 'intl' ? filter : null;
-  const items = useMemo(() => (region ? news.items.filter((i) => i.region === region) : domesticFirst(news.items)), [news, region]);
+  const items = useMemo(() => remixNews(region ? news.items.filter((i) => i.region === region) : news.items, turn), [news, region, turn]);
   const clips = useMemo(() => (region ? videos.items.filter((v) => v.region === region) : videos.items), [videos, region]);
-  const featured = useMemo(() => pickFeatured({ ...videos, items: clips }), [videos, clips]);
-  const long = useMemo(() => clips.filter((v) => !v.short && v.id !== featured?.id), [clips, featured]);
-  const shorts = useMemo(() => clips.filter((v) => v.short), [clips]);
+  const { featured, picks, latest, more } = useMemo(() => videoFront({ ...videos, items: clips }, turn, TOP_VIDEOS), [videos, clips, turn]);
+  const shorts = useMemo(() => remixVideos(clips.filter((v) => v.short), turn), [clips, turn]);
   const upcoming = useMemo(
     () => tournaments.tournaments.filter((t) => t.region === 'vn' && tournamentStatus(t) !== 'past').sort(byDate).slice(0, 6),
     [tournaments],
@@ -75,18 +75,22 @@ export default function News() {
   const rows = useMemo<Row[]>(() => {
     if (filter === 'scores') return [];
     if (filter === 'video') {
+      const inside = videos.items.filter((v) => group === 'all' || group === 'saved' || inGroup(v, group));
       const chosen: SavedVideo[] =
-        group === 'saved'
-          ? savedVideos(saved, videos.items)
-          : videos.items.filter((v) => group === 'all' || inGroup(v, group));
+        group === 'saved' ? savedVideos(saved, videos.items) : group === 'news' || group === 'highlights' ? remixVideos(inside, turn) : inside;
       return chosen.map((video) => ({ key: video.id, video }));
     }
-    return mix(long.slice(TOP_VIDEOS), items.slice(TOP_NEWS));
-  }, [filter, group, videos, saved, long, items]);
+    return mix(more, items.slice(TOP_NEWS));
+  }, [filter, group, videos, saved, more, items, turn]);
 
+  const toTop = () => list.current?.scrollToOffset({ offset: 0, animated: false });
   const choose = (f: Filter) => {
     setFilter(f);
-    list.current?.scrollToOffset({ offset: 0, animated: false });
+    toTop();
+  };
+  const onRefresh = async () => {
+    await refresh();
+    toTop();
   };
   const onPull = async () => {
     setPulling(true);
@@ -97,11 +101,15 @@ export default function News() {
   const feed = (
     <View>
       {featured && <NewsVideoCard item={featured} variant="hero" featured />}
-      {long.length > 0 && <Text style={st.heading2}>Video mới nhất</Text>}
-      {long.slice(0, TOP_VIDEOS).map((v) => (
+      {picks.length > 0 && <Text style={st.heading2}>Tin tức và highlights</Text>}
+      {picks.map((v) => (
         <NewsVideoCard key={v.id} item={v} />
       ))}
-      {long.length > TOP_VIDEOS && !region && (
+      {latest.length > 0 && <Text style={st.heading2}>Video mới nhất</Text>}
+      {latest.map((v) => (
+        <NewsVideoCard key={v.id} item={v} />
+      ))}
+      {more.length > 0 && !region && (
         <Pressable onPress={() => choose('video')} accessibilityRole="button" style={({ pressed }) => [st.all, pressed && { opacity: 0.85 }]}>
           <Text style={st.allText}>Xem tất cả video</Text>
         </Pressable>
@@ -157,7 +165,7 @@ export default function News() {
         options={{
           title: 'Golf hôm nay',
           headerRight: () => (
-            <Pressable onPress={refresh} disabled={loading} style={st.refresh} accessibilityRole="button" accessibilityLabel="Tải tin mới">
+            <Pressable onPress={onRefresh} disabled={loading} style={st.refresh} accessibilityRole="button" accessibilityLabel="Tải tin mới">
               {loading ? <ActivityIndicator color="#fff" /> : <Ionicons name="refresh" size={22} color="#fff" />}
             </Pressable>
           ),

@@ -10,7 +10,7 @@ import { TodayCard } from '../../components/TodayCard';
 import { IMAGES } from '../../components/sim/HoleMap';
 import { parOf } from '../../components/sim/RoundSummary';
 import { getLesson, lessons, niceTitle } from '../../content';
-import { domesticFirst, pickFeatured } from '../../content/live';
+import { remixNews, remixVideos, videoFront } from '../../content/live';
 import { lessonPhoto } from '../../content/photos';
 import { recentHoles } from '../../lib/ability';
 import { alertsSupported } from '../../lib/alerts';
@@ -25,7 +25,7 @@ import { COURSES, holeOf } from '../../sim/holes.ts';
 import { totalsOf } from '../../sim/round.ts';
 import { useGame } from '../../sim/SimProvider';
 
-const TOP_VIDEOS = 3;
+const TOP_VIDEOS = { picks: 3, latest: 3 };
 const TOP_NEWS = 2;
 const openNews = (show?: 'video' | 'scores') => router.push({ pathname: '/news', params: show ? { show } : {} });
 
@@ -169,18 +169,21 @@ function Tile({ image, title, text, onPress }: { image: number; title: string; t
 
 /** Video và tin mới nhất; bản đầy đủ ở màn hình /news */
 function News() {
-  const { news, videos, results, scores, loading, failed } = useLive();
-  const featured = useMemo(() => pickFeatured(videos), [videos]);
-  const long = useMemo(() => videos.items.filter((v) => !v.short && v.id !== featured?.id).slice(0, TOP_VIDEOS), [videos, featured]);
-  const shorts = useMemo(() => videos.items.filter((v) => v.short).slice(0, 10), [videos]);
-  const items = useMemo(() => domesticFirst(news.items).slice(0, TOP_NEWS), [news]);
+  const { news, videos, results, scores, loading, failed, turn } = useLive();
+  const { featured, picks, latest } = useMemo(() => videoFront(videos, turn, TOP_VIDEOS), [videos, turn]);
+  const shorts = useMemo(() => remixVideos(videos.items.filter((v) => v.short), turn).slice(0, 10), [videos, turn]);
+  const items = useMemo(() => remixNews(news.items, turn).slice(0, TOP_NEWS), [news, turn]);
   return (
     <View>
       <SectionLink title="Golf hôm nay" link="Tất cả video và tin" onPress={() => openNews()} />
       {failed && <Text style={st.muted}>Chưa kết nối được, đang xem bản đã lưu.</Text>}
       {featured ? <NewsVideoCard item={featured} variant="hero" featured /> : <Text style={[st.muted, { marginBottom: 10 }]}>{loading ? 'Đang tải video…' : 'Chưa tải được video. Kéo xuống để thử lại.'}</Text>}
-      {long.length > 0 && <Text style={st.section}>Video mới nhất</Text>}
-      {long.map((v) => (
+      {picks.length > 0 && <Text style={st.section}>Tin tức và highlights</Text>}
+      {picks.map((v) => (
+        <NewsVideoCard key={v.id} item={v} />
+      ))}
+      {latest.length > 0 && <Text style={st.section}>Video mới nhất</Text>}
+      {latest.map((v) => (
         <NewsVideoCard key={v.id} item={v} />
       ))}
       {shorts.length > 0 && (
