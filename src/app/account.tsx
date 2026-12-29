@@ -6,6 +6,7 @@ import { changePassword, deleteAccount, signOut, useAuth } from '../lib/auth';
 import { useIsAdmin } from '../lib/admin';
 import { authMessage, passwordError } from '../lib/authRules';
 import { confirmDestructive } from '../lib/confirm';
+import { useSocial } from '../lib/social';
 import { colors, radius } from '../lib/theme';
 
 const METHOD = { password: 'Tên tài khoản và mật khẩu', google: 'Google', apple: 'Apple' };
@@ -13,6 +14,7 @@ const METHOD = { password: 'Tên tài khoản và mật khẩu', google: 'Google
 export default function Account() {
   const { user } = useAuth();
   const isAdmin = useIsAdmin(user?.id);
+  const { off } = useSocial();
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [busy, setBusy] = useState(false);
@@ -55,6 +57,16 @@ export default function Account() {
           <Text style={st.buttonText}>Xem tài khoản đăng ký</Text>
         </Pressable>
       )}
+      {isAdmin && !off && (
+        <Pressable onPress={() => router.push('/reports')} style={[st.button, st.outline]} accessibilityRole="button">
+          <Text style={[st.buttonText, { color: colors.green }]}>Báo cáo từ người dùng</Text>
+        </Pressable>
+      )}
+      {!off && (
+        <Pressable onPress={() => router.push('/social-profile')} style={[st.button, st.outline]} accessibilityRole="button">
+          <Text style={[st.buttonText, { color: colors.green }]}>Hồ sơ bạn bè và riêng tư</Text>
+        </Pressable>
+      )}
 
       {!!message && (
         <Text style={[st.message, { color: message.ok ? colors.greenMid : '#A33' }]} accessibilityRole="alert">
@@ -78,7 +90,7 @@ export default function Account() {
       </Pressable>
       <Pressable
         disabled={busy}
-        onPress={() => confirmDestructive('Xóa tài khoản', 'Xóa vĩnh viễn tài khoản và toàn bộ tiến độ học? Không thể khôi phục.', 'Xóa', () => run(deleteAccount))}
+        onPress={() => confirmDestructive('Xóa tài khoản', 'Xóa vĩnh viễn tài khoản, tiến độ học, danh sách bạn và bài đã chia sẻ? Không thể khôi phục.', 'Xóa', () => run(deleteAccount))}
         style={{ alignSelf: 'center', padding: 14 }}
         accessibilityRole="button"
       >

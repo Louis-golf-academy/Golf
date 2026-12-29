@@ -9,6 +9,8 @@ import { useAppUpdate } from '../lib/appUpdate';
 import { AuthProvider, authEnabled, useAuth } from '../lib/auth';
 import { LiveProvider } from '../lib/live';
 import { ProgressProvider, useProgress } from '../lib/progress';
+import { useInviteLinks } from '../lib/invite';
+import { SocialProvider } from '../lib/social';
 import { colors } from '../lib/theme';
 import { SimProvider, useGame } from '../sim/SimProvider';
 
@@ -48,7 +50,9 @@ function App() {
     <ProgressProvider key={user?.id ?? 'none'} userId={user?.id ?? null}>
       <LiveProvider>
         <Game>
-          <Screens signedIn={!!user} />
+          <SocialProvider signedIn={!!user}>
+            <Screens signedIn={!!user} />
+          </SocialProvider>
         </Game>
       </LiveProvider>
     </ProgressProvider>
@@ -88,6 +92,7 @@ function HomeButton() {
 
 function Screens({ signedIn }: { signedIn: boolean }) {
   useAlertTaps();
+  useInviteLinks(signedIn);
   return (
     <Stack
       screenOptions={({ navigation }) => ({
@@ -122,6 +127,22 @@ function Screens({ signedIn }: { signedIn: boolean }) {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="account" options={{ title: 'Tài khoản' }} />
         <Stack.Screen name="admin" options={{ title: 'Tài khoản đăng ký' }} />
+        <Stack.Screen name="reports" options={{ title: 'Báo cáo từ người dùng' }} />
+        <Stack.Screen name="friends" options={{ title: 'Bạn bè' }} />
+        <Stack.Screen name="friend-list" options={{ title: 'Tất cả bạn golf' }} />
+        <Stack.Screen name="friend/[code]" options={{ title: 'Hồ sơ bạn' }} />
+        <Stack.Screen name="add-friend" options={{ title: 'Thêm bạn' }} />
+        <Stack.Screen name="invite" options={{ title: 'Lời mời kết bạn' }} />
+        <Stack.Screen name="social-profile" options={{ title: 'Hồ sơ và riêng tư' }} />
+        <Stack.Screen name="blocked" options={{ title: 'Người đã chặn' }} />
+        <Stack.Screen name="notices" options={{ title: 'Thông báo từ bạn bè' }} />
+        <Stack.Screen name="share" options={{ title: 'Chia sẻ thành tích' }} />
+        <Stack.Screen name="my-posts" options={{ title: 'Bài của tôi' }} />
+        <Stack.Screen name="real-round" options={{ title: 'Ghi vòng chơi thật' }} />
+        <Stack.Screen name="challenges" options={{ title: 'Thử thách' }} />
+        <Stack.Screen name="challenge/new" options={{ title: 'Tạo thử thách' }} />
+        <Stack.Screen name="challenge/[id]" options={{ title: 'Thử thách' }} />
+        <Stack.Screen name="duel/[id]" options={{ title: 'Đấu 2D' }} />
       </Stack.Protected>
       <Stack.Protected guard={authEnabled && !signedIn}>
         <Stack.Screen name="sign-in" options={{ headerShown: false, title: 'Đăng nhập' }} />

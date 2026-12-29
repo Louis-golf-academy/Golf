@@ -18,6 +18,7 @@ import { authEnabled } from '../../lib/auth';
 import { hcpText, nextLesson, todayDrill } from '../../lib/coach';
 import { useLive } from '../../lib/live';
 import { useProgress } from '../../lib/progress';
+import { useSocial } from '../../lib/social';
 import { colors, radius } from '../../lib/theme';
 import { LEVELS } from '../../sim/config.ts';
 import { holeOf, NINE } from '../../sim/holes.ts';
@@ -33,6 +34,7 @@ export default function Today() {
   const { width } = useWindowDimensions();
   const wide = width >= 640;
   const { refresh } = useLive();
+  const { off, waiting, me } = useSocial();
   const [pulling, setPulling] = useState(false);
   const onPull = async () => {
     setPulling(true);
@@ -46,6 +48,7 @@ export default function Today() {
         <View style={st.inner}>
           <View style={st.bar}>
             <Text style={st.brand}>ALOUIS GOLF</Text>
+            {!off && <HeaderButton icon="people-outline" label={waiting ? `Bạn bè, ${waiting} lời mời chờ trả lời` : 'Bạn bè'} badge={waiting} onPress={() => router.push('/friends')} />}
             {alertsSupported && <HeaderButton icon="notifications-outline" label="Cài đặt thông báo" onPress={() => router.push('/alerts')} />}
             {authEnabled && <HeaderButton icon="person-outline" label="Tài khoản" onPress={() => router.push('/account')} />}
           </View>
@@ -53,6 +56,13 @@ export default function Today() {
         </View>
       </View>
       <ScrollView contentContainerStyle={st.page} refreshControl={<RefreshControl refreshing={pulling} onRefresh={onPull} tintColor={colors.green} colors={[colors.green]} />}>
+        {!off && !!me?.invites && (
+          <Pressable onPress={() => router.push('/friends')} accessibilityRole="button" style={({ pressed }) => [st.duel, pressed && { opacity: 0.85 }]}>
+            <Ionicons name="trophy" size={22} color="#8A6A1C" />
+            <Text style={st.duelText}>{me.invites === 1 ? 'Bạn golf đang thách đấu bạn' : `Có ${me.invites} lời thách đấu đang chờ`}</Text>
+            <Ionicons name="chevron-forward" size={20} color="#8A6A1C" />
+          </Pressable>
+        )}
         <Text style={st.section}>Kế hoạch hôm nay</Text>
         <View style={{ flexDirection: wide ? 'row' : 'column', gap: 10 }}>
           <View style={{ flex: wide ? 1 : undefined }}>
@@ -202,10 +212,15 @@ function SectionLink({ title, link, onPress }: { title: string; link: string; on
   );
 }
 
-function HeaderButton({ icon, label, onPress }: { icon: ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void }) {
+function HeaderButton({ icon, label, badge = 0, onPress }: { icon: ComponentProps<typeof Ionicons>['name']; label: string; badge?: number; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={st.icon} accessibilityRole="button" accessibilityLabel={label}>
       <Ionicons name={icon} size={22} color="#fff" />
+      {badge > 0 && (
+        <View style={st.badge}>
+          <Text style={st.badgeText}>{badge > 9 ? '9+' : badge}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -216,6 +231,10 @@ const st = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 },
   brand: { flex: 1, color: '#E2BF6A', fontSize: 15, fontWeight: '800', letterSpacing: 1 },
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.15)' },
+  badge: { position: 'absolute', right: -3, top: -3, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, backgroundColor: '#C62839', alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: '#fff', fontSize: 12, lineHeight: 16, fontWeight: '800' },
+  duel: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, marginTop: 14, borderRadius: radius, backgroundColor: colors.warn, paddingHorizontal: 14, paddingVertical: 10 },
+  duelText: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.ink },
   heading: { color: '#fff', fontSize: 24, lineHeight: 31, fontWeight: '800' },
   invite: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderRadius: radius, backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 10 },
   inviteText: { flex: 1, color: colors.green, fontSize: 15, lineHeight: 21, fontWeight: '700' },

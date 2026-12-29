@@ -2,14 +2,12 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../lib/theme';
-import { bearing, dir, dist, nextTarget, plan, spreadOf, strikeOf } from '../../sim/engine.ts';
-import { terrainOf } from '../../sim/terrain.ts';
-import { far, near, SURFACE_LABEL, toUnit, windSide, windText } from '../../sim/text.ts';
+import { spreadOf, strikeOf } from '../../sim/engine.ts';
 import { NINE } from '../../sim/holes.ts';
-import type { Choice, Pt, ShotKind } from '../../sim/types.ts';
+import type { Choice, ShotKind } from '../../sim/types.ts';
 import { bestKey, defaultChoice, teeOf, useGame, type SimApi } from '../../sim/SimProvider.tsx';
 import { HoldButton } from './HoldButton';
-import { HoleMap } from './HoleMap';
+import { CourseView } from './CourseView';
 import { Button, ReliefChooser, Scorecard, ShotReport } from './ResultPanel';
 import { RoundStrip } from './RoundSummary';
 import { ShotPanel } from './ShotPanel';
@@ -63,28 +61,9 @@ function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: No
 
   const flying = !!played && !landed;
   const waiting = !played && !relief && !done;
-  const here = played ? played.from : ball;
-
-  const viewNow = (): { pts: Pt[]; margin: number } => {
-    if (whole) return { pts: [teeOf(hole, tee).at, ...(hole.path ?? []), hole.pin], margin: 24 };
-    if (played) {
-      const d = dist(played.from, played.result.end);
-      return { pts: [played.from, played.result.land, played.result.end, ...(d < 40 ? [hole.pin] : [])], margin: d < 40 ? Math.max(1.5, d * 0.25) : 30 };
-    }
-    const d = dist(ball, hole.pin);
-    if (d < 260) return { pts: [ball, hole.pin], margin: Math.max(1.2, Math.min(28, d * 0.3)) };
-    const b = dir(bearing(ball, nextTarget(hole, ball)));
-    return { pts: [ball, { x: ball.x + b.x * 265, y: ball.y + b.y * 265 }], margin: 20 };
-  };
-  const view = viewNow();
 
   if (!world) return null;
-  const p = plan(world.bag, choice);
   const sd = spreadOf(world, ball.surface, choice);
-  const left = dist(here, hole.pin);
-  const t = terrainOf(hole);
-  const rise = Math.round(toUnit(t.elevationAt(hole.pin.y) - t.elevationAt(here.y), unit));
-  const onGreen = here.surface === 'green';
 
   const next = () => {
     api.clearPlayed();
@@ -97,52 +76,22 @@ function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: No
     api.shoot(choice, release);
   };
   const map = (
-    <HoleMap
-      hole={hole}
+    <CourseView
+      world={world}
       unit={unit}
       ball={ball}
-      view={view.pts}
-      viewMargin={view.margin}
-      aim={waiting ? { deg: choice.aim, carry: p.carry, total: p.carry + p.roll, side: sd.side, long: sd.long } : null}
-      onAim={(deg) => setChoice({ ...choice, aim: deg })}
+      choice={choice}
+      stroke={played || done ? strokes : strokes + 1}
+      waiting={waiting}
+      played={played}
       trail={shots.slice(0, played ? -1 : undefined).map((s) => ({ from: s.from, to: s.end }))}
-      shot={played ? { from: played.from, aim: played.choice.aim, result: played.result } : null}
+      start={teeOf(hole, tee).at}
+      whole={whole}
       still={still}
+      onWhole={() => setWhole(!whole)}
+      onAim={(deg) => setChoice({ ...choice, aim: deg })}
       onLanded={() => setLanded(true)}
-    >
-      <View style={st.hud} pointerEvents="none">
-        <View style={st.pill}>
-          <Text style={st.pillBig}>{onGreen ? near(left, unit) : far(left, unit)}</Text>
-          <Text style={st.pillText}>
-            {hole.name.replace('Long Biên ', 'Hố ')} · par {hole.par}
-          </Text>
-          <Text style={st.pillText}>
-            Cú {played || done ? strokes : strokes + 1} · {SURFACE_LABEL[here.surface]}
-            {!onGreen && rise ? ` · cờ ${rise > 0 ? 'cao' : 'thấp'} hơn ${Math.abs(rise)} ${unit}` : ''}
-          </Text>
-        </View>
-        <View style={[st.pill, st.wind]} accessibilityLabel={`Gió ${windText(world.wind, unit)}, ${windSide(world.wind, choice.aim)}`}>
-          <Text style={[st.windArrow, { transform: [{ rotate: `${world.wind.to}deg` }] }]}>↑</Text>
-          <View>
-            <Text style={st.pillText}>Gió</Text>
-            <Text style={st.windText}>{windText(world.wind, unit)}</Text>
-          </View>
-        </View>
-      </View>
-      {waiting && !onGreen && (
-        <>
-          {choice.kind === 'full' && (
-            <View style={st.legend} pointerEvents="none">
-              <View style={st.legendSpot} />
-              <Text style={st.legendText}>Vùng dễ rơi</Text>
-            </View>
-          )}
-          <Pressable onPress={() => setWhole(!whole)} style={st.zoom} accessibilityRole="button">
-            <Text style={st.zoomText}>{whole ? 'Xem gần' : 'Xem cả hố'}</Text>
-          </Pressable>
-        </>
-      )}
-    </HoleMap>
+    />
   );
 
   let panel;
@@ -251,21 +200,9 @@ const st = StyleSheet.create({
   body: { fontSize: 16, lineHeight: 23, color: colors.ink },
   wait: { fontSize: 15, color: colors.muted, textAlign: 'center', paddingVertical: 14 },
   panel: { backgroundColor: colors.card, borderTopLeftRadius: 18, borderTopRightRadius: 18 },
-  hud: { position: 'absolute', left: 10, right: 10, top: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
-  pill: { backgroundColor: 'rgba(12,40,26,0.82)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, flexShrink: 1 },
-  pillBig: { color: '#fff', fontSize: 20, lineHeight: 24, fontWeight: '800' },
-  pillText: { color: '#E4F1E8', fontSize: 13, lineHeight: 18 },
-  wind: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
-  windArrow: { color: '#FFE08A', fontSize: 28, lineHeight: 34, width: 34, height: 34, textAlign: 'center', fontWeight: '800' },
-  windText: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  legend: { position: 'absolute', left: 10, bottom: 26, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(12,40,26,0.82)', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
-  legendSpot: { width: 20, height: 11, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)', backgroundColor: 'rgba(255,255,255,0.35)' },
-  legendText: { color: '#fff', fontSize: 13, lineHeight: 18 },
   trial: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   trialText: { flex: 1, fontSize: 14, lineHeight: 19, color: colors.ink },
   trialButton: { minHeight: 44, justifyContent: 'center' },
-  zoom: { position: 'absolute', right: 10, bottom: 26, minHeight: 44, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 20, paddingHorizontal: 14 },
-  zoomText: { color: colors.green, fontWeight: '700', fontSize: 14 },
   flying: { fontSize: 17, fontWeight: '700', color: colors.green, textAlign: 'center', paddingVertical: 16 },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 24, marginTop: 4 },
   link: { minHeight: 44, justifyContent: 'center' },

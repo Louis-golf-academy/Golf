@@ -18,3 +18,17 @@ export async function shareLink(title: string, url: string): Promise<boolean> {
     return false;
   }
 }
+
+/** Gửi một đoạn chữ qua bảng chia sẻ (có sẵn nút chép trên điện thoại); trình duyệt thì chép luôn, trả về true khi đã chép */
+export async function shareText(text: string): Promise<boolean> {
+  try {
+    if (Platform.OS !== 'web') {
+      await Share.share({ message: text });
+      return false;
+    }
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}

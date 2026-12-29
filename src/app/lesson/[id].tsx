@@ -10,6 +10,8 @@ import { Quiz } from '../../components/Quiz';
 import { getLesson, lessons, niceTitle, pageKey, pageLabel } from '../../content';
 import { lessonPhoto } from '../../content/photos';
 import { useProgress } from '../../lib/progress';
+import { Btn } from '../../components/social/ui';
+import { useSocial } from '../../lib/social';
 import { colors, radius } from '../../lib/theme';
 
 export default function LessonScreen() {
@@ -18,6 +20,7 @@ export default function LessonScreen() {
   const lesson = getLesson(id);
   const insets = useSafeAreaInsets();
   const { done, toggleDone, setLast, notes, setNotes, quiz } = useProgress();
+  const { off } = useSocial();
   const [page, setPage] = useState(() => Math.min(Number(params.page ?? 0) || 0, lesson?.pages.length ?? 0));
   const scrollRef = useRef<ScrollViewInstance>(null);
 
@@ -68,6 +71,11 @@ export default function LessonScreen() {
       <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 18, paddingBottom: 24, width: '100%', maxWidth: 860, alignSelf: 'center' }}>
         {page === 0 && <Image source={lessonPhoto(id)} style={st.photo} contentFit="cover" />}
         {isQuiz ? <Quiz key={id} lesson={id} /> : <PageView page={current} lesson={id} />}
+        {isQuiz && !off && lesson.pages.every((_, i) => done[pageKey(id, i)]) && (
+          <View style={{ marginTop: 14 }}>
+            <Btn quiet icon="share-social-outline" text="Chia sẻ đã học xong buổi này" onPress={() => router.push({ pathname: '/share', params: { kind: 'lesson', data: JSON.stringify({ lesson: id }) } })} />
+          </View>
+        )}
         {isPlan && <PracticeCard lesson={id} />}
         {isPlan && (
           <View style={st.notes}>

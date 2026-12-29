@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '../../lib/theme';
 import { lengthFrom } from '../../sim/engine.ts';
@@ -17,7 +17,7 @@ const SHOWN = 6;
 const dotted = (s: string) => s.replace(/(\d)(\d{3})(?=\D)/, '$1.$2');
 
 /** Trang chính của tab Chiến thuật: vào vòng 9 hố, chọn hố lẻ, xem lại kết quả */
-export function TacticsHome({ onPlay, onBag, onResult, onDropNine }: { onPlay: () => void; onBag: () => void; onResult: (id: string) => void; onDropNine: () => void }) {
+export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { /** Mục chơi cùng bạn bè, do màn hình ngoài đưa vào */ friends?: ReactNode; onPlay: () => void; onBag: () => void; onResult: (id: string) => void; onDropNine: () => void }) {
   const api = useGame();
   const { unit, tee, bag, going, history } = api;
   const [all, setAll] = useState(false);
@@ -63,6 +63,8 @@ export function TacticsHome({ onPlay, onBag, onResult, onDropNine }: { onPlay: (
           <Text style={st.dropText}>Bỏ vòng đang chơi</Text>
         </Pressable>
       )}
+
+      {friends}
 
       <View style={st.card}>
         <Text style={st.head}>Chọn tee</Text>

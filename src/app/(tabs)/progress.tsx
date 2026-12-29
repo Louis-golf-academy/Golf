@@ -7,10 +7,13 @@ import { PASS_SCORE } from '../../content/quizzes';
 import { confirmDestructive } from '../../lib/confirm';
 import { kpiStatus } from '../../lib/coach';
 import { useProgress } from '../../lib/progress';
+import { Btn, ui } from '../../components/social/ui';
+import { useSocial } from '../../lib/social';
 import { colors, radius } from '../../lib/theme';
 
 export default function ProgressScreen() {
   const { done, notes, totalProgress, reset, quiz, kpi, scores, checks, watched } = useProgress();
+  const { off } = useSocial();
   const quizPassed = lessons.filter((l) => (quiz[l.id]?.best ?? 0) >= PASS_SCORE).length;
   const kpiPassed = lessons.filter((l) => kpiStatus(l.id, { kpi, scores, checks }) === 'passed').length;
   const seen = videos.filter((v) => watched[v.url]).length;
@@ -35,6 +38,15 @@ export default function ProgressScreen() {
           <Stat n={String(trained)} label="Lượt tự luyện" />
         </View>
       </View>
+
+      {!off && (
+        <View style={[ui.card, { marginBottom: 14 }]}>
+          <Text style={st.head}>Cùng bạn bè</Text>
+          <Btn quiet icon="trophy-outline" text="Lịch sử thử thách" onPress={() => router.push('/challenges')} />
+          <Btn quiet icon="share-social-outline" text="Bài tôi đã chia sẻ" onPress={() => router.push('/my-posts')} />
+          <Btn quiet icon="create-outline" text="Ghi vòng chơi thật" onPress={() => router.push('/real-round')} />
+        </View>
+      )}
 
       {lessons.map((l) => {
         const n = notes[l.id];

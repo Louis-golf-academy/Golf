@@ -10,6 +10,8 @@ import { drillOf, type Drill } from '../../content/drills';
 import { drillPhoto } from '../../content/photos';
 import { passedBy } from '../../lib/coach';
 import { useProgress } from '../../lib/progress';
+import { Btn } from '../../components/social/ui';
+import { useSocial } from '../../lib/social';
 import { colors, radius } from '../../lib/theme';
 
 const day = (iso: string) => {
@@ -30,6 +32,7 @@ function Practice({ drill }: { drill: Drill }) {
   const { ready, scores, addScore } = useProgress();
   const [hit, setHit] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
+  const { off } = useSocial();
   const logs = scores[drill.id] ?? [];
   const lesson = getLesson(drill.lesson);
   const need = drill.target - (hit ?? 0);
@@ -69,6 +72,12 @@ function Practice({ drill }: { drill: Drill }) {
             {note}
           </Text>
         </View>
+        {!off && drill.skill && (
+          <View style={{ gap: 8 }}>
+            {saved && logs[0] && <Btn quiet icon="share-social-outline" text={`Chia sẻ kết quả ${logs[0].hit}/${logs[0].of}`} onPress={() => router.push({ pathname: '/share', params: { kind: 'drill', data: JSON.stringify({ drill: drill.id, hit: logs[0].hit, of: logs[0].of }) } })} />}
+            <Btn quiet icon="trophy-outline" text="Thách bạn cùng tập bài này" onPress={() => router.push({ pathname: '/challenge/new', params: { drill: drill.id } })} />
+          </View>
+        )}
         {logs.length > 0 && (
           <View style={st.card}>
             <Text style={st.head}>Các lần tập</Text>
