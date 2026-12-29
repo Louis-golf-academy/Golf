@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { accountLabel, methodLabel, searchAccounts, usageStats, usageSummary, vnDateTime, type AccountRow } from '../lib/accountList';
@@ -94,37 +95,50 @@ export default function Admin() {
             </View>
           </View>
           <TextInput style={st.search} value={q} onChangeText={setQ} placeholder="Tìm tên hoặc email…" placeholderTextColor={colors.muted} autoCapitalize="none" accessibilityLabel="Tìm tài khoản" />
-          <Text style={st.meta}>Mới đăng ký xếp trước, theo giờ Việt Nam. Rời app quá 30 phút rồi mở lại được tính là phiên mới.</Text>
+          <Text style={st.meta}>Bấm vào tài khoản để xem chi tiết. Mới đăng ký xếp trước, theo giờ Việt Nam. Rời app quá 30 phút rồi mở lại được tính là phiên mới.</Text>
         </View>
       }
       ListEmptyComponent={<Text style={st.lead}>Không tìm thấy tài khoản phù hợp.</Text>}
-      renderItem={({ item }) => {
-        const { title, login } = accountLabel(item);
-        const stats = usageStats(item);
-        return (
-          <View style={st.card}>
-            <Text style={st.name}>{title}</Text>
-            {!!login && <Text style={st.login}>{login}</Text>}
-            <Text style={st.meta}>
-              Đăng ký {vnDateTime(item.created_at)} · {methodLabel(item)}
-            </Text>
-            {stats ? (
-              <View style={st.stats}>
-                {stats.map((s) => (
-                  <View key={s.label} style={st.stat}>
-                    <Text style={st.meta}>{s.label}</Text>
-                    <Text style={st.value}>{s.value}</Text>
-                    {!!s.note && <Text style={st.meta}>{s.note}</Text>}
-                  </View>
-                ))}
-              </View>
-            ) : (
-              <Text style={[st.meta, st.none]}>Chưa có dữ liệu sử dụng</Text>
-            )}
-          </View>
-        );
-      }}
+      renderItem={({ item }) => <AccountCard item={item} />}
     />
+  );
+}
+
+/** Thu gọn sẵn để danh sách dài vẫn dễ lướt, bấm vào mới hiện email và số liệu */
+function AccountCard({ item }: { item: AccountRow }) {
+  const [open, setOpen] = useState(false);
+  const { title, login } = accountLabel(item);
+  const stats = usageStats(item);
+  return (
+    <View style={st.card}>
+      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} style={st.top}>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={st.name}>{title}</Text>
+          <Text style={st.meta}>
+            Đăng ký {vnDateTime(item.created_at)} · {methodLabel(item)}
+          </Text>
+        </View>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.muted} />
+      </Pressable>
+      {open && (
+        <View style={st.detail}>
+          {!!login && <Text style={st.login}>{login}</Text>}
+          {stats ? (
+            <View style={st.stats}>
+              {stats.map((s) => (
+                <View key={s.label} style={st.stat}>
+                  <Text style={st.meta}>{s.label}</Text>
+                  <Text style={st.value}>{s.value}</Text>
+                  {!!s.note && <Text style={st.meta}>{s.note}</Text>}
+                </View>
+              ))}
+            </View>
+          ) : (
+            <Text style={st.meta}>Chưa có dữ liệu sử dụng</Text>
+          )}
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -138,14 +152,15 @@ const st = StyleSheet.create({
   button: { minHeight: 44, borderRadius: 22, paddingHorizontal: 20, backgroundColor: colors.green, justifyContent: 'center' },
   buttonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   search: { borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10, fontSize: 16, color: colors.ink },
-  card: { backgroundColor: colors.card, borderRadius: radius, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 3 },
+  card: { backgroundColor: colors.card, borderRadius: radius, borderWidth: 1, borderColor: colors.line },
   name: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.ink },
   login: { fontSize: 14, lineHeight: 20, color: colors.ink },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line },
-  summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 0, rowGap: 12 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
+  detail: { gap: 10, marginHorizontal: 14, paddingTop: 10, paddingBottom: 14, borderTopWidth: 1, borderTopColor: colors.line },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },
+  summary: { flexDirection: 'row', flexWrap: 'wrap', padding: 14, rowGap: 12 },
   big: { fontSize: 20, lineHeight: 27, fontWeight: '800', color: colors.green },
   stat: { width: '50%', paddingRight: 8 },
   value: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.green },
-  none: { marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line },
   meta: { fontSize: 13, lineHeight: 19, color: colors.muted },
 });
