@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { accountLabel, methodLabel, durationText, searchAccounts, usageStats, vnDateTime } from '../src/lib/accountList.ts';
+import { accountLabel, methodLabel, durationText, searchAccounts, usageStats, usageSummary, vnDateTime } from '../src/lib/accountList.ts';
 import { authMessage, passwordError, usernameError, usernameToEmail } from '../src/lib/authRules.ts';
+import { FEATURES, featureOf } from '../src/lib/features.ts';
 import { usageClock } from '../src/lib/usageClock.ts';
 import { emptyProgress, mergeProgress } from '../src/lib/progressState.ts';
 
@@ -67,25 +69,41 @@ test('số liệu sử dụng trên thẻ tài khoản', () => {
   assert.deepEqual([0, 59, 60, 3600, 12000].map(durationText), ['Dưới 1 phút', 'Dưới 1 phút', '1 phút', '1 giờ', '3 giờ 20 phút']);
   assert.equal(usageStats({ usage: null }), null);
   assert.equal(usageStats({}), null);
-  const usage = { sessions: 12, month: 8, seconds: 12000, last_started: '2026-12-29T07:45:00Z', last_seconds: 1500 };
+  const usage = { sessions: 12, month: 8, days: 5, features: { learn: 600, tactics: 1800, news: 4 }, seconds: 12000, last_started: '2026-12-29T07:45:00Z', last_seconds: 1500 };
   // 18:00 UTC ngày 31/12 đã là tháng 1 ở Việt Nam
   const s = usageStats({ usage }, Date.parse('2026-12-31T18:00:00Z'));
-  assert.deepEqual(s.map((x) => x.value), ['25 phút', '3 giờ 20 phút', '12 phiên', '8 phiên']);
+  assert.deepEqual(s.map((x) => x.value), ['25 phút', '3 giờ 20 phút', '12 phiên', '8 phiên', '5 ngày', '2/10', 'Chiến thuật']);
   assert.equal(s[0].note, '29/12/2026 14:45');
   assert.equal(s[3].label, 'Trong tháng 1');
+  assert.equal(usageStats({ usage: { ...usage, features: {} } }).length, 6);
+  const other = { ...usage, seconds: 0, features: { learn: 3000 } };
+  assert.deepEqual(usageSummary([{ usage }, { usage: other }, { usage: null }]), { users: 3, active: 2, average: '1 giờ 40 phút', top: { name: 'Bài học', time: '1 giờ' } });
+  assert.deepEqual(usageSummary([{ usage: null }]), { users: 1, active: 0, average: null, top: null });
 });
 
-test('đồng hồ sử dụng: chỉ đếm lúc app đang mở, chưa gửi được thì giữ lại', () => {
+test('mọi màn hình đều được xếp vào một tính năng hoặc cố ý bỏ qua', async () => {
+  const dir = new URL('../src/app/', import.meta.url);
+  const files = (await readdir(dir, { recursive: true })).filter((x) => x.endsWith('.tsx') && !/_layout|not-found/.test(x));
+  const skipped = files.filter((x) => !featureOf(x.slice(0, -4).split('/'))).sort();
+  assert.deepEqual(skipped, ['(tabs)/index.tsx', 'account.tsx', 'admin.tsx', 'alerts.tsx', 'credits.tsx', 'reports.tsx', 'sign-in.tsx']);
+  const sql = await readFile(new URL('../supabase/schema.sql', import.meta.url), 'utf8');
+  for (const k of Object.keys(FEATURES)) assert.ok(sql.includes(`'${k}'`), k);
+});
+
+test('đồng hồ sử dụng: chỉ đếm lúc app đang mở, chia theo tính năng, chưa gửi được thì giữ lại', () => {
   const c = usageClock();
   const s = (n) => n * 1000;
   c.active(true, s(0));
-  assert.equal(c.pending(s(60)), 60);
-  c.sent(60);
-  assert.equal(c.pending(s(90)), 30);
+  assert.deepEqual(c.pending(s(60)), { seconds: 60, features: {} });
+  c.feature('learn', s(60));
+  c.sent({ seconds: 60, features: {} });
+  assert.deepEqual(c.pending(s(90)), { seconds: 30, features: { learn: 30 } });
+  c.feature('news', s(95));
   c.active(false, s(100));
-  assert.equal(c.pending(s(5000)), 40);
+  assert.deepEqual(c.pending(s(5000)), { seconds: 40, features: { learn: 35, news: 5 } });
+  c.sent({ seconds: 30, features: { learn: 30 } });
   c.active(true, s(5000));
-  assert.equal(c.pending(s(5010)), 50);
+  assert.deepEqual(c.pending(s(5010)), { seconds: 20, features: { learn: 5, news: 15 } });
   // Máy ngủ mà không báo rời app: không tính cả quãng ngủ
-  assert.equal(c.pending(s(20000)), 50 + 90);
+  assert.equal(c.pending(s(20000)).seconds, 20 + 90);
 });

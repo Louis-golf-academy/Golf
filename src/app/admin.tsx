@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { accountLabel, methodLabel, searchAccounts, usageStats, vnDateTime, type AccountRow } from '../lib/accountList';
+import { accountLabel, methodLabel, searchAccounts, usageStats, usageSummary, vnDateTime, type AccountRow } from '../lib/accountList';
 import { fetchAccounts } from '../lib/admin';
 import { colors, radius } from '../lib/theme';
 
@@ -30,6 +30,8 @@ export default function Admin() {
   };
 
   const shown = useMemo(() => searchAccounts(rows ?? [], q), [rows, q]);
+
+  const sum = useMemo(() => usageSummary(rows ?? []), [rows]);
 
   if (error === 'denied')
     return (
@@ -64,7 +66,7 @@ export default function Admin() {
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
           <View style={st.head}>
-            <Text style={st.count}>{rows.length} tài khoản</Text>
+            <Text style={st.count}>Tổng quan</Text>
             <Pressable onPress={reload} disabled={busy} style={[st.button, busy && { opacity: 0.6 }]} accessibilityRole="button">
               <Text style={st.buttonText}>{busy ? 'Đang tải…' : 'Tải lại'}</Text>
             </Pressable>
@@ -74,6 +76,23 @@ export default function Admin() {
               Chưa tải lại được. Đây là danh sách cũ.
             </Text>
           )}
+          <View style={[st.card, st.summary]}>
+            <View style={st.stat}>
+              <Text style={st.meta}>Tổng số user</Text>
+              <Text style={st.big}>{sum.users}</Text>
+              <Text style={st.meta}>{sum.active} người đã có số liệu</Text>
+            </View>
+            <View style={st.stat}>
+              <Text style={st.meta}>Giờ dùng trung bình</Text>
+              <Text style={st.big}>{sum.average ?? 'Chưa có'}</Text>
+              <Text style={st.meta}>mỗi người có số liệu</Text>
+            </View>
+            <View style={{ width: '100%' }}>
+              <Text style={st.meta}>Tính năng hay dùng nhất</Text>
+              <Text style={st.big}>{sum.top?.name ?? 'Chưa có'}</Text>
+              {!!sum.top && <Text style={st.meta}>Tổng {sum.top.time} của mọi người</Text>}
+            </View>
+          </View>
           <TextInput style={st.search} value={q} onChangeText={setQ} placeholder="Tìm tên hoặc email…" placeholderTextColor={colors.muted} autoCapitalize="none" accessibilityLabel="Tìm tài khoản" />
           <Text style={st.meta}>Mới đăng ký xếp trước, theo giờ Việt Nam. Rời app quá 30 phút rồi mở lại được tính là phiên mới.</Text>
         </View>
@@ -123,6 +142,8 @@ const st = StyleSheet.create({
   name: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.ink },
   login: { fontSize: 14, lineHeight: 20, color: colors.ink },
   stats: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line },
+  summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 0, rowGap: 12 },
+  big: { fontSize: 20, lineHeight: 27, fontWeight: '800', color: colors.green },
   stat: { width: '50%', paddingRight: 8 },
   value: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.green },
   none: { marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line },
