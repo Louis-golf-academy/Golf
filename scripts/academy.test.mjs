@@ -1,0 +1,208 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { PGlite } from '@electric-sql/pglite';
+import { STUB } from './social/db.mjs';
+import { breakTarget, convert, practiceResult, trackByHandicap } from '../src/lib/practiceRules.ts';
+
+const read = (f) => readFile(new URL(`../supabase/${f}`, import.meta.url), 'utf8');
+const db = new PGlite();
+await db.exec(STUB);
+await db.exec(await read('schema.sql'));
+await db.exec(await read('social.sql'));
+await db.exec(await read('academy.sql'));
+await db.exec(await read('academy.sql')); // chạy lại phải an toàn
+const call = (role, uid, name, args = {}) =>
+  db.transaction(async (tx) => {
+    await tx.exec(`set local role ${role}`);
+    await tx.query(`select set_config('request.uid', $1, true)`, [uid ?? '']);
+    const keys = Object.keys(args);
+    const v = keys.map((k) => (args[k] !== null && typeof args[k] === 'object' ? JSON.stringify(args[k]) : args[k]));
+    return (await tx.query(`select public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(', ')}) as out`, v)).rows[0].out;
+  });
+const user = async (n) => (await db.query('insert into auth.users (email) values ($1) returning id', [`${n}@x`])).rows[0].id;
+const [boss, an, binh] = [await user('boss'), await user('an'), await user('binh')];
+await db.query('insert into private.admins (user_id) values ($1)', [boss]);
+const as = (u) => (fn, args) => call('authenticated', u, fn, args);
+const [B, A, C] = [as(boss), as(an), as(binh)];
+const code = (c) => (e) => { assert.equal(e.message, c); return true; };
+
+const APPROACH = { mode: 'shots', sets: [100, 130, 160].map((t) => ({ label: `${t} yd`, of: 6, target: t })), need: 12, unit: 'yd', tol: 0.12, how: ['Đánh 6 cú mỗi mốc'], minutes: 40, gear: 'Sắt', place: 'Sân tập' };
+const COUNT = { mode: 'count', sets: [{ label: 'Lượt 1', of: 10 }, { label: 'Lượt 2', of: 10 }], each: 7, how: ['x'], minutes: 5, gear: 'PW', place: 'Sân tập' };
+const page = (text) => ({ pages: [{ kicker: 'BÀI 1', title: 'Một', blocks: [{ t: 'p', text }] }] });
+const items = [
+  { id: 'N-90', type: 'session', levels: ['newbie'], skill: 'setup', title: 'Bài miễn phí', summary: '', rel: [], body: page('Đứng vững') },
+  { id: 'B90-03', type: 'session', levels: ['b90'], skill: 'approach', title: 'Kiểm soát khoảng cách', summary: 'Sai số dọc và ngang', rel: [], body: page('Bóng lệch phải thì ghi số dương, vùng phân tán rộng') },
+  { id: 'DR-B90-03-01', type: 'drill', levels: ['b90'], skill: 'approach', title: 'Approach ba mốc', summary: '', parent: 'B90-03', rel: ['B90-03'], body: { protocol: APPROACH } },
+  { id: 'DR-B100-03-01', type: 'drill', levels: ['b100'], skill: 'iron', title: 'Chạm sạch', summary: '', parent: null, rel: [], body: { protocol: COUNT } },
+];
+const shots = (list, over = {}) => list.flatMap((l, set) => l.map((carry) => ({ set, carry, side: 2, source: 'measured', ...over })));
+const good = [[100, 101, 99, 100, 120, 80], [130, 129, 131, 130, 128, 100], [160, 158, 162, 161, 159, 130]];
+const sql = async (p, d) => (await db.query('select private.practice_result($1, $2) as r', [JSON.stringify(p), JSON.stringify(d)])).rows[0].r;
+
+test('Chỉ quản trị viên nạp và duyệt; bản nháp không lộ ra ngoài', async () => {
+  await assert.rejects(A('admin_content_import', { p_items: items, p_from: 0 }), code('ADMIN'));
+  await assert.rejects(call('anon', null, 'academy_catalog'), /permission denied/);
+  await assert.rejects(db.transaction(async (tx) => { await tx.exec('set local role authenticated'); await tx.query('select * from private.content_revisions'); }), /permission denied/);
+  await assert.rejects(call('authenticated', null, 'academy_catalog'), code('SIGN_IN'));
+  assert.equal(await B('admin_content_import', { p_items: items, p_from: 0 }), 4);
+  assert.equal(await B('admin_content_import', { p_items: items, p_from: 0 }), 0, 'nạp lại file cũ không tạo bản mới');
+  assert.equal((await A('academy_catalog')).items.length, 0);
+  assert.equal((await A('academy_search', { p_query: 'phan tan' })).length, 0);
+  await assert.rejects(A('academy_item', { p_id: 'B90-03' }), code('NOT_FOUND'));
+  await assert.rejects(A('academy_catalog', { p_review: true }), code('ADMIN'));
+  await assert.rejects(A('academy_item', { p_id: 'B90-03', p_review: true }), code('ADMIN'));
+  await assert.rejects(A('practice_save', { p_id: randomUUID(), p_drill: 'DR-B90-03-01', p_version: 1, p_rev: 0, p_status: 'in_progress', p_data: {}, p_started: new Date().toISOString() }), code('NOT_FOUND'));
+  assert.equal((await B('academy_catalog', { p_review: true })).items.length, 4);
+  assert.deepEqual(await B('admin_content_approve', { p_items: items.map((i) => ({ id: i.id, v: 1 })) }), []);
+  assert.deepEqual((await A('academy_catalog')).items.map((i) => i.id), items.map((i) => i.id));
+});
+
+test('Sửa bài đã duyệt: học viên vẫn thấy bản cũ tới khi duyệt lại; không duyệt nhầm bản chưa xem', async () => {
+  const it = await B('academy_item', { p_id: 'B90-03', p_review: true });
+  assert.equal(await B('admin_content_save', { p_id: 'B90-03', p_version: 1, p_title: 'Tên mới', p_summary: it.summary, p_body: it.body }), 2);
+  await assert.rejects(B('admin_content_save', { p_id: 'B90-03', p_version: 1, p_title: 'Khác', p_summary: '', p_body: it.body }), code('STALE'));
+  assert.equal((await A('academy_item', { p_id: 'B90-03' })).title, 'Kiểm soát khoảng cách');
+  assert.deepEqual(await B('admin_content_approve', { p_items: [{ id: 'B90-03', v: 1 }] }), ['B90-03']);
+  await B('admin_content_approve', { p_items: [{ id: 'B90-03', v: 2 }] });
+  assert.equal((await A('academy_item', { p_id: 'B90-03' })).title, 'Tên mới');
+  await assert.rejects(B('admin_content_withdraw', { p_id: 'B90-03', p_reason: '' }), code('BAD_INPUT'));
+  await B('admin_content_withdraw', { p_id: 'B90-03', p_reason: 'Sai hình' });
+  await assert.rejects(A('academy_item', { p_id: 'B90-03' }), code('NOT_FOUND'));
+  await B('admin_content_approve', { p_items: [{ id: 'B90-03', v: 2 }] });
+  assert.deepEqual((await B('academy_item', { p_id: 'B90-03', p_review: true })).log.map((l) => l.action), ['approve', 'withdraw', 'approve', 'approve']);
+});
+
+test('Tìm không dấu trong toàn văn', async () => {
+  const r = await A('academy_search', { p_query: 'PHÂN tan' });
+  assert.equal(r[0].id, 'B90-03');
+  assert.match(r[0].text, /vùng phân tán rộng/);
+  assert.equal((await A('academy_search', { p_query: 'b90-03' })).length, 1 + 1);
+  assert.equal((await A('academy_search', { p_query: 'khong co gi' })).length, 0);
+});
+
+test('AT-02 thành viên: còn hạn thì mở, hết hạn thì khóa, Newbie luôn miễn phí, lịch sử vẫn còn', async () => {
+  await B('admin_members_only', { p_on: true });
+  await assert.rejects(A('academy_item', { p_id: 'B90-03' }), code('MEMBERS'));
+  assert.equal((await A('academy_item', { p_id: 'N-90' })).id, 'N-90');
+  assert.equal((await A('academy_catalog')).items.find((i) => i.id === 'B90-03').locked, true);
+  assert.equal((await A('academy_search', { p_query: 'phan tan' }))[0].text, null, 'không lộ đoạn trích');
+  await assert.rejects(A('admin_member_set', { p_user: an, p_until: '2099-01-01' }), code('ADMIN'));
+  await B('admin_member_set', { p_user: an, p_until: new Date(Date.now() + 60_000).toISOString() });
+  assert.equal((await A('academy_item', { p_id: 'B90-03' })).id, 'B90-03');
+  await assert.rejects(C('academy_item', { p_id: 'B90-03' }), code('MEMBERS'));
+  const id = randomUUID();
+  await A('practice_save', { p_id: id, p_drill: 'DR-B90-03-01', p_version: 1, p_rev: 0, p_status: 'in_progress', p_data: { shots: shots([[100]]) }, p_started: new Date().toISOString() });
+  await B('admin_member_set', { p_user: an, p_until: new Date(Date.now() - 1000).toISOString() });
+  await assert.rejects(A('academy_item', { p_id: 'B90-03' }), code('MEMBERS'));
+  assert.equal((await A('practice_list')).length, 1);
+  await B('admin_members_only', { p_on: false });
+  await A('practice_delete', { p_id: id });
+});
+
+test('AT-05 approach B90-03: đạt, chưa đạt, thiếu cú, ước lượng; máy và máy chủ chấm giống nhau', async () => {
+  const cases = [
+    [{ unit: 'yd', shots: shots(good) }, 'pass'],
+    [{ unit: 'yd', shots: shots(good.map((l) => l.map((c, i) => (i < 3 ? c : c * 0.7)))) }, 'fail'],
+    [{ unit: 'yd', shots: shots(good).slice(1) }, 'insufficient'],
+    [{ unit: 'yd', shots: shots(good).map((s, i) => (i ? s : { ...s, valid: false, why: 'Bóng hỏng' })) }, 'insufficient'],
+    [{ unit: 'yd', shots: shots(good).map((s, i) => (i ? s : { ...s, source: 'estimated' })) }, 'estimated'],
+    [{ unit: 'm', shots: shots(good.map((l) => l.map((c) => c * 0.9144))) }, 'pass'],
+    [{}, 'insufficient'],
+  ];
+  for (const [d, want] of cases) {
+    const r = practiceResult(APPROACH, d);
+    assert.equal(r.verdict, want);
+    assert.deepEqual(await sql(APPROACH, d), r);
+  }
+  const mid = practiceResult({ ...APPROACH, sets: [{ label: '130', of: 6, target: 130 }] }, { shots: shots([[120, 125, 128, 129, 133, 135]]) });
+  assert.equal(mid.sets[0].mid, 128.5);
+  // Đúng mép 12% vẫn đạt, hơn một chút thì không
+  assert.equal(practiceResult(APPROACH, { shots: shots([[88, 112, 87.9, 112.1]]) }).sets[0].hit, 2);
+});
+
+test('Các kiểu bài khác cũng chấm giống nhau', async () => {
+  const m = (h, n) => Array.from({ length: n }, (_, i) => (i < h ? 1 : 0));
+  const measure = { ...COUNT, each: undefined, mode: 'measure', unit: 'yd', sets: [{ label: 'PW', of: 3 }] };
+  const clean = (p) => JSON.parse(JSON.stringify(p));
+  for (const [p, d, want] of [
+    [COUNT, { marks: [m(7, 10), m(7, 10)] }, 'pass'],
+    [COUNT, { marks: [m(10, 10), m(6, 10)] }, 'fail'],
+    [COUNT, { marks: [m(7, 10), m(7, 9)] }, 'insufficient'],
+    [{ ...COUNT, each: undefined }, { marks: [m(1, 10), m(2, 10)] }, 'recorded'],
+    [measure, { unit: 'm', values: [[91.44, 100, 82.3]] }, 'recorded'],
+    [measure, { values: [] }, 'insufficient'],
+    [{ ...COUNT, mode: 'log', sets: [] }, { notes: 'Chốt hai nhóm ưu tiên' }, 'recorded'],
+    [{ ...COUNT, mode: 'log', sets: [] }, { notes: '  ' }, 'insufficient'],
+  ]) {
+    const r = practiceResult(clean(p), d);
+    assert.equal(r.verdict, want);
+    assert.deepEqual(await sql(clean(p), d), r);
+  }
+});
+
+test('AT-06 đổi đơn vị', () => {
+  assert.equal(convert(100, 'yd', 'm'), 91.44);
+  assert.ok(Math.abs(convert(91.44, 'm', 'yd') - 100) < 1e-9);
+  const r = practiceResult(APPROACH, { unit: 'yd', shots: [{ set: 0, carry: 100, side: -8, source: 'measured' }] });
+  assert.equal(r.sets[0].side, -8, 'lệch trái giữ số âm');
+});
+
+test('AT-07 lưu nháp, gửi lại không tạo phiên trùng, hai máy sửa cùng lúc báo xung đột', async () => {
+  const id = randomUUID();
+  const save = (rev, status, data, by = A) => by('practice_save', { p_id: id, p_drill: 'DR-B90-03-01', p_version: 1, p_rev: rev, p_status: status, p_data: data, p_started: new Date().toISOString() });
+  assert.equal((await save(0, 'in_progress', { unit: 'yd', shots: shots([[100]]) })).rev, 1);
+  assert.equal((await save(0, 'in_progress', { unit: 'yd', shots: shots([[100]]) })).rev, 1);
+  assert.equal((await save(1, 'in_progress', { unit: 'yd', shots: shots([[100, 101]]) })).rev, 2);
+  await assert.rejects(save(1, 'in_progress', { unit: 'yd', shots: [] }), code('CONFLICT'));
+  const full = { unit: 'yd', shots: shots(good) };
+  const done = await save(2, 'completed', full);
+  assert.equal(done.result.verdict, 'pass');
+  assert.equal((await save(2, 'completed', full)).rev, done.rev, 'gửi lại nhận đúng kết quả cũ');
+  await assert.rejects(save(3, 'in_progress', full), code('CONFLICT'));
+  assert.equal((await A('practice_list')).length, 1);
+  // AT-08: người khác không thấy, không ghi đè, không xóa được
+  assert.equal((await C('practice_list')).length, 0);
+  await assert.rejects(save(3, 'completed', full, C), code('NOT_FOUND'));
+  await C('practice_delete', { p_id: id });
+  assert.equal((await A('practice_list')).length, 1);
+  await assert.rejects(A('practice_save', { p_id: randomUUID(), p_drill: 'DR-B90-03-01', p_version: 1, p_rev: 0, p_status: 'completed', p_data: { shots: [{ set: 'x', carry: 1 }] }, p_started: null }), code('BAD_INPUT'));
+});
+
+test('Phiên cũ giữ bản bài tập lúc bắt đầu khi giáo trình đổi mức', async () => {
+  const it = await B('academy_item', { p_id: 'DR-B90-03-01', p_review: true });
+  await B('admin_content_save', { p_id: it.id, p_version: 1, p_title: it.title, p_summary: '', p_body: { protocol: { ...APPROACH, need: 18 } } });
+  await B('admin_content_approve', { p_items: [{ id: it.id, v: 2 }] });
+  const [s] = await A('practice_list');
+  assert.equal(s.protocol.need, 12);
+  assert.equal(s.result.verdict, 'pass');
+});
+
+test('AT-01 cấp độ gợi ý theo handicap; AT-09 vòng 18 hố', () => {
+  assert.deepEqual([54, 25, 24.9, 15, 14.9, 5, 4.9, 0, null].map(trackByHandicap), ['b100', 'b100', 'b90', 'b90', 'b80', 'b80', 'expert', 'expert', null]);
+  const r = (date, total, holes = 18) => ({ course: 'x', date, holes, total });
+  assert.equal(breakTarget([r('2026-01-01', 80), r('2026-02-01', 99), r('2026-03-01', 104), r('2026-04-01', 98), r('2026-05-01', 45, 9)], 99).reached, true);
+  assert.equal(breakTarget([r('2026-01-01', 80), r('2026-02-01', 100), r('2026-03-01', 104), r('2026-04-01', 98)], 99).reached, false);
+});
+
+// File nội dung thật là riêng tư, chỉ kiểm khi có trên máy: ACADEMY_CONTENT=duong/dan/content.json
+const file = process.env.ACADEMY_CONTENT;
+test('AT-03 AT-04 file giáo trình thật', { skip: !file || !existsSync(file) }, async () => {
+  const list = JSON.parse(readFileSync(file, 'utf8'));
+  const ids = new Set(list.map((i) => i.id));
+  assert.equal(ids.size, list.length);
+  assert.equal(list.filter((i) => i.type !== 'drill').length + 12, 340);
+  for (const i of list) for (const r of i.rel) assert.ok(ids.has(r) || /^N-(0[1-9]|1[0-2])$/.test(r), `${i.id} -> ${r}`);
+  for (const s of list.filter((i) => i.type === 'session')) assert.ok(list.some((d) => d.type === 'drill' && d.parent === s.id), `${s.id} chưa có bài tập`);
+  for (const c of list.filter((i) => i.type === 'case')) assert.ok(c.body.case.options.length >= 2 && c.body.case.options.length <= 4 && c.body.case.options.some((o) => o.v === 'good') && c.body.case.options.every((o) => o.why), c.id);
+  for (let n = 0; n < list.length; n += 20) await B('admin_content_import', { p_items: list.slice(n, n + 20), p_from: n });
+  assert.equal((await A('academy_catalog')).items.filter((i) => i.type === 'tip').length, 0, 'nạp xong vẫn là bản nháp');
+  await B('admin_content_approve', { p_items: list.map((i) => ({ id: i.id, v: 1 })) });
+  const t = Date.now();
+  const cat = await A('academy_catalog');
+  assert.ok(JSON.stringify(cat).length < 400_000, `${JSON.stringify(cat).length}`);
+  assert.ok((await A('academy_search', { p_query: 'gate putting' })).length > 1);
+  assert.ok(Date.now() - t < 2000);
+});

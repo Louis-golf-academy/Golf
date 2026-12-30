@@ -50,7 +50,8 @@
     "test:coach": "node --test scripts/coach.test.mjs",
     "test:auth": "node --test scripts/auth.test.mjs",
     "lint": "expo lint",
-    "test:social": "node --test scripts/social/*.test.mjs"
+    "test:social": "node --test scripts/social/*.test.mjs",
+    "test:academy": "node --test scripts/academy.test.mjs"
   },
   "private": true
 }
