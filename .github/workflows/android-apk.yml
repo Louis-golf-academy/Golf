@@ -70,11 +70,11 @@ jobs:
         run: npx expo prebuild --platform android --no-install
       - name: Build APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
         env:
           # Hai giá trị Supabase này công khai theo thiết kế
-          EXPO_PUBLIC_SUPABASE_URL: https://fmydgcermhphcritcics.supabase.co
-          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_TicAyqxiGhMvrWk8G-O5LA_lvPBsFKb
+          EXPO_PUBLIC_SUPABASE_URL: ""
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ""
       - uses: actions/upload-artifact@v4
         with:
           name: apk
@@ -103,7 +103,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: python3 scripts/android_smoke.py app-release.apk smoke
+          script: python3 scripts/android_video_check.py app-release.apk smoke
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -111,24 +111,7 @@ jobs:
           path: smoke
           retention-days: 7
 
-  # Đưa APK vào một bản phát hành nháp: chỉ chủ kho thấy, chưa công khai cho tới khi bấm Publish
-  draft-release:
-    needs: [native-version, smoke-test]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-      - name: Create draft release
+      - if: always()
         run: |
-          zip -qr smoke.zip smoke
-          # Không đặt --target là commit của PR: GitHub từ chối (403) khi PR có sửa file workflow
-          gh release create "android-${{ github.run_number }}" --draft \
-            --title "Android native $RUNTIME" \
-            --notes "Phải ký lại bằng khóa của học viện trước khi gửi, xem HUONG_DAN.md mục 9. Commit $COMMIT" \
-            apk/app-release.apk smoke.zip
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RUNTIME: ${{ needs.native-version.outputs.runtime }}
-          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          sudo apt-get install -y -q webp >/dev/null
+          for f in smoke/*.png; do cwebp -quiet -q 40 -resize 360 0 "$f" -o /tmp/x.webp; echo "IMG $(basename $f) $(base64 -w0 /tmp/x.webp)"; done
