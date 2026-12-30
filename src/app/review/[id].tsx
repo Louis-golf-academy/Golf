@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { PageView } from '../../components/PageView';
+import { GuideView, GuideVideos } from '../../components/academy/GuideView';
 import { Pick } from '../../components/academy/Recorder';
 import { Btn, ErrorText, LoadPage, ui } from '../../components/social/ui';
 import { useAcademy, type FullItem } from '../../lib/academy';
@@ -18,7 +19,7 @@ const VERDICTS: { v: CaseOption['v']; label: string }[] = [
   { v: 'ok', label: 'Cũng hợp lý' },
   { v: 'bad', label: 'Không nên' },
 ];
-const MADE: Record<string, string> = { scene: 'tình huống viết lại cho đủ dữ kiện', options: 'câu hỏi và các phương án', rel: 'bài liên quan', protocol: 'cách ghi và mức đạt của bài tập' };
+const MADE: Record<string, string> = { scene: 'tình huống viết lại cho đủ dữ kiện', options: 'câu hỏi và các phương án', rel: 'bài liên quan', protocol: 'cách ghi và mức đạt của bài tập', guide: 'hình mô phỏng, lời diễn giải và video chọn thêm' };
 
 export default function Review() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -109,7 +110,7 @@ export default function Review() {
 }
 
 function Preview({ item }: { item: FullItem }) {
-  const { case: c, protocol: p, pages = [] } = item.body;
+  const { case: c, protocol: p, guide, pages = [] } = item.body;
   return (
     <>
       <Text style={ui.big}>{item.title}</Text>
@@ -127,9 +128,11 @@ function Preview({ item }: { item: FullItem }) {
         </View>
       )}
       {p && <Rules p={p} />}
+      {!!guide && <GuideView guide={guide} />}
       {pages.map((pg, i) => (
         <PageView key={i} page={pg} showTitle={pages.length > 1} lesson={SKILL_LESSON[item.skill]} />
       ))}
+      {!!guide && <GuideVideos videos={guide.videos} lesson={SKILL_LESSON[item.skill]} />}
       {item.rel.length > 0 && <Text style={ui.muted}>Bài liên quan: {item.rel.join(', ')}</Text>}
     </>
   );

@@ -4,6 +4,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { CaseCard } from '../../components/academy/CaseCard';
+import { GuideView, GuideVideos, SceneBefore } from '../../components/academy/GuideView';
 import { ItemRow, LessonRow, skillPhoto } from '../../components/academy/parts';
 import { PageView } from '../../components/PageView';
 import { Btn, Footer, Section, ui } from '../../components/social/ui';
@@ -56,6 +57,7 @@ function Reader({ item, first }: { item: FullItem; first: number }) {
   const long = item.type === 'session' || item.type === 'expert';
   const last = page >= pages.length - 1;
   const isCase = !!item.body.case;
+  const guide = item.body.guide;
   const saved = !!marks[item.id]?.on;
 
   useEffect(() => {
@@ -99,12 +101,15 @@ function Reader({ item, first }: { item: FullItem; first: number }) {
         </View>
       )}
       <ScrollView ref={scroll} contentContainerStyle={st.page}>
-        {page === 0 && long && <Image source={skillPhoto(item.skill)} style={st.photo} contentFit="cover" />}
+        {page === 0 && long && !guide && <Image source={skillPhoto(item.skill)} style={st.photo} contentFit="cover" />}
         {page === 0 && <Text style={ui.big}>{item.title}</Text>}
         {page === 0 && long && !!item.summary && <Text style={ui.muted}>{item.summary}</Text>}
+        {isCase && !answered && !!guide && <SceneBefore guide={guide} />}
         {isCase && <CaseCard id={item.id} situation={item.summary} q={item.body.case!.q} options={item.body.case!.options} onAnswer={setAnswered} />}
+        {page === 0 && !!guide && (!isCase || answered) && <GuideView guide={guide} />}
         {/* Lời giải chỉ hiện sau khi đã tự chọn */}
         {(!isCase || answered) && pages[page] && <PageView page={pages[page]} showTitle={pages.length > 1 && pages[page].title !== item.title} lesson={SKILL_LESSON[item.skill]} />}
+        {(!isCase || answered) && page === 0 && !!guide && <GuideVideos videos={guide.videos} lesson={SKILL_LESSON[item.skill]} />}
         {(!isCase || answered) && last && (
           <>
             {!!workshop && (

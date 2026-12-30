@@ -171,7 +171,9 @@ language sql immutable set search_path = '' as $$
     union all select jsonb_path_query(p_body, 'strict $.pages[*].title', silent => true)
     union all select jsonb_path_query(p_body, 'strict $.case.q', silent => true)
     union all select jsonb_path_query(p_body, 'strict $.case.options[*].text', silent => true)
-    union all select jsonb_path_query(p_body, 'strict $.protocol.how[*]', silent => true)) t $$;
+    union all select jsonb_path_query(p_body, 'strict $.protocol.how[*]', silent => true)
+    union all select jsonb_path_query(p_body, 'strict $.guide.see', silent => true)
+    union all select jsonb_path_query(p_body, 'strict $.guide.plain', silent => true)) t $$;
 
 /* Ghi bản mới nếu khác bản mới nhất. Không bao giờ tự duyệt */
 create or replace function private.aca_put(p_by uuid, x jsonb, p_ord int) returns boolean

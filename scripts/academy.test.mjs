@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { STUB } from './social/db.mjs';
 import { applyReply, editSession, filterItems, mergeSessions, newSession, nextSteps } from '../src/lib/academyRules.ts';
+import { buildScene, flightOf, quietScene } from '../src/lib/simScene.ts';
 import { setAt, textFields } from '../src/lib/contentText.ts';
 import { emptyProgress, mergeProgress } from '../src/lib/progressState.ts';
 import { breakTarget, convert, practiceResult, trackByHandicap } from '../src/lib/practiceRules.ts';
@@ -242,6 +243,34 @@ test('Ô sửa chữ của trang duyệt không đụng tới hình và mã', ()
   assert.ok(Array.isArray(next.pages));
 });
 
+const SIMS = [
+  { k: 'hole', d1: 300, fw: [[50, 0, 30], [300, 4, 30]], green: { d: 280, x: 0, w: 26, l: 24 }, pin: [280, 3], haz: [{ t: 'ob', d: 200, x: 40, l: 80, w: 20, label: 'OB' }], shots: [{ a: [0, 0], b: [200, 4], label: 'Driver' }], dots: { n: 12, d: 200, x: 0, sd: 9, sx: 8 } },
+  { k: 'flight', max: 160, green: [120, 150], pin: 135, wind: -1, haz: [{ t: 'tree', a: 40, b: 55, h: 20 }], shots: [{ carry: 128, apex: 30, roll: 5, label: 'Sắt 8' }] },
+  { k: 'putt', dist: 9, ring: 1.5, slope: 'right', gate: true, putts: [{ over: 0.8, side: 0.3, brk: 0.4, label: 'Vừa tới' }] },
+  { k: 'face', cases: [{ face: 0, path: -4, name: 'Cong phải' }, { face: 0, path: 4, name: 'Cong trái' }] },
+  { k: 'strike', club: 'driver', dots: [[-0.6, 0, 'bad']] },
+  { k: 'low', cases: [{ name: 'Sạch', low: 11, deep: 6 }] },
+];
+const sceneOk = (sim, id) => {
+  const c = buildScene(sim);
+  if (['bars', 'steps', 'fig'].includes(sim.k)) return assert.equal(c, null);
+  assert.ok(!/NaN|undefined|Infinity/.test(c.svg), id);
+  for (const l of c.labels) assert.ok(l.x >= 0 && l.x <= c.w && l.y >= 0 && l.y <= c.h, `${id}: nhãn ${l.text} ra ngoài hình`);
+  for (const m of c.movers) {
+    assert.ok(m.pts.length > 1 && m.pts.flat().every(Number.isFinite), id);
+    assert.ok(m.delay + m.ms <= c.total + 1, `${id}: hoạt cảnh dài hơn thời gian chạy`);
+  }
+};
+test('Hình mô phỏng: dựng được cảnh, đúng chiều cong và không lộ đáp án', () => {
+  SIMS.forEach((s) => sceneOk(s, s.k));
+  assert.ok(flightOf(0, -4).curve > 0 && flightOf(0, 4).curve < 0, 'thuận phải: đường gậy sang trái thì bóng cong phải');
+  const q = quietScene(SIMS[0]);
+  assert.ok(!q.shots && !q.dots && !q.zone && q.haz.length === 1);
+  assert.deepEqual(q.ball, [0, 0]);
+  assert.equal(quietScene(SIMS[1]), null);
+  assert.deepEqual(textFields({ guide: { sim: { k: 'steps', items: ['x'], cases: [{ label: 'y' }] }, see: 'a', plain: 'b', videos: [] } }).map((f) => f.value), ['a', 'b']);
+});
+
 // File nội dung thật là riêng tư, chỉ kiểm khi có trên máy: ACADEMY_CONTENT=duong/dan/content.json
 const file = process.env.ACADEMY_CONTENT;
 test('AT-03 AT-04 file giáo trình thật', { skip: !file || !existsSync(file) }, async () => {
@@ -252,6 +281,14 @@ test('AT-03 AT-04 file giáo trình thật', { skip: !file || !existsSync(file) 
   for (const i of list) for (const r of i.rel) assert.ok(ids.has(r) || /^N-(0[1-9]|1[0-2])$/.test(r), `${i.id} -> ${r}`);
   for (const s of list.filter((i) => i.type === 'session')) assert.ok(list.some((d) => d.type === 'drill' && d.parent === s.id), `${s.id} chưa có bài tập`);
   for (const c of list.filter((i) => i.type === 'case')) assert.ok(c.body.case.options.length >= 2 && c.body.case.options.length <= 4 && c.body.case.options.some((o) => o.v === 'good') && c.body.case.options.every((o) => o.why), c.id);
+  const [motion, figs] = ['motion', 'figures'].map((f) => readFileSync(new URL(`../src/content/${f}.ts`, import.meta.url), 'utf8'));
+  for (const { id, body: { guide: g, pages = [] } } of list) {
+    assert.ok(g?.see && g.plain, `${id} chưa có diễn giải`);
+    sceneOk(g.sim, id);
+    if (g.sim.k === 'fig') assert.ok(motion.includes(`${g.sim.src}:`) || figs.includes(g.sim.src), `${id}: không có hình ${g.sim.src}`);
+    assert.ok(g.videos.length || pages.some((p) => p.blocks.some((b) => b.t === 'video')), `${id} chưa có video`);
+    for (const v of g.videos) assert.match(v.url, /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
+  }
   for (let n = 0; n < list.length; n += 20) await B('admin_content_import', { p_items: list.slice(n, n + 20), p_from: n });
   assert.equal((await A('academy_catalog')).items.filter((i) => i.type === 'tip').length, 0, 'nạp xong vẫn là bản nháp');
   await B('admin_content_approve', { p_items: list.map((i) => ({ id: i.id, v: 1 })) });

@@ -5,9 +5,12 @@ import { AppState } from 'react-native';
 import type { Page } from '../content';
 import { applyReply, editSession, mergeSessions, newSession, type CaseOption, type Catalog, type Item, type Session, type Sessions } from './academyRules.ts';
 import type { Protocol, SessionData } from './practiceRules.ts';
+import type { Sim } from './simScene.ts';
 import { SocialError, rpc, socialEnabled } from './socialApi';
 
-export type ItemBody = { pages?: Page[]; case?: { q: string; options: CaseOption[] }; protocol?: Protocol };
+/** Hình mô phỏng, lời diễn giải và video chọn thêm cho một mục */
+export type Guide = { sim: Sim; see: string; plain: string; videos: { title: string; url: string; note?: string }[] };
+export type ItemBody = { pages?: Page[]; case?: { q: string; options: CaseOption[] }; protocol?: Protocol; guide?: Guide };
 export type FullItem = Omit<Item, 'pages' | 'protocol' | 'clubs' | 'locked'> & { body: ItemBody; log?: { v: number; action: 'approve' | 'withdraw'; reason: string; at: string }[] };
 
 type Ctx = {

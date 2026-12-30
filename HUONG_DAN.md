@@ -168,7 +168,8 @@ Kho mã này công khai nên **không chứa giáo trình Break 100, 90, 80, Exp
 3. **Duyệt**: mọi mục nạp vào đều chờ duyệt. Mở từng mục để đọc, sửa chữ, rồi bấm Duyệt; hoặc lọc theo cấp độ rồi duyệt cả nhóm. Chưa duyệt mục nào thì app giữ giao diện Học và Tập như cũ.
 
 - **Sửa mục đang dùng**: học viên vẫn thấy bản cũ cho tới khi bản sửa được duyệt. Phiên tập đã ghi giữ mức đạt của lúc tập.
-- **Phần Claude soạn thêm** (phương án tình huống, bài liên quan, cách đo bài tập) có bộ lọc riêng ở trang duyệt. Bài có khung "Cần bạn chốt" là chỗ hai phần của giáo trình ghi mức đạt khác nhau.
+- **Hình mô phỏng, diễn giải và video**: nằm trong phần `guide` của từng mục trong file giáo trình. Hình vẽ dựng từ số liệu bằng `src/lib/simScene.ts`, hình golfer 3D ở `assets/motion/`. Sửa lời ở trang duyệt; đổi hình thì sửa file rồi nạp lại. Tình huống chỉ hiện sơ đồ trống trước khi học viên chọn, để không lộ đáp án.
+- **Phần Claude soạn thêm** (hình mô phỏng, diễn giải, video chọn thêm, phương án tình huống, bài liên quan, cách đo bài tập) có bộ lọc riêng ở trang duyệt. Bài có khung "Cần bạn chốt" là chỗ hai phần của giáo trình ghi mức đạt khác nhau.
 - **Thành viên**: mặc định ai đăng nhập cũng xem được. Bật "Chỉ thành viên xem được từ Break 100 trở lên" ở trang duyệt, rồi mở hạn cho từng người ở trang Tài khoản đăng ký. Newbie luôn miễn phí. App chưa có thanh toán.
 - **Chấm kết quả**: máy chủ chấm từ số liệu từng cú (`private.practice_result`), `src/lib/practiceRules.ts` có bản giống hệt để hiện khi mất mạng. Sửa một bên phải sửa bên kia.
 - **Kiểm tra**: `npm run test:academy`. Thêm `ACADEMY_CONTENT=<đường dẫn content.json>` để kiểm cả file giáo trình thật.

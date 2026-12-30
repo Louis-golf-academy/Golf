@@ -1,6 +1,12 @@
 // Mã YouTube của từng video học, dùng để lấy ảnh xem trước. Tra ngày 28/12/2026 từ trình phát trên chính trang của video,
 // hoặc từ kênh YouTube chính thức khi tiêu đề trùng nhau. Video không có trong bảng thì thẻ dùng ảnh của buổi học.
 const IDS: Record<string, string> = {
+  'https://www.titleist.com/videos/instruction/random-vs-block-practice': 'eTp4jAWDiCI',
+  'https://www.titleist.com/videos/instruction/lost-art-of-the-intermediate-wedge': 'shJZYW-y33Q',
+  'https://www.titleist.com/videos/instruction/improve-your-distance-control-with-your-wedges?instructor=Mark+Blackburn': 'ZKocglf3wrI',
+  'https://www.titleist.com/videos/instruction/short-game-routine-to-build-rhythm-and-feel': 'YmHtapMO8-Q',
+  'https://www.titleist.com/videos/instruction/bunker-line-drill': '5YvilO55u_A',
+  'https://www.titleist.com/videos/instruction/transition-drill-for-speed': 'FhZyr6AC6cY',
   'https://www.rickshiels.com/golf-videos/how-i-play-golf-every-shot-explained': '9Ll4dA4WE00',
   'https://www.rickshiels.com/golf-videos/7-things-i-wish-i-knew-as-a-beginner-golfer-common-mistakes': 'v_iLNvyVkpM',
   'https://www.rickshiels.com/golf-videos/how-to-swing-a-golf-club-simple-way': 'lJgy0_tM7so',
