@@ -1,5 +1,7 @@
 // Lấy các đoạn chữ sửa được trong một mục giáo trình, để trang duyệt hiện thành ô nhập (test: npm run test:academy).
-const LABELS: Record<string, string> = { title: 'Tiêu đề', kicker: 'Nhãn phần', text: 'Đoạn văn', label: 'Nhãn', caption: 'Chú thích hình', note: 'Ghi chú', q: 'Câu hỏi', why: 'Giải thích', how: 'Bước làm', gear: 'Dụng cụ', place: 'Nơi tập', safety: 'An toàn', url: 'Đường dẫn video', rows: 'Ô bảng', see: 'Nhìn hình', plain: 'Nói dễ hiểu' };
+import { tr } from '../i18n/core.ts';
+
+const LABELS: Record<string, string> = { get title() { return tr('Tiêu đề'); }, get kicker() { return tr('Nhãn phần'); }, get text() { return tr('Đoạn văn'); }, get label() { return tr('Nhãn'); }, get caption() { return tr('Chú thích hình'); }, get note() { return tr('Ghi chú'); }, get q() { return tr('Câu hỏi'); }, get why() { return tr('Giải thích'); }, get how() { return tr('Bước làm'); }, get gear() { return tr('Dụng cụ'); }, get place() { return tr('Nơi tập'); }, get safety() { return tr('An toàn'); }, get url() { return tr('Đường dẫn video'); }, get rows() { return tr('Ô bảng'); }, get see() { return tr('Nhìn hình'); }, get plain() { return tr('Nói dễ hiểu'); } };
 export type TextField = { path: (string | number)[]; label: string; value: string };
 
 /** Đi hết nội dung, bỏ qua hình và các mã máy dùng */

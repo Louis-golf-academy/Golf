@@ -1,4 +1,5 @@
 import type { ClubGroup, Level, ShotKind, Surface } from './types.ts';
+import { tr } from '../i18n/core.ts';
 
 /**
  * Mọi con số của luật chơi nằm ở đây để dễ chỉnh.
@@ -73,7 +74,7 @@ export const LIE: Partial<Record<Surface, LieRow>> = {
 export const DRIVER_OFF_DECK_SPREAD = 1.6;
 
 export const LEVELS: Record<Level, { label: string; /** thứ tự tee, 0 là xa nhất */ tee: number; distance: number; skill: number; /** số gậy kỳ vọng cộng thêm so với chuyên nghiệp */ extra: number }> = {
-  beginner: { label: 'Mới chơi', tee: 3, distance: 0.74, skill: 1.5, extra: 0.6 },
+  beginner: { get label() { return tr('Mới chơi'); }, tee: 3, distance: 0.74, skill: 1.5, extra: 0.6 },
   b100: { label: 'Break 100', tee: 2, distance: 0.87, skill: 1.25, extra: 0.45 },
   b90: { label: 'Break 90', tee: 1, distance: 1, skill: 1, extra: 0.3 },
   b80: { label: 'Break 80', tee: 0, distance: 1.07, skill: 0.78, extra: 0.15 },
@@ -100,7 +101,7 @@ export const DEFAULT_BAG: [id: string, name: string, group: ClubGroup, carry: nu
 /** Vòng cung khoảng cách tới cờ vẽ trên bản đồ (yard) */
 export const ARCS = [100, 150, 200, 250];
 
-export const KIND_LABEL: Record<ShotKind, string> = { full: 'Cú đầy', pitch: 'Pitch', chip: 'Chip', putt: 'Putt' };
+export const KIND_LABEL: Record<ShotKind, string> = { get full() { return tr('Cú đầy'); }, pitch: 'Pitch', chip: 'Chip', putt: 'Putt' };
 
 /** Strategy IQ của một cú: 100 khi mất dưới `free` gậy kỳ vọng so với lựa chọn tốt nhất, rồi giảm dần */
 export const IQ = { free: 0.03, scale: 0.35 };

@@ -51,7 +51,8 @@
     "test:auth": "node --test scripts/auth.test.mjs",
     "lint": "expo lint",
     "test:social": "node --test scripts/social/*.test.mjs",
-    "test:academy": "node --test scripts/academy.test.mjs"
+    "test:academy": "node --test scripts/academy.test.mjs",
+    "test:l10n": "node --test scripts/l10n.test.mjs"
   },
   "private": true
 }

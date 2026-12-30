@@ -3,6 +3,7 @@ import { DRILLS, type Skill } from '../content/drills.ts';
 import { totalsOf, type RoundResult } from '../sim/round.ts';
 import { passedBy } from './coach.ts';
 import type { ProgressState, Score } from './progressState.ts';
+import { tr } from '../i18n/core.ts';
 
 /** Phiên tập có mức đạt của giáo trình 5 cấp độ. `skill` theo danh mục của giáo trình */
 export type Measured = { drill: string; skill: string; date: string; hit: number; of: number; ok: boolean };
@@ -61,7 +62,7 @@ export function abilities(scores: ProgressState['scores'], rounds: Record<string
   const holes = recentHoles(rounds, limit);
   const tactics = holes.length ? totalsOf(holes, () => 0).iq : null;
 
-  return [...skill, { key: 'steady', label: 'Ổn định', value: steady }, { key: 'tactics', label: 'Chiến thuật', value: tactics }];
+  return [...skill, { key: 'steady', label: tr('Ổn định'), value: steady }, { key: 'tactics', label: tr('Chiến thuật'), value: tactics }];
 }
 
 export const abilitiesBefore = (scores: ProgressState['scores'], rounds: Record<string, RoundResult>, now = new Date(), measured: Measured[] = []) => abilities(scores, rounds, new Date(now.getTime() - BEFORE_DAYS * DAY), measured);

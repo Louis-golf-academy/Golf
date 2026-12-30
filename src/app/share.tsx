@@ -8,9 +8,12 @@ import { shareText } from '../lib/share';
 import { useAction, useSocial } from '../lib/social';
 import { rpc } from '../lib/socialApi';
 import { dateText, postLines, SOURCE, type PostBody } from '../lib/socialRules.ts';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 /** Xem trước thẻ rồi chọn ai được xem. `challenge`: kết quả thi đấu, máy chủ tự lấy điểm đã chốt */
 export default function ShareScreen() {
+  useLang();
   const { kind, data, challenge } = useLocalSearchParams<{ kind: string; data: string; challenge?: string }>();
   let post: PostBody | null = null;
   try {
@@ -21,13 +24,14 @@ export default function ShareScreen() {
   }
   return (
     <>
-      <Stack.Screen options={{ title: 'Chia sẻ thành tích' }} />
-      <Gate>{post ? <Preview post={post} challenge={challenge} /> : <Text style={[ui.text, { padding: 24 }]}>Không đọc được kết quả này.</Text>}</Gate>
+      <Stack.Screen options={{ title: tr('Chia sẻ thành tích') }} />
+      <Gate>{post ? <Preview post={post} challenge={challenge} /> : <Text style={[ui.text, { padding: 24 }]}>{tr('Không đọc được kết quả này.')}</Text>}</Gate>
     </>
   );
 }
 
 function Preview({ post, challenge }: { post: PostBody; challenge?: string }) {
+  useLang();
   const { profile } = useSocial();
   const { busy, error, run } = useAction();
   const [friends, setFriends] = useState(false);
@@ -47,7 +51,7 @@ function Preview({ post, challenge }: { post: PostBody; challenge?: string }) {
     if (Platform.OS === 'web') {
       const url = drawCard(post, name, at);
       setImage(url);
-      if (!(await sendImage(url))) setNote('Nhấn giữ vào ảnh để lưu hoặc gửi đi.');
+      if (!(await sendImage(url))) setNote(tr('Nhấn giữ vào ảnh để lưu hoặc gửi đi.'));
       return;
     }
     await shareText([`${x.title}: ${x.big}`, x.sub, `${SOURCE[post.kind]} · ${dateText(at)}`, name, 'ALOUIS GOLF'].filter(Boolean).join('\n'));
@@ -67,28 +71,28 @@ function Preview({ post, challenge }: { post: PostBody; challenge?: string }) {
         </View>
         {posted ? (
           <Text style={ui.head} accessibilityLiveRegion="polite">
-            {friends ? 'Đã đăng cho bạn bè.' : 'Đã lưu, chỉ mình bạn thấy.'}
+            {friends ? tr('Đã đăng cho bạn bè.') : tr('Đã lưu, chỉ mình bạn thấy.')}
           </Text>
         ) : (
           <>
-            <Text style={ui.section}>Ai được xem</Text>
+            <Text style={ui.section}>{tr('Ai được xem')}</Text>
             <View style={{ gap: 8 }} accessibilityRole="radiogroup">
-              <Radio on={!friends} title="Riêng tư" note="Chỉ mình tôi" onPress={() => setFriends(false)} />
-              <Radio on={friends} title="Bạn bè" note="Chỉ bạn đã kết nối" onPress={() => setFriends(true)} />
+              <Radio on={!friends} title={tr('Riêng tư')} note={tr('Chỉ mình tôi')} onPress={() => setFriends(false)} />
+              <Radio on={friends} title={tr('Bạn bè')} note={tr('Chỉ bạn đã kết nối')} onPress={() => setFriends(true)} />
             </View>
           </>
         )}
         <ErrorText text={error} />
         <View style={ui.card}>
-          <Text style={ui.head}>Gửi ra ngoài app</Text>
-          <Text style={ui.muted}>Đã gửi ra ngoài thì không thu hồi được. Thẻ không có email, mã golfer hay vị trí của bạn.</Text>
-          <Check on={named} onPress={() => { setNamed(!named); setImage(null); }} title={`Ghi tên tôi trên thẻ: ${profile!.name}`} />
-          <Btn quiet icon="share-outline" text={Platform.OS === 'web' ? 'Tạo ảnh thẻ' : 'Gửi kết quả'} onPress={send} />
+          <Text style={ui.head}>{tr('Gửi ra ngoài app')}</Text>
+          <Text style={ui.muted}>{tr('Đã gửi ra ngoài thì không thu hồi được. Thẻ không có email, mã golfer hay vị trí của bạn.')}</Text>
+          <Check on={named} onPress={() => { setNamed(!named); setImage(null); }} title={tr('Ghi tên tôi trên thẻ: {0}', profile!.name)} />
+          <Btn quiet icon="share-outline" text={Platform.OS === 'web' ? tr('Tạo ảnh thẻ') : tr('Gửi kết quả')} onPress={send} />
           {!!note && <Text style={ui.text}>{note}</Text>}
-          {image && <Image source={{ uri: image }} style={{ width: '100%', aspectRatio: 1, borderRadius: 12 }} accessibilityLabel={`Ảnh thẻ thành tích: ${x.title}, ${x.big}`} />}
+          {image && <Image source={{ uri: image }} style={{ width: '100%', aspectRatio: 1, borderRadius: 12 }} accessibilityLabel={tr('Ảnh thẻ thành tích: {0}, {1}', x.title, x.big)} />}
         </View>
       </ScrollView>
-      <Footer>{posted ? <Btn text="Xong" onPress={() => router.back()} /> : <Btn disabled={busy} text={busy ? 'Đang lưu…' : friends ? 'Đăng cho bạn bè' : 'Lưu riêng tư'} onPress={save} />}</Footer>
+      <Footer>{posted ? <Btn text={tr('Xong')} onPress={() => router.back()} /> : <Btn disabled={busy} text={busy ? tr('Đang lưu…') : friends ? tr('Đăng cho bạn bè') : tr('Lưu riêng tư')} onPress={save} />}</Footer>
     </View>
   );
 }

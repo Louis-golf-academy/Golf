@@ -3,17 +3,20 @@ import * as Crypto from 'expo-crypto';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import type { Page } from '../content';
-import { applyReply, editSession, mergeSessions, newSession, type CaseOption, type Catalog, type Item, type Session, type Sessions } from './academyRules.ts';
+import { applyReply, editSession, localize, mergeSessions, newSession, type CaseOption, type Catalog, type Item, type Overlay, type Session, type Sessions } from './academyRules.ts';
+import { useLang } from '../i18n/useLang';
+import { withTexts, type Texts } from './l10nTexts.ts';
 import type { Protocol, SessionData } from './practiceRules.ts';
 import type { Sim, ThumbSim } from './simScene.ts';
 import { SocialError, rpc, socialEnabled } from './socialApi';
+import { track } from './track';
 
 /** Hình mô phỏng, lời diễn giải và video chọn thêm cho một mục */
 export type Guide = { sim: Sim; see: string; plain: string; videos: { title: string; url: string; note?: string }[]; thumb?: ThumbSim };
 /** Phần thêm cho từng bài con. Bài đã có hình trong giáo trình thì không có `sim` */
 export type PageGuide = Omit<Guide, 'sim' | 'see' | 'thumb'> & { sim?: Sim; see?: string };
 export type ItemBody = { pages?: (Page & { guide?: PageGuide })[]; case?: { q: string; options: CaseOption[] }; protocol?: Protocol; guide?: Guide };
-export type FullItem = Omit<Item, 'pages' | 'protocol' | 'clubs' | 'locked'> & { body: ItemBody; log?: { v: number; action: 'approve' | 'withdraw'; reason: string; at: string }[] };
+export type FullItem = Omit<Item, 'pages' | 'protocol' | 'clubs' | 'locked'> & { body: ItemBody; /** Đang hiện bản gốc vì chưa có bản dịch dùng được */ source?: boolean; log?: { v: number; action: 'approve' | 'withdraw'; reason: string; at: string }[] };
 
 type Ctx = {
   /** Máy chủ chưa có giáo trình, hoặc chưa duyệt mục nào: app chạy như trước khi có tính năng này */
@@ -45,7 +48,9 @@ const read = async <T,>(key: string): Promise<T | null> => {
 /** Giáo trình 5 cấp độ và phiên tập. Phiên tập luôn ghi trên máy trước nên mất mạng ở sân vẫn tập được */
 export function AcademyProvider({ userId, children }: { userId: string | null; children: ReactNode }) {
   const on = socialEnabled;
+  const lang = useLang();
   const own = `${KEY}/${userId ?? 'x'}`;
+  const [over, setOver] = useState<{ lang: string; texts: Overlay | null }>({ lang: 'vi', texts: null });
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [sessions, setSessions] = useState<Sessions>({});
   const [ready, setReady] = useState(false);
@@ -68,6 +73,28 @@ export function AcademyProvider({ userId, children }: { userId: string | null; c
       // Mất mạng thì dùng danh mục đã lưu; máy chủ chưa có thì giữ trống
     }
   }, [on, own]);
+
+  /** Bản dịch của danh mục, tải riêng nên đổi ngôn ngữ không tải lại giáo trình */
+  useEffect(() => {
+    if (!on || lang === 'vi' || !catalog?.items.length) return;
+    let live = true;
+    const key = `${own}/l10n/${lang}`;
+    (async () => {
+      const old = await read<Overlay>(key);
+      if (live && old) setOver({ lang, texts: old });
+      try {
+        const texts = await rpc<Overlay>('l10n_catalog', { p_locale: lang });
+        if (live) setOver({ lang, texts });
+        AsyncStorage.setItem(key, JSON.stringify(texts)).catch(() => {});
+      } catch {
+        // Giữ bản đã lưu; chưa có thì hiện bản gốc kèm nhãn
+        if (live && !old) setOver({ lang, texts: null });
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [on, own, lang, catalog]);
 
   /** Gửi lần lượt từng phiên còn chờ */
   const send = useCallback(async () => {
@@ -145,28 +172,44 @@ export function AcademyProvider({ userId, children }: { userId: string | null; c
   const loadItem = useCallback(
     async (id: string) => {
       const key = `${own}/item/${id}`;
+      const textKey = `${own}/item-${lang}/${id}`;
+      const translated = async (it: FullItem, saved: boolean): Promise<FullItem> => {
+        if (lang === 'vi') return it;
+        let t = await (saved ? read<{ sv: number; texts: Texts }>(textKey) : texts);
+        if (t === undefined) t = await read<{ sv: number; texts: Texts }>(textKey);
+        else if (!saved) AsyncStorage.setItem(textKey, JSON.stringify(t)).catch(() => {});
+        if (!t || t.sv !== it.v) {
+          track('translation_fallback', { entity_id: id, version: it.v, category: t ? 'stale' : 'missing' }, `${id}:${lang}`);
+          return { ...it, source: true };
+        }
+        const { title, summary, ...body } = withTexts({ title: it.title, summary: it.summary, ...it.body }, t.texts);
+        return { ...it, title, summary, body };
+      };
+      const texts = lang === 'vi' ? null : rpc<{ sv: number; texts: Texts } | null>('l10n_item', { p_id: id, p_locale: lang }).catch(() => undefined);
       try {
         const it = await rpc<FullItem>('academy_item', { p_id: id });
         AsyncStorage.setItem(key, JSON.stringify(it)).catch(() => {});
-        return it;
+        return await translated(it, false);
       } catch (e) {
         // Bài đã mở trước đó vẫn đọc được khi mất mạng. Hết hạn hoặc bị gỡ thì không
         const old = e instanceof SocialError && e.code === 'NETWORK' ? await read<FullItem>(key) : null;
-        if (old) return old;
+        if (old) return translated(old, true);
         AsyncStorage.removeItem(key).catch(() => {});
         throw e;
       }
     },
-    [own],
+    [own, lang],
   );
 
   const start = useCallback(
-    (d: Item, unit: 'm' | 'yd') => {
+    (shown: Item, unit: 'm' | 'yd') => {
       const id = Crypto.randomUUID();
+      // Phiên luôn cất theo bản gốc, để đổi ngôn ngữ vẫn là cùng một bài
+      const d = catalog?.items.find((i) => i.id === shown.id) ?? shown;
       change((s) => ({ ...s, [id]: newSession(id, { ...d, protocol: d.protocol! }, unit) }));
       return id;
     },
-    [change],
+    [change, catalog],
   );
   const edit = useCallback((id: string, data: SessionData, status?: Session['status']) => change((s) => (s[id] ? { ...s, [id]: editSession(s[id], data, status) } : s)), [change]);
   const retry = useCallback((id: string) => change((s) => ({ ...s, [id]: { ...s[id], error: undefined, pending: true } })), [change]);
@@ -176,9 +219,15 @@ export function AcademyProvider({ userId, children }: { userId: string | null; c
   }, [on, change]);
 
   const value = useMemo<Ctx>(() => {
-    const items = catalog?.items ?? [];
-    return { off: !items.length, catalog, items, byId: new Map(items.map((i) => [i.id, i])), refresh, loadItem, sessions, ready, start, edit, retry, clearSessions };
-  }, [catalog, sessions, ready, refresh, loadItem, start, edit, retry, clearSessions]);
+    const raw = catalog?.items ?? [];
+    const items = lang === 'vi' ? raw : localize(raw, over.lang === lang ? over.texts : null);
+    const byId = new Map(items.map((i) => [i.id, i]));
+    const shown: Sessions = lang === 'vi' ? sessions : Object.fromEntries(Object.entries(sessions).map(([k, s]) => {
+      const i = byId.get(s.drill);
+      return [k, i && !i.source && i.v === s.v && i.protocol ? { ...s, title: i.title, protocol: i.protocol } : s];
+    }));
+    return { off: !items.length, catalog, items, byId, refresh, loadItem, sessions: shown, ready, start, edit, retry, clearSessions };
+  }, [catalog, over, lang, sessions, ready, refresh, loadItem, start, edit, retry, clearSessions]);
   return <AcademyContext.Provider value={value}>{children}</AcademyContext.Provider>;
 }
 export function useAcademy() {

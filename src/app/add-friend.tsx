@@ -11,14 +11,17 @@ import { shareLink, shareText } from '../lib/share';
 import { useAction, useLoad, useSocial } from '../lib/social';
 import { rpc } from '../lib/socialApi';
 import { dateText, type Person, type Relation } from '../lib/socialRules.ts';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 type Found = Person & { relation: Relation };
-const RELATION: Partial<Record<Relation, string>> = { friend: 'Đã là bạn', sent: 'Đã gửi lời mời', self: 'Đây là bạn' };
+const RELATION: Partial<Record<Relation, string>> = { get friend() { return tr('Đã là bạn'); }, get sent() { return tr('Đã gửi lời mời'); }, get self() { return tr('Đây là bạn'); } };
 
 export default function AddFriend() {
+  useLang();
   return (
     <>
-      <Stack.Screen options={{ title: 'Thêm bạn' }} />
+      <Stack.Screen options={{ title: tr('Thêm bạn') }} />
       <Gate>
         <Add />
       </Gate>
@@ -27,6 +30,7 @@ export default function AddFriend() {
 }
 
 function Add() {
+  useLang();
   const { profile, refresh } = useSocial();
   const code = profile!.code;
   const mine = useLoad(useCallback(async () => ({ link: await readMine(code) }), [code]));
@@ -48,7 +52,7 @@ function Add() {
     });
   const create = () => link.run(async () => mine.set({ link: await saveMine(code, await rpc<string>('invite_create')) }));
   const revoke = () =>
-    confirmDestructive('Thu hồi link mời', 'Thu hồi link? Ai chưa bấm vào link hoặc mã QR này sẽ không dùng được nữa.', 'Thu hồi', () =>
+    confirmDestructive(tr('Thu hồi link mời'), tr('Thu hồi link? Ai chưa bấm vào link hoặc mã QR này sẽ không dùng được nữa.'), tr('Thu hồi'), () =>
       link.run(async () => {
         await rpc('invite_revoke');
         mine.set({ link: await saveMine(code, null) });
@@ -59,44 +63,44 @@ function Add() {
     <LoadPage from={mine}>
       {({ link: my }) => (
         <>
-          <Field label="Nhập mã golfer của bạn bè" value={q} onChangeText={setQ} placeholder="AL-8N4K2T, hoặc tên" autoCapitalize="characters" returnKeyType="search" onSubmitEditing={search} />
-          <Btn icon="search" text={find.busy ? 'Đang tìm…' : 'Tìm'} disabled={find.busy || q.trim().length < 3} onPress={search} />
+          <Field label={tr('Nhập mã golfer của bạn bè')} value={q} onChangeText={setQ} placeholder={tr('AL-8N4K2T, hoặc tên')} autoCapitalize="characters" returnKeyType="search" onSubmitEditing={search} />
+          <Btn icon="search" text={find.busy ? tr('Đang tìm…') : tr('Tìm')} disabled={find.busy || q.trim().length < 3} onPress={search} />
           <ErrorText text={find.error} />
-          {found?.length === 0 && <Text style={ui.muted}>Không tìm thấy. Kiểm tra lại mã. Tìm theo tên chỉ ra những người đã bật cho phép.</Text>}
+          {found?.length === 0 && <Text style={ui.muted}>{tr('Không tìm thấy. Kiểm tra lại mã. Tìm theo tên chỉ ra những người đã bật cho phép.')}</Text>}
           {found?.map((f) => (
             <View key={f.code} style={[ui.card, { paddingVertical: 10 }]}>
               <PersonRow name={f.name} sub={f.code}>
-                {RELATION[f.relation] ? <Text style={ui.muted}>{RELATION[f.relation]}</Text> : <Btn small disabled={find.busy} text={f.relation === 'received' ? 'Đồng ý kết bạn' : 'Kết bạn'} onPress={() => ask(f)} />}
+                {RELATION[f.relation] ? <Text style={ui.muted}>{RELATION[f.relation]}</Text> : <Btn small disabled={find.busy} text={f.relation === 'received' ? tr('Đồng ý kết bạn') : tr('Kết bạn')} onPress={() => ask(f)} />}
               </PersonRow>
             </View>
           ))}
 
-          <Section title="Mời bạn tới app" />
+          <Section title={tr('Mời bạn tới app')} />
           <View style={[ui.card, { alignItems: 'center' }]}>
-            <Text style={ui.muted}>Mã golfer của bạn</Text>
+            <Text style={ui.muted}>{tr('Mã golfer của bạn')}</Text>
             <Text style={[ui.big, { fontSize: 30, lineHeight: 38 }]} selectable>
               {code}
             </Text>
             {my ? (
               <>
                 <Qr text={inviteUrl(my.token)} />
-                <Text style={[ui.muted, { textAlign: 'center' }]}>Bạn của bạn quét mã này bằng camera, hoặc bấm link. Chỉ gửi cho người bạn biết. Hết hạn {dateText(new Date(my.until).toISOString())}.</Text>
+                <Text style={[ui.muted, { textAlign: 'center' }]}>{tr('Bạn của bạn quét mã này bằng camera, hoặc bấm link. Chỉ gửi cho người bạn biết. Hết hạn {0}.', dateText(new Date(my.until).toISOString()))}</Text>
               </>
             ) : (
-              <Text style={[ui.muted, { textAlign: 'center' }]}>Tạo link mời kèm mã QR. Ai mở link và đồng ý sẽ thành bạn của bạn. Link dùng được 7 ngày và thu hồi được.</Text>
+              <Text style={[ui.muted, { textAlign: 'center' }]}>{tr('Tạo link mời kèm mã QR. Ai mở link và đồng ý sẽ thành bạn của bạn. Link dùng được 7 ngày và thu hồi được.')}</Text>
             )}
           </View>
           <ErrorText text={link.error} />
           {!!note && <Text style={[ui.text, { fontWeight: '700' }]} accessibilityLiveRegion="polite">{note}</Text>}
           {my ? (
             <>
-              <Btn icon="share-social" text="Gửi link mời" onPress={async () => setNote((await shareLink(`${profile!.name} mời bạn chơi golf trên ALOUIS GOLF`, inviteUrl(my.token))) ? 'Đã chép link mời.' : null)} />
-              <Btn quiet danger text="Thu hồi link này" disabled={link.busy} onPress={revoke} />
+              <Btn icon="share-social" text={tr('Gửi link mời')} onPress={async () => setNote((await shareLink(tr('{0} mời bạn chơi golf trên ALOUIS GOLF', profile!.name), inviteUrl(my.token))) ? tr('Đã chép link mời.') : null)} />
+              <Btn quiet danger text={tr('Thu hồi link này')} disabled={link.busy} onPress={revoke} />
             </>
           ) : (
-            <Btn icon="link" text={link.busy ? 'Đang tạo…' : 'Tạo link mời và mã QR'} disabled={link.busy} onPress={create} />
+            <Btn icon="link" text={link.busy ? tr('Đang tạo…') : tr('Tạo link mời và mã QR')} disabled={link.busy} onPress={create} />
           )}
-          <Btn quiet icon="copy-outline" text="Gửi mã golfer" onPress={async () => setNote((await shareText(code)) ? 'Đã chép mã.' : null)} />
+          <Btn quiet icon="copy-outline" text={tr('Gửi mã golfer')} onPress={async () => setNote((await shareText(code)) ? tr('Đã chép mã.') : null)} />
         </>
       )}
     </LoadPage>

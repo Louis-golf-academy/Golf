@@ -2,11 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { redrawn } from '../../content/figures';
-import { MOTION } from '../../content/motion';
+import { figureOf } from '../../content/figures';
 import { buildScene, type BarsSim, type Label, type Mover, type Sim } from '../../lib/simScene.ts';
 import { colors, radius } from '../../lib/theme';
 import { ui } from '../social/ui';
+import { decimal, tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 const base64 = (s: string) => btoa(s);
 const INK: Record<string, string> = { good: '#8A5200', ok: '#1558A8', bad: '#B3261E', info: '#fff', dark: '#fff', plain: '#24412F' };
@@ -21,7 +22,8 @@ export function SimFigure({ sim, label }: { sim: Sim; label: string }) {
 }
 
 function Still({ src, label }: { src: string; label: string }) {
-  const pic = MOTION[src] ?? redrawn[src];
+  useLang();
+  const pic = figureOf(src);
   if (!pic) return null;
   return (
     <View style={st.frame}>
@@ -31,7 +33,8 @@ function Still({ src, label }: { src: string; label: string }) {
 }
 
 function Drawn({ sim, label }: { sim: Sim; label: string }) {
-  const scene = useMemo(() => buildScene(sim)!, [sim]);
+  const lang = useLang();
+  const scene = useMemo(() => buildScene(sim)!, [sim, lang]);
   const uri = useMemo(() => `data:image/svg+xml;base64,${base64(scene.svg)}`, [scene]);
   const [width, setWidth] = useState(0);
   const [clock] = useState(() => new Animated.Value(1));
@@ -56,7 +59,7 @@ function Drawn({ sim, label }: { sim: Sim; label: string }) {
   }, [play]);
   const k = width / scene.w;
   return (
-    <Pressable onPress={play} disabled={!scene.total} accessibilityRole={scene.total ? 'button' : 'image'} accessibilityLabel={scene.total ? `${label}. Bấm để xem lại` : label} style={st.frame} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+    <Pressable onPress={play} disabled={!scene.total} accessibilityRole={scene.total ? 'button' : 'image'} accessibilityLabel={scene.total ? tr('{0}. Bấm để xem lại', label) : label} style={st.frame} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <Image source={uri} style={{ width: '100%', aspectRatio: scene.w / scene.h }} contentFit="fill" />
       {width > 0 && scene.movers.map((m, i) => <Moving key={i} m={m} k={k} clock={clock} total={scene.total + 200} />)}
       {width > 0 && scene.labels.map((l, i) => <Tag key={i} l={l} k={k} />)}
@@ -130,7 +133,7 @@ function Bars({ sim }: { sim: BarsSim }) {
         <View key={r.name} style={{ gap: 4 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
             <Text style={[ui.strong, { flex: 1 }]}>{r.name}</Text>
-            <Text style={ui.strong}>{r.text ?? String(r.v).replace('.', ',')}</Text>
+            <Text style={ui.strong}>{r.text ?? decimal(r.v)}</Text>
           </View>
           <View style={st.track}>
             <View style={{ width: `${Math.max(2, Math.min(100, (r.v / max) * 100))}%`, height: '100%', borderRadius: 6, backgroundColor: r.tone === 'bad' ? '#D9573F' : r.tone === 'ok' ? '#3B7FC4' : colors.greenMid }} />

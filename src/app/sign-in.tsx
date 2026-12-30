@@ -4,11 +4,15 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Field } from '../components/Field';
+import { LocaleButton } from '../components/LocaleButton';
 import { appleAvailable, signIn, signInWithApple, signInWithGoogle, signUp } from '../lib/auth';
 import { authMessage, passwordError, usernameError } from '../lib/authRules';
 import { colors, radius } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 export default function SignIn() {
+  useLang();
   const insets = useSafeAreaInsets();
   const [creating, setCreating] = useState(false);
   const [username, setUsername] = useState('');
@@ -37,7 +41,7 @@ export default function SignIn() {
   };
 
   const submit = () => {
-    const problem = creating ? usernameError(username) ?? passwordError(password, repeat) : !username.trim() || !password ? 'Hãy nhập tên tài khoản và mật khẩu.' : null;
+    const problem = creating ? usernameError(username) ?? passwordError(password, repeat) : !username.trim() || !password ? tr('Hãy nhập tên tài khoản và mật khẩu.') : null;
     if (problem) return setError(problem);
     run(() => (creating ? signUp(username, password) : signIn(username, password)));
   };
@@ -51,13 +55,16 @@ export default function SignIn() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.green }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[st.page, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 }]}>
+        <View style={{ alignItems: 'flex-end' }}>
+          <LocaleButton from="sign-in" />
+        </View>
         <Text style={st.brand}>LOUIS GOLF ACADEMY</Text>
-        <Text style={st.heading}>{creating ? 'Tạo tài khoản' : 'Đăng nhập'}</Text>
+        <Text style={st.heading}>{creating ? tr('Tạo tài khoản') : tr('Đăng nhập')}</Text>
 
         <View style={st.card}>
-          <Field label="Tên tài khoản" value={username} onChangeText={setUsername} placeholder="Ví dụ: minh.golf" autoComplete="username" textContentType="username" />
+          <Field label={tr('Tên tài khoản')} value={username} onChangeText={setUsername} placeholder={tr('Ví dụ: minh.golf')} autoComplete="username" textContentType="username" />
           <Field
-            label="Mật khẩu"
+            label={tr('Mật khẩu')}
             secret
             value={password}
             onChangeText={setPassword}
@@ -67,8 +74,8 @@ export default function SignIn() {
           />
           {creating && (
             <>
-              <Field label="Nhập lại mật khẩu" secret value={repeat} onChangeText={setRepeat} autoComplete="new-password" textContentType="newPassword" onSubmitEditing={submit} />
-              <Text style={st.hint}>Hãy ghi nhớ mật khẩu. Tài khoản này không gắn với email nên bạn không thể tự lấy lại mật khẩu khi quên.</Text>
+              <Field label={tr('Nhập lại mật khẩu')} secret value={repeat} onChangeText={setRepeat} autoComplete="new-password" textContentType="newPassword" onSubmitEditing={submit} />
+              <Text style={st.hint}>{tr('Hãy ghi nhớ mật khẩu. Tài khoản này không gắn với email nên bạn không thể tự lấy lại mật khẩu khi quên.')}</Text>
             </>
           )}
           {!!error && (
@@ -77,18 +84,18 @@ export default function SignIn() {
             </Text>
           )}
           <Pressable onPress={submit} disabled={busy} style={({ pressed }) => [st.main, (pressed || busy) && { opacity: 0.8 }]} accessibilityRole="button">
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={st.mainText}>{creating ? 'Tạo tài khoản' : 'Đăng nhập'}</Text>}
+            {busy ? <ActivityIndicator color="#fff" /> : <Text style={st.mainText}>{creating ? tr('Tạo tài khoản') : tr('Đăng nhập')}</Text>}
           </Pressable>
-          {!creating && <Text style={st.hint}>Quên mật khẩu? Liên hệ học viện để được đặt lại.</Text>}
+          {!creating && <Text style={st.hint}>{tr('Quên mật khẩu? Liên hệ học viện để được đặt lại.')}</Text>}
 
           <View style={st.orRow}>
             <View style={st.line} />
-            <Text style={st.hint}>hoặc</Text>
+            <Text style={st.hint}>{tr('hoặc')}</Text>
             <View style={st.line} />
           </View>
           <Pressable onPress={() => run(signInWithGoogle)} disabled={busy} style={({ pressed }) => [st.google, pressed && { opacity: 0.8 }]} accessibilityRole="button">
             <Ionicons name="logo-google" size={18} color={colors.ink} />
-            <Text style={st.googleText}>Tiếp tục với Google</Text>
+            <Text style={st.googleText}>{tr('Tiếp tục với Google')}</Text>
           </Pressable>
           {apple && (
             <AppleAuthentication.AppleAuthenticationButton
@@ -102,7 +109,7 @@ export default function SignIn() {
         </View>
 
         <Pressable onPress={switchMode} disabled={busy} style={st.switch} accessibilityRole="button">
-          <Text style={st.switchText}>{creating ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Tạo tài khoản'}</Text>
+          <Text style={st.switchText}>{creating ? tr('Đã có tài khoản? Đăng nhập') : tr('Chưa có tài khoản? Tạo tài khoản')}</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>

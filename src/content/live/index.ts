@@ -2,6 +2,7 @@ import newsSeed from './news-seed.json';
 import resultSeed from './results.json';
 import tournamentSeed from './tournaments.json';
 import type { VideoFeed } from './videos';
+import { dateOf, lang, monthName, tr, type Country } from '../../i18n/core.ts';
 
 export * from './remix';
 export * from './videos';
@@ -18,6 +19,12 @@ export type NewsItem = {
   publishedAt: string | null;
   image?: string;
 };
+const US_SOURCES = new Set(['ESPN', 'CBS Sports']);
+export const isLocalNews = (i: Pick<NewsItem, 'region' | 'source'>, country: Country) => (country === 'VN' ? i.region === 'vn' : US_SOURCES.has(i.source));
+
+/** Tiêu đề giữ nguyên ngôn ngữ của nguồn, nên báo trước khi khác ngôn ngữ app */
+export const foreignLabel = (of: 'vi' | 'en') => (of === lang() ? '' : of === 'en' ? tr('Tiếng Anh') : tr('Tiếng Việt'));
+
 export type NewsFeed = { generatedAt: string; items: NewsItem[] };
 
 /** Có ngày chính thức thì dùng start/end (YYYY-MM-DD), chưa có thì chỉ dùng month (YYYY-MM) */
@@ -80,10 +87,14 @@ export function tournamentStatus(t: Tournament, now = new Date()): 'live' | 'upc
 export function tournamentDate(t: Pick<Tournament, 'start' | 'end' | 'month'>) {
   if (!t.start) {
     const [y, m] = (t.month ?? '').split('-');
-    return `Tháng ${Number(m)}/${y}`;
+    return lang() === 'en' ? `${monthName(Number(m))} ${y}` : tr('Tháng {0}/{1}', Number(m), y);
   }
   const [y, m, d] = t.start.split('-').map(Number);
   const [, em, ed] = (t.end ?? t.start).split('-').map(Number);
+  if (lang() === 'en') {
+    const from = `${monthName(m)} ${d}`;
+    return m === em ? (d === ed ? `${from}, ${y}` : `${from}–${ed}, ${y}`) : `${from} – ${monthName(em)} ${ed}, ${y}`;
+  }
   if (m === em) return d === ed ? `${d}/${m}/${y}` : `${d}–${ed}/${m}/${y}`;
   return `${d}/${m}–${ed}/${em}/${y}`;
 }
@@ -96,10 +107,9 @@ export const byDate = (a: Tournament, b: Tournament) =>
 
 export function timeAgo(iso: string, now = Date.now()) {
   const min = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));
-  if (min < 1) return 'Vừa xong';
-  if (min < 60) return `${min} phút trước`;
-  if (min < 1440) return `${Math.floor(min / 60)} giờ trước`;
-  if (min < 10080) return `${Math.floor(min / 1440)} ngày trước`;
-  const d = new Date(iso);
-  return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+  if (min < 1) return tr('Vừa xong');
+  if (min < 60) return tr('{0} phút trước', min);
+  if (min < 1440) return tr('{0} giờ trước', Math.floor(min / 60));
+  if (min < 10080) return tr('{0} ngày trước', Math.floor(min / 1440));
+  return dateOf(new Date(iso));
 }

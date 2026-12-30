@@ -12,6 +12,8 @@ import { colors, radius } from '../../lib/theme';
 import { ProgressBar } from '../ProgressBar';
 import { ui, type IconName } from '../social/ui';
 import { Thumb } from './Thumb';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 export const skillPhoto = (skill: string) => lessonPhoto(SKILL_LESSON[skill] ?? 1);
 export const openItem = (i: Pick<Item, 'id' | 'type'>) => router.push(i.type === 'drill' ? { pathname: '/exercise/[id]', params: { id: i.id } } : { pathname: '/study/[id]', params: { id: i.id } });
@@ -19,6 +21,7 @@ export const openStep = (s: Step) => router.push({ pathname: `/${s.kind}/[id]`, 
 
 /** Một mục trong danh sách. Buổi học có ảnh sân, mục khác có ảnh nhỏ đúng nội dung của nó */
 export function ItemRow({ item, snippet }: { item: Item; snippet?: string | null }) {
+  useLang();
   const { done, marks, picks } = useProgress();
   const p = itemProgress(item, done);
   const seen = item.type === 'case' ? !!picks[item.id] : p === 1;
@@ -26,13 +29,11 @@ export function ItemRow({ item, snippet }: { item: Item; snippet?: string | null
     <Pressable onPress={() => openItem(item)} accessibilityRole="button" style={({ pressed }) => [st.card, pressed && { opacity: 0.8 }]}>
       {item.type === 'session' || item.type === 'expert' ? <Image source={skillPhoto(item.skill)} style={st.photo} contentFit="cover" /> : <Thumb item={item} />}
       <View style={{ flex: 1, gap: 3 }}>
-        <Text style={st.label}>{itemLabel(item)}</Text>
+        <Text style={st.label}>{itemLabel(item)}{item.source ? ` · ${tr('Tiếng Việt')}` : ''}</Text>
         <Text style={st.title}>{item.title}</Text>
         {item.protocol ? (
           <>
-            <Text style={ui.muted}>
-              {item.protocol.minutes} phút · {item.protocol.place}
-            </Text>
+            <Text style={ui.muted}>{tr('{0} phút · {1}', item.protocol.minutes, item.protocol.place)}</Text>
             <Text style={ui.muted}>{needText(item.protocol)}</Text>
           </>
         ) : (
@@ -44,14 +45,15 @@ export function ItemRow({ item, snippet }: { item: Item; snippet?: string | null
         )}
         {item.pages > 1 && p > 0 && <ProgressBar value={p} height={4} />}
       </View>
-      {marks[item.id]?.on && <Ionicons name="bookmark" size={18} color={colors.gold} accessibilityLabel="Đã lưu" />}
-      <Ionicons name={item.locked ? 'lock-closed' : seen ? 'checkmark-circle' : 'chevron-forward'} size={item.locked || seen ? 20 : 18} color={seen && !item.locked ? colors.greenMid : colors.muted} accessibilityLabel={item.locked ? 'Dành cho thành viên' : seen ? 'Đã xem' : undefined} />
+      {marks[item.id]?.on && <Ionicons name="bookmark" size={18} color={colors.gold} accessibilityLabel={tr('Đã lưu')} />}
+      <Ionicons name={item.locked ? 'lock-closed' : seen ? 'checkmark-circle' : 'chevron-forward'} size={item.locked || seen ? 20 : 18} color={seen && !item.locked ? colors.greenMid : colors.muted} accessibilityLabel={item.locked ? tr('Dành cho thành viên') : seen ? tr('Đã xem') : undefined} />
     </Pressable>
   );
 }
 
 /** Buổi học Newbie, có sẵn trong app */
 export function LessonRow({ id, note }: { id: number; note?: string }) {
+  useLang();
   const l = getLesson(id);
   const { lessonProgress } = useProgress();
   if (!l) return null;
@@ -60,7 +62,7 @@ export function LessonRow({ id, note }: { id: number; note?: string }) {
     <Pressable onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(id) } })} accessibilityRole="button" style={({ pressed }) => [st.card, pressed && { opacity: 0.8 }]}>
       <Image source={lessonPhoto(id)} style={st.photo} contentFit="cover" />
       <View style={{ flex: 1, gap: 3 }}>
-        <Text style={st.label}>Newbie · Buổi {id}</Text>
+        <Text style={st.label}>{tr('Newbie · Buổi {0}', id)}</Text>
         <Text style={st.title}>{niceTitle(l.title)}</Text>
         {!!note && <Text style={ui.muted}>{note}</Text>}
         {p > 0 && <ProgressBar value={p} height={4} />}
@@ -95,6 +97,7 @@ export const TONE: Record<Verdict, { bg: string; ink: string; icon: IconName }> 
 };
 
 export function SessionRow({ s }: { s: Session }) {
+  useLang();
   const v = s.result && VERDICT[s.result.verdict];
   const open = s.status === 'in_progress';
   return (
@@ -103,10 +106,10 @@ export function SessionRow({ s }: { s: Session }) {
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={st.title}>{s.title}</Text>
         <Text style={ui.muted}>
-          {dateText(s.started)} · {open ? 'Đang ghi dở' : v?.label}
+          {dateText(s.started)} · {open ? tr('Đang ghi dở') : v?.label}
           {!open && s.result?.hit !== undefined ? ` ${s.result.hit}/${s.result.n}` : ''}
         </Text>
-        {s.pending && <Text style={st.unsent}>{s.error ? 'Máy chủ chưa nhận phiên này' : 'Chưa đồng bộ, đã lưu trên máy'}</Text>}
+        {s.pending && <Text style={st.unsent}>{s.error ? tr('Máy chủ chưa nhận phiên này') : tr('Chưa đồng bộ, đã lưu trên máy')}</Text>}
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.muted} />
     </Pressable>
@@ -114,6 +117,7 @@ export function SessionRow({ s }: { s: Session }) {
 }
 
 export function SearchBox({ value, onChange, placeholder, onPress }: { value: string; onChange?: (t: string) => void; placeholder: string; onPress?: () => void }) {
+  useLang();
   if (onPress)
     return (
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={placeholder} style={st.search}>
@@ -126,7 +130,7 @@ export function SearchBox({ value, onChange, placeholder, onPress }: { value: st
       <Ionicons name="search" size={20} color={colors.muted} />
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={colors.muted} accessibilityLabel={placeholder} autoCapitalize="none" autoCorrect={false} style={st.input} />
       {!!value && (
-        <Pressable onPress={() => onChange?.('')} accessibilityRole="button" accessibilityLabel="Xóa chữ đang tìm" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable onPress={() => onChange?.('')} accessibilityRole="button" accessibilityLabel={tr('Xóa chữ đang tìm')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="close-circle" size={20} color={colors.muted} />
         </Pressable>
       )}

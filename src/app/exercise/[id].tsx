@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GuideView, GuideVideos } from '../../components/academy/GuideView';
 import { ItemRow, SessionRow, skillPhoto } from '../../components/academy/parts';
+import { SourceNote } from '../../components/academy/SourceNote';
 import { Btn, Footer, Section, ui } from '../../components/social/ui';
 import { useAcademy } from '../../lib/academy';
 import { byNewest, itemLabel, SKILL_LESSON } from '../../lib/academyRules.ts';
@@ -12,9 +13,12 @@ import { needText, type Unit } from '../../lib/practiceRules.ts';
 import { useLoad } from '../../lib/social';
 import { colors } from '../../lib/theme';
 import { useGame } from '../../sim/SimProvider';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 /** Giới thiệu một bài tập có đo: cách làm, mức đạt và các lần đã tập */
 export default function Exercise() {
+  useLang();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { byId, sessions, start, loadItem } = useAcademy();
   const { unit } = useGame();
@@ -24,7 +28,7 @@ export default function Exercise() {
   const { data: full } = useLoad(load);
   const guide = full?.body.guide;
   const p = d?.protocol;
-  if (!d || !p) return <Text style={[ui.text, { padding: 24 }]}>Bài tập này đã được gỡ hoặc đang chờ duyệt lại.</Text>;
+  if (!d || !p) return <Text style={[ui.text, { padding: 24 }]}>{tr('Bài tập này đã được gỡ hoặc đang chờ duyệt lại.')}</Text>;
   const history = byNewest(sessions).filter((s) => s.drill === d.id);
   const open = history.find((s) => s.status === 'in_progress');
   const parent = d.parent ? byId.get(d.parent) : undefined;
@@ -34,17 +38,16 @@ export default function Exercise() {
       <Stack.Screen options={{ title: itemLabel(d) }} />
       <ScrollView contentContainerStyle={ui.page}>
         {!guide && <Image source={skillPhoto(d.skill)} style={st.photo} contentFit="cover" />}
+        {d.source && <SourceNote id={d.id} version={d.v} source />}
         <Text style={ui.big}>{d.title}</Text>
-        <Text style={ui.muted}>
-          {p.minutes} phút · {p.gear} · {p.place}
-        </Text>
+        <Text style={ui.muted}>{tr('{0} phút · {1} · {2}', p.minutes, p.gear, p.place)}</Text>
         {!!guide && <GuideView guide={guide} />}
         <View style={[ui.card, { backgroundColor: colors.greenSoft }]}>
           <Text style={ui.head}>{needText(p)}</Text>
-          {!!p.base && <Text style={ui.text}>Bài này lấy mốc của riêng bạn. Lần sau tập lại cùng điều kiện rồi so sánh.</Text>}
+          {!!p.base && <Text style={ui.text}>{tr('Bài này lấy mốc của riêng bạn. Lần sau tập lại cùng điều kiện rồi so sánh.')}</Text>}
         </View>
         <View style={ui.card}>
-          <Text style={ui.head}>Cách làm</Text>
+          <Text style={ui.head}>{tr('Cách làm')}</Text>
           {p.how.map((h, i) => (
             <View key={h} style={{ flexDirection: 'row', gap: 10 }}>
               <Text style={[ui.strong, { color: colors.greenMid }]}>{i + 1}</Text>
@@ -61,7 +64,7 @@ export default function Exercise() {
         {!!guide && <GuideVideos videos={guide.videos} lesson={SKILL_LESSON[d.skill]} />}
         {history.length > 0 && (
           <View>
-            <Section title="Các lần tập" />
+            <Section title={tr('Các lần tập')} />
             {history.slice(0, 8).map((s) => (
               <SessionRow key={s.id} s={s} />
             ))}
@@ -69,13 +72,14 @@ export default function Exercise() {
         )}
         {parent && (
           <View>
-            <Section title="Bài học của bài tập này" />
+            <Section title={tr('Bài học của bài tập này')} />
             <ItemRow item={parent} />
           </View>
         )}
+        {!d.source && <SourceNote id={d.id} version={d.v} />}
       </ScrollView>
       <Footer>
-        {open ? <Btn text="Tập tiếp phiên đang dở" onPress={() => go(open.id)} /> : <Btn icon={d.locked ? 'lock-closed' : undefined} disabled={d.locked} text={d.locked ? 'Dành cho thành viên' : p.mode === 'log' ? 'Bắt đầu ghi' : 'Bắt đầu tập'} onPress={() => go(start(d, p.mode === 'shots' || p.unit === 'm' ? (p.unit as Unit) : unit === 'm' ? 'm' : 'yd'))} />}
+        {open ? <Btn text={tr('Tập tiếp phiên đang dở')} onPress={() => go(open.id)} /> : <Btn icon={d.locked ? 'lock-closed' : undefined} disabled={d.locked} text={d.locked ? tr('Dành cho thành viên') : p.mode === 'log' ? tr('Bắt đầu ghi') : tr('Bắt đầu tập')} onPress={() => go(start(d, p.mode === 'shots' || p.unit === 'm' ? (p.unit as Unit) : unit === 'm' ? 'm' : 'yd'))} />}
       </Footer>
     </View>
   );

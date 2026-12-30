@@ -7,11 +7,13 @@ import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
-import type { NewsItem, Tournament } from '../content/live';
+import { isLocalNews, type NewsItem, type Tournament } from '../content/live';
 import { isQuiet, pickNews, reminders } from './alertRules';
 import { alertsOff, type AlertSettings, type SaveResult } from './alertSettings';
 import { fetchLive, type AlertData } from './liveData';
 import { openLink } from './openLink';
+import { loadStoredLang } from './storedLang';
+import { tr } from '../i18n/core.ts';
 
 const TASK = 'golf-louis-news-check';
 const SETTINGS_KEY = 'golf-louis/alerts/v1';
@@ -63,18 +65,19 @@ const enqueue = <T,>(job: () => Promise<T>): Promise<T> => {
 TaskManager.defineTask(TASK, () =>
   enqueue(async () => {
     try {
+      const country = await loadStoredLang();
       const settings = await getAlertSettings();
       const { news, tournaments } = await fetchLive();
       if (tournaments) await syncReminders(tournaments.tournaments, settings.tournaments);
       const now = new Date();
       if (news && settings.news && !isQuiet(now) && AppState.currentState !== 'active') {
-        const pick = pickNews(news.items, await read<string[]>(SEEN_KEY, []), now);
+        const pick = pickNews(news.items, await read<string[]>(SEEN_KEY, []), now, (i) => isLocalNews(i, country));
         if (pick) {
           await Notifications.scheduleNotificationAsync({
             identifier: 'news',
             content: {
               title: pick.item.title,
-              body: pick.others ? `${pick.item.source} · và ${pick.others} tin mới khác` : pick.item.source,
+              body: pick.others ? tr('{0} · và {1} tin mới khác', pick.item.source, pick.others) : pick.item.source,
               data: { link: pick.item.url },
             },
             trigger: Platform.OS === 'android' ? { channelId: CHANNEL } : null,
@@ -96,7 +99,7 @@ export const saveAlertSettings = (next: AlertSettings, data: AlertData): Promise
     if (on) {
       // Android 13+ chỉ hiện hộp xin quyền khi đã có kênh thông báo
       if (Platform.OS === 'android')
-        await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Tin và giải golf', importance: Notifications.AndroidImportance.DEFAULT });
+        await Notifications.setNotificationChannelAsync(CHANNEL, { name: tr('Tin và giải golf'), importance: Notifications.AndroidImportance.DEFAULT });
       if (!allowed(await Notifications.getPermissionsAsync()) && !allowed(await Notifications.requestPermissionsAsync())) return 'denied';
     }
     const prev = await getAlertSettings();

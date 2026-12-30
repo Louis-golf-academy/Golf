@@ -9,10 +9,13 @@ import { youtubeId } from '../content/videoThumbs';
 import { openLink } from '../lib/openLink';
 import { useProgress } from '../lib/progress';
 import { colors, radius } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 type Props = { title: string; note?: string; url: string; meta?: string; /** Buổi học, để lấy ảnh thay khi video không có ảnh xem trước */ lesson?: number; /** Ảnh nhỏ bên trái, dùng trong danh sách dài */ row?: boolean };
 
 export function VideoCard({ title, note, url, meta, lesson = 1, row = false }: Props) {
+  useLang();
   const { watched, markWatched } = useProgress();
   const [broken, setBroken] = useState(false);
   const seen = !!watched[url];
@@ -21,7 +24,7 @@ export function VideoCard({ title, note, url, meta, lesson = 1, row = false }: P
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`Xem video: ${title}`}
+      accessibilityLabel={tr('Xem video: {0}', title)}
       onPress={() => {
         markWatched(url);
         openLink(url);
@@ -36,7 +39,7 @@ export function VideoCard({ title, note, url, meta, lesson = 1, row = false }: P
         {seen && (
           <View style={st.seen}>
             <Ionicons name="checkmark" size={13} color="#fff" />
-            <Text style={st.seenText}>Đã xem</Text>
+            <Text style={st.seenText}>{tr('Đã xem')}</Text>
           </View>
         )}
       </View>

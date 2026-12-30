@@ -13,21 +13,22 @@ import { useProgress } from '../../lib/progress';
 import { Btn } from '../../components/social/ui';
 import { useSocial } from '../../lib/social';
 import { colors, radius } from '../../lib/theme';
+import { dateOf, tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
-const day = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
-};
+const day = (iso: string) => dateOf(new Date(iso));
 
 export default function DrillScreen() {
+  useLang();
   const { id } = useLocalSearchParams<{ id: string }>();
   const drill = drillOf(id);
-  if (!drill) return <Text style={{ padding: 20, fontSize: 16, color: colors.ink }}>Không tìm thấy bài tập này.</Text>;
+  if (!drill) return <Text style={{ padding: 20, fontSize: 16, color: colors.ink }}>{tr('Không tìm thấy bài tập này.')}</Text>;
   return <Practice key={drill.id} drill={drill} />;
 }
 
 /** Màn hình dùng ngay tại sân tập: đếm bằng nút to, lưu bằng một lần chạm */
 function Practice({ drill }: { drill: Drill }) {
+  useLang();
   const insets = useSafeAreaInsets();
   const { ready, scores, addScore } = useProgress();
   const [hit, setHit] = useState<number | null>(null);
@@ -48,24 +49,24 @@ function Practice({ drill }: { drill: Drill }) {
     setHit(null);
   };
   const note = saved
-    ? `Đã lưu ${logs[0]?.hit}/${drill.of}, ${passedBy(drill, logs[0]) ? 'đạt mức của bài' : `cần ${drill.target}/${drill.of} để đạt`}.`
+    ? tr('Đã lưu {0}/{1}, {2}.', logs[0]?.hit, drill.of, passedBy(drill, logs[0]) ? tr('đạt mức của bài') : tr('cần {0}/{1} để đạt', drill.target, drill.of))
     : hit === null
-      ? `Đạt từ ${drill.target}/${drill.of} ${drill.unit}`
+      ? tr('Đạt từ {0}/{1} {2}', drill.target, drill.of, drill.unit)
       : need > 0
-        ? `Cần thêm ${need} ${drill.unit} để đạt`
-        : 'Đạt mức của bài';
+        ? tr('Cần thêm {0} {1} để đạt', need, drill.unit)
+        : tr('Đạt mức của bài');
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: 'Tự luyện' }} />
+      <Stack.Screen options={{ title: tr('Tự luyện') }} />
       <ScrollView contentContainerStyle={st.page}>
         <Image source={drillPhoto(drill)} style={st.photo} contentFit="cover" />
         <Text style={st.title}>{drill.title}</Text>
         <Text style={st.meta}>
-          {[drill.minutes && `${drill.minutes} phút`, drill.gear].filter(Boolean).join(' · ')}
+          {[drill.minutes && tr('{0} phút', drill.minutes), drill.gear].filter(Boolean).join(' · ')}
         </Text>
         <Text style={st.how}>{drill.how}</Text>
-        {drill.suggested && <Text style={st.meta}>Bài và mức đạt này do app đề xuất, không có trong giáo trình.</Text>}
+        {drill.suggested && <Text style={st.meta}>{tr('Bài và mức đạt này do app đề xuất, không có trong giáo trình.')}</Text>}
         <View style={st.card}>
           <DrillCounter drill={drill} value={hit} onChange={change} big />
           <Text style={[st.note, (saved ? passedBy(drill, logs[0]) : hit !== null && need <= 0) && { color: colors.greenMid }]} accessibilityLiveRegion="polite">
@@ -74,13 +75,13 @@ function Practice({ drill }: { drill: Drill }) {
         </View>
         {!off && drill.skill && (
           <View style={{ gap: 8 }}>
-            {saved && logs[0] && <Btn quiet icon="share-social-outline" text={`Chia sẻ kết quả ${logs[0].hit}/${logs[0].of}`} onPress={() => router.push({ pathname: '/share', params: { kind: 'drill', data: JSON.stringify({ drill: drill.id, hit: logs[0].hit, of: logs[0].of }) } })} />}
-            <Btn quiet icon="trophy-outline" text="Thách bạn cùng tập bài này" onPress={() => router.push({ pathname: '/challenge/new', params: { drill: drill.id } })} />
+            {saved && logs[0] && <Btn quiet icon="share-social-outline" text={tr('Chia sẻ kết quả {0}/{1}', logs[0].hit, logs[0].of)} onPress={() => router.push({ pathname: '/share', params: { kind: 'drill', data: JSON.stringify({ drill: drill.id, hit: logs[0].hit, of: logs[0].of }) } })} />}
+            <Btn quiet icon="trophy-outline" text={tr('Thách bạn cùng tập bài này')} onPress={() => router.push({ pathname: '/challenge/new', params: { drill: drill.id } })} />
           </View>
         )}
         {logs.length > 0 && (
           <View style={st.card}>
-            <Text style={st.head}>Các lần tập</Text>
+            <Text style={st.head}>{tr('Các lần tập')}</Text>
             {logs.slice(0, 8).map((s) => (
               <View key={s.date} style={st.log}>
                 <Text style={st.logDay}>{day(s.date)}</Text>
@@ -97,9 +98,7 @@ function Practice({ drill }: { drill: Drill }) {
         {lesson && (
           <Pressable onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(lesson.id) } })} accessibilityRole="button" style={({ pressed }) => [st.lesson, pressed && { opacity: 0.85 }]}>
             <Ionicons name="book" size={22} color={colors.green} />
-            <Text style={st.lessonText}>
-              Xem lại kỹ thuật: Buổi {lesson.id} · {niceTitle(lesson.title)}
-            </Text>
+            <Text style={st.lessonText}>{tr('Xem lại kỹ thuật: Buổi {0} · {1}', lesson.id, niceTitle(lesson.title))}</Text>
             <Ionicons name="chevron-forward" size={18} color={colors.muted} />
           </Pressable>
         )}
@@ -111,7 +110,7 @@ function Practice({ drill }: { drill: Drill }) {
           accessibilityRole="button"
           style={({ pressed }) => [st.save, !saved && hit === null && { opacity: 0.45 }, pressed && { opacity: 0.85 }]}
         >
-          <Text style={st.saveText}>{saved ? 'Xong' : hit === null ? 'Nhập kết quả rồi lưu' : `Lưu ${hit}/${drill.of}`}</Text>
+          <Text style={st.saveText}>{saved ? tr('Xong') : hit === null ? tr('Nhập kết quả rồi lưu') : tr('Lưu {0}/{1}', hit, drill.of)}</Text>
         </Pressable>
       </View>
     </View>

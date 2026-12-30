@@ -174,6 +174,23 @@ Kho mã này công khai nên **không chứa giáo trình Break 100, 90, 80, Exp
 - **Chấm kết quả**: máy chủ chấm từ số liệu từng cú (`private.practice_result`), `src/lib/practiceRules.ts` có bản giống hệt để hiện khi mất mạng. Sửa một bên phải sửa bên kia.
 - **Kiểm tra**: `npm run test:academy`. Thêm `ACADEMY_CONTENT=<đường dẫn content.json>` để kiểm cả file giáo trình thật.
 
+## 13. Tiếng Anh và chọn quốc gia
+Người dùng bấm nút lá cờ ở đầu trang Hôm nay hoặc trong Tài khoản để chọn **quốc gia** (Việt Nam, Hoa Kỳ) và **ngôn ngữ** (Tiếng Việt, English), hai lựa chọn độc lập. Quốc gia quyết định video và tin nào là trong nước; ngôn ngữ đổi chữ trong app và bài học. Không đổi đơn vị đo, không xin quyền vị trí.
+
+1. **SQL Editor**: dán toàn bộ `supabase/l10n.sql`, bấm Run. Chạy sau `academy.sql`, chạy lại nhiều lần không mất dữ liệu.
+2. **Nạp bản dịch giáo trình**: bản web, tài khoản quản trị, Học > Duyệt giáo trình > **Bản dịch tiếng Anh** > **Nạp file bản dịch**, chọn `giao-trinh-tieng-anh.json`. Bản dịch cũng là nội dung giáo trình nên **không đưa lên GitHub**.
+3. **Duyệt**: lọc "Chờ duyệt" rồi duyệt từng mục hoặc cả nhóm. Mục chưa có bản dịch được duyệt hiện trọn bản tiếng Việt, có nhãn "Nội dung gốc: Tiếng Việt".
+
+- **Sửa bài tiếng Việt**: khi bản sửa được duyệt, bản dịch cũ tự ngừng hiện và mục chuyển sang "Bản gốc đã đổi". Mở mục đó, soát từng câu, lưu rồi duyệt.
+- **Tắt tiếng Anh khi có lỗi lớn**: bỏ chọn "Cho phép dùng tiếng Anh" ở trang bản dịch. Mọi người thấy tiếng Việt khi mở lại app, lựa chọn của họ được giữ.
+- **Gỡ một bản dịch** hoặc quay về bản đã duyệt trước đó: cuối trang của mục.
+- **Chữ trong giao diện**: viết `tr('Câu tiếng Việt {0}', giá_trị)`, rồi thêm câu đó vào `src/i18n/en.json`. Số nhiều viết `"{0} shot|{0} shots"`. Thiếu câu nào thì `npm run test:l10n` báo lỗi.
+- **12 buổi Newbie**: `src/content/en.json`, theo đường dẫn trong `content.json`. **Lịch giải và kết quả nhập tay**: thêm câu mới vào `src/i18n/en.json`, bài kiểm tra sẽ nhắc.
+- **Hình có chữ**: bản tiếng Anh nằm trong thư mục `en` cạnh hình gốc (`assets/lessons`, `assets/motion`, `assets/thumbs`).
+- **Tiêu đề video và tin** giữ nguyên ngôn ngữ của nguồn. Phụ đề do YouTube quyết định, app chỉ báo ngôn ngữ ưu tiên.
+- **Tỷ lệ video trong nước**: 2 đến 4 trong mỗi 20 video, sửa ở `LOCAL` trong `src/content/live/remix.ts`. Thiếu nguồn thì video quốc tế lấp chỗ.
+- **Kiểm tra**: `npm run test:l10n`.
+
 ## Cấu trúc mã
 - `src/app/` các màn hình (Expo Router): `(tabs)/index` Hôm nay, `(tabs)/learn` Học, `(tabs)/practice` Tập, `(tabs)/tactics` Chiến thuật, `setup` hồ sơ golfer, `drill/[id]` bài tự luyện, `news` Golf hôm nay, `videos` video học, `watch` xem video bản tin, `scores` bảng điểm, `golfer` thành tích golfer, `tournaments` lịch giải, `reference` Tra cứu, `(tabs)/progress` Tiến độ, `lesson/[id]` đọc bài, `ref/[key]` trang phụ lục.
 - `src/components/PageView.tsx` hiển thị đoạn văn, hình, bảng, khung ghi chú.

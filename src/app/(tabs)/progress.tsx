@@ -12,8 +12,11 @@ import { useProgress } from '../../lib/progress';
 import { Btn, ui } from '../../components/social/ui';
 import { useSocial } from '../../lib/social';
 import { colors, radius } from '../../lib/theme';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 export default function ProgressScreen() {
+  useLang();
   const { done, notes, totalProgress, reset, quiz, kpi, scores, checks, watched } = useProgress();
   const { off } = useSocial();
   const academy = useAcademy();
@@ -28,31 +31,31 @@ export default function ProgressScreen() {
 
   const trained = Object.values(scores).reduce((n, list) => n + list.length, 0);
 
-  const confirmReset = () => confirmDestructive('Xóa tiến độ', 'Xóa toàn bộ tiến độ, ghi chú, kết quả luyện tập và kết quả ở tab Chiến thuật?', 'Xóa', resetAll);
+  const confirmReset = () => confirmDestructive(tr('Xóa tiến độ'), tr('Xóa toàn bộ tiến độ, ghi chú, kết quả luyện tập và kết quả ở tab Chiến thuật?'), tr('Xóa'), resetAll);
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, width: '100%', maxWidth: 860, alignSelf: 'center' }}>
       <AbilityCard />
       <View style={st.summary}>
-        <Text style={st.head}>Tiến độ học tập</Text>
+        <Text style={st.head}>{tr('Tiến độ học tập')}</Text>
         <Text style={st.big}>{Math.round(totalProgress * 100)}%</Text>
-        <Text style={st.sumText}>{completedLessons}/12 buổi đã hoàn thành</Text>
+        <Text style={st.sumText}>{tr('{0}/12 buổi đã hoàn thành', completedLessons)}</Text>
         <ProgressBar value={totalProgress} height={8} />
         <View style={st.stats}>
-          <Stat n={`${quizPassed}/12`} label="Kiểm tra đạt" />
-          <Stat n={`${kpiPassed}/12`} label="KPI đạt" />
-          <Stat n={`${seen}/${videos.length}`} label="Video đã xem" />
-          <Stat n={String(trained)} label="Lượt tự luyện" />
+          <Stat n={`${quizPassed}/12`} label={tr('Kiểm tra đạt')} />
+          <Stat n={`${kpiPassed}/12`} label={tr('KPI đạt')} />
+          <Stat n={`${seen}/${videos.length}`} label={tr('Video đã xem')} />
+          <Stat n={String(trained)} label={tr('Lượt tự luyện')} />
         </View>
       </View>
 
       {!academy.off && <PathCard />}
       {!off && (
         <View style={[ui.card, { marginBottom: 14 }]}>
-          <Text style={st.head}>Cùng bạn bè</Text>
-          <Btn quiet icon="trophy-outline" text="Lịch sử thử thách" onPress={() => router.push('/challenges')} />
-          <Btn quiet icon="share-social-outline" text="Bài tôi đã chia sẻ" onPress={() => router.push('/my-posts')} />
-          <Btn quiet icon="create-outline" text="Ghi vòng chơi thật" onPress={() => router.push('/real-round')} />
+          <Text style={st.head}>{tr('Cùng bạn bè')}</Text>
+          <Btn quiet icon="trophy-outline" text={tr('Lịch sử thử thách')} onPress={() => router.push('/challenges')} />
+          <Btn quiet icon="share-social-outline" text={tr('Bài tôi đã chia sẻ')} onPress={() => router.push('/my-posts')} />
+          <Btn quiet icon="create-outline" text={tr('Ghi vòng chơi thật')} onPress={() => router.push('/real-round')} />
         </View>
       )}
 
@@ -60,36 +63,32 @@ export default function ProgressScreen() {
         const n = notes[l.id];
         return (
           <Pressable key={l.id} style={st.card} onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(l.id) } })}>
-            <Text style={st.title}>
-              Buổi {l.id} · {niceTitle(l.title)}
-            </Text>
+            <Text style={st.title}>{tr('Buổi {0} · {1}', l.id, niceTitle(l.title))}</Text>
             <View style={st.chips}>
               {quiz[l.id] && (
                 <View style={[st.chip, quiz[l.id].best >= PASS_SCORE && st.chipDone]}>
-                  <Text style={[st.chipText, quiz[l.id].best >= PASS_SCORE && { color: '#fff' }]}>
-                    Kiểm tra {quiz[l.id].best}/{quiz[l.id].total}
-                  </Text>
+                  <Text style={[st.chipText, quiz[l.id].best >= PASS_SCORE && { color: '#fff' }]}>{tr('Kiểm tra {0}/{1}', quiz[l.id].best, quiz[l.id].total)}</Text>
                 </View>
               )}
               {kpiStatus(l.id, { kpi, scores, checks }) === 'passed' && (
                 <View style={[st.chip, { backgroundColor: colors.gold }]}>
-                  <Text style={[st.chipText, { color: '#fff' }]}>KPI đạt</Text>
+                  <Text style={[st.chipText, { color: '#fff' }]}>{tr('KPI đạt')}</Text>
                 </View>
               )}
               {l.pages.map((pg, i) => {
                 const ok = done[pageKey(l.id, i)];
                 return (
                   <View key={i} style={[st.chip, ok && st.chipDone]}>
-                    <Text style={[st.chipText, ok && { color: '#fff' }]}>{pageLabel(pg.kicker)}</Text>
+                    <Text style={[st.chipText, ok && { color: '#fff' }]}>{pageLabel(pg)}</Text>
                   </View>
                 );
               })}
             </View>
             {!!(n?.result || n?.review) && (
               <Text style={st.note}>
-                {n.result ? `Kết quả: ${n.result}` : ''}
+                {n.result ? tr('Kết quả: {0}', n.result) : ''}
                 {n.result && n.review ? '\n' : ''}
-                {n.review ? `Cần ôn: ${n.review}` : ''}
+                {n.review ? tr('Cần ôn: {0}', n.review) : ''}
               </Text>
             )}
           </Pressable>
@@ -97,7 +96,7 @@ export default function ProgressScreen() {
       })}
 
       <Pressable onPress={confirmReset} style={st.reset}>
-        <Text style={{ color: '#A33', fontWeight: '600' }}>Xóa tiến độ và ghi chú</Text>
+        <Text style={{ color: '#A33', fontWeight: '600' }}>{tr('Xóa tiến độ và ghi chú')}</Text>
       </Pressable>
     </ScrollView>
   );

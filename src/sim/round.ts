@@ -1,14 +1,15 @@
 import type { Hole, Level, Shot } from './types.ts';
+import { tr } from '../i18n/core.ts';
 
 /** Bốn phần của trò chơi được chấm riêng, để chỉ ra điểm mạnh và điểm yếu */
 export type Part = 'tee' | 'approach' | 'short' | 'putt';
 export const PARTS: Part[] = ['tee', 'approach', 'short', 'putt'];
-export const PART_LABEL: Record<Part, string> = { tee: 'Phát bóng', approach: 'Đánh tiếp cận', short: 'Quanh green', putt: 'Putting' };
+export const PART_LABEL: Record<Part, string> = { get tee() { return tr('Phát bóng'); }, get approach() { return tr('Đánh tiếp cận'); }, get short() { return tr('Quanh green'); }, putt: 'Putting' };
 /** Buổi học hợp với từng phần, theo giáo trình 12 buổi */
 export const PART_LESSON: Record<Part, { id: number; name: string }> = {
   tee: { id: 9, name: 'Driver' },
-  approach: { id: 6, name: 'Gậy sắt trung và dài' },
-  short: { id: 10, name: 'Chipping, pitching và bunker' },
+  approach: { id: 6, get name() { return tr('Gậy sắt trung và dài'); } },
+  short: { id: 10, get name() { return tr('Chipping, pitching và bunker'); } },
   putt: { id: 11, name: 'Putting' },
 };
 

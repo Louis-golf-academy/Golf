@@ -6,6 +6,8 @@ import { boardResults, type ScoreFeed, type TourKey } from '../lib/golfStats';
 import { openLink } from '../lib/openLink';
 import { colors, radius } from '../lib/theme';
 import { Chips } from './Chips';
+import { localeTag, tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 /** `season`: tour có kết quả từng giải và thành tích golfer theo mùa */
 const TOURS: { key: TourName; label: string; live: string; season?: TourKey }[] = [
@@ -15,18 +17,20 @@ const TOURS: { key: TourName; label: string; live: string; season?: TourKey }[] 
   { key: 'VGA', label: 'VGA', live: 'https://vga.com.vn/trang-chu' },
 ];
 const PREVIEW_ROWS = 3;
-const points = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+const points = (n: number) => n.toLocaleString(localeTag(), { maximumFractionDigits: 2 });
 
 function Source({ name, url }: { name: string; url: string }) {
+  useLang();
   return (
     <Pressable onPress={() => openLink(url)} accessibilityRole="link" hitSlop={8} style={st.source}>
-      <Text style={st.sourceText}>Nguồn: {name}</Text>
+      <Text style={st.sourceText}>{tr('Nguồn: {0}', name)}</Text>
     </Pressable>
   );
 }
 
 /** Kết quả mới nhất của từng hệ thống giải. `compact`: chỉ giải gần nhất, 3 vị trí đầu */
 export function Scoreboard({ data, scores, compact = false }: { data: ResultFeed; scores: ScoreFeed; compact?: boolean }) {
+  useLang();
   const [chosen, setTour] = useState<TourName | null>(null);
   const board = useMemo(() => boardResults(data, scores), [data, scores]);
   // Chưa chọn thì mở tour đang có giải đấu
@@ -41,9 +45,9 @@ export function Scoreboard({ data, scores, compact = false }: { data: ResultFeed
       <Chips options={TOURS} value={tour} onChange={setTour} />
       {results.map((r) => (
         <View key={r.id} style={st.card}>
-          <Text style={st.event}>{r.event}</Text>
-          <Text style={st.meta}>{[`${r.live ? 'Đang diễn ra' : 'Kết quả chung cuộc'} ${tournamentDate({ start: r.start ?? r.end, end: r.end })}`, r.venue].filter(Boolean).join(' · ')}</Text>
-          {!!r.note && !compact && <Text style={st.meta}>{r.note}</Text>}
+          <Text style={st.event}>{tr(r.event)}</Text>
+          <Text style={st.meta}>{[`${r.live ? tr('Đang diễn ra') : tr('Kết quả chung cuộc')} ${tournamentDate({ start: r.start ?? r.end, end: r.end })}`, r.venue && tr(r.venue)].filter(Boolean).join(' · ')}</Text>
+          {!!r.note && !compact && <Text style={st.meta}>{tr(r.note)}</Text>}
           <View style={st.table}>
             {(compact ? r.rows.slice(0, PREVIEW_ROWS) : r.rows).map((p) => (
               <View key={p.name} style={st.line}>
@@ -59,8 +63,8 @@ export function Scoreboard({ data, scores, compact = false }: { data: ResultFeed
       ))}
       {standings.map((s) => (
         <View key={s.id} style={st.card}>
-          <Text style={st.event}>{s.title}</Text>
-          <Text style={st.meta}>Tính đến {tournamentDate({ start: s.asOf })}</Text>
+          <Text style={st.event}>{tr(s.title)}</Text>
+          <Text style={st.meta}>{tr('Tính đến {0}', tournamentDate({ start: s.asOf }))}</Text>
           <View style={st.table}>
             {s.rows.map((p, i) => (
               <View key={p.name} style={st.line}>
@@ -73,15 +77,15 @@ export function Scoreboard({ data, scores, compact = false }: { data: ResultFeed
           <Source name={s.source} url={s.url} />
         </View>
       ))}
-      {results.length === 0 && <Text style={st.empty}>Chưa có kết quả cho hệ thống giải này.</Text>}
+      {results.length === 0 && <Text style={st.empty}>{tr('Chưa có kết quả cho hệ thống giải này.')}</Text>}
       {!compact && season && (
         <Pressable onPress={() => router.push({ pathname: '/scores', params: { tour: season } })} accessibilityRole="link" style={({ pressed }) => [st.live, pressed && { opacity: 0.85 }]}>
-          <Text style={st.liveText}>Kết quả cả mùa và thành tích golfer</Text>
+          <Text style={st.liveText}>{tr('Kết quả cả mùa và thành tích golfer')}</Text>
         </Pressable>
       )}
       {!compact && (
         <Pressable onPress={() => openLink(live)} accessibilityRole="link" style={({ pressed }) => [st.live, pressed && { opacity: 0.85 }]}>
-          <Text style={st.liveText}>Mở trang chính thức của {tour}</Text>
+          <Text style={st.liveText}>{tr('Mở trang chính thức của {0}', tour)}</Text>
         </Pressable>
       )}
     </View>

@@ -4,6 +4,8 @@ import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleS
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Loaded } from '../../lib/social';
 import { colors, radius } from '../../lib/theme';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -107,6 +109,7 @@ export function Check({ on, title, note, onPress }: { on: boolean; title: ReactN
 
 /** Trang tải dữ liệu từ máy chủ: đang tải, lỗi kèm nút thử lại, hoặc nội dung */
 export function LoadPage<T>({ from, children, footer }: { from: Loaded<T>; children: (data: T) => ReactNode; footer?: ReactNode }) {
+  useLang();
   const { data, error, loading, reload } = from;
   const insets = useSafeAreaInsets();
   if (data === null)
@@ -115,10 +118,10 @@ export function LoadPage<T>({ from, children, footer }: { from: Loaded<T>; child
         {error && !loading ? (
           <>
             <Text style={[ui.text, { textAlign: 'center' }]}>{error}</Text>
-            <Btn text="Thử lại" onPress={reload} />
+            <Btn text={tr('Thử lại')} onPress={reload} />
           </>
         ) : (
-          <ActivityIndicator size="large" color={colors.green} accessibilityLabel="Đang tải" />
+          <ActivityIndicator size="large" color={colors.green} accessibilityLabel={tr('Đang tải')} />
         )}
       </View>
     );
@@ -127,8 +130,8 @@ export function LoadPage<T>({ from, children, footer }: { from: Loaded<T>; child
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.page} refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={colors.green} colors={[colors.green]} />}>
         {error && (
           <View style={[ui.card, { backgroundColor: colors.warn }]}>
-            <Text style={ui.text}>{error} Đang hiện dữ liệu cũ.</Text>
-            <Btn small quiet text="Thử lại" onPress={reload} />
+            <Text style={ui.text}>{tr('{0} Đang hiện dữ liệu cũ.', error)}</Text>
+            <Btn small quiet text={tr('Thử lại')} onPress={reload} />
           </View>
         )}
         {children(data)}
@@ -144,14 +147,15 @@ export function Footer({ children }: { children: ReactNode }) {
 
 /** Bảng chọn trượt lên từ đáy */
 export function Sheet({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
+  useLang();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={st.shade} onPress={onClose} accessibilityLabel="Đóng" />
+      <Pressable style={st.shade} onPress={onClose} accessibilityLabel={tr('Đóng')} />
       <View style={[st.sheet, { paddingBottom: 16 + insets.bottom }]}>
         <Text style={ui.head}>{title}</Text>
         {children}
-        <Btn quiet text="Đóng" onPress={onClose} />
+        <Btn quiet text={tr('Đóng')} onPress={onClose} />
       </View>
     </Modal>
   );

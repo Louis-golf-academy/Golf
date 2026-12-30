@@ -1,22 +1,31 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { clock, groupLabel, thumbnail, timeAgo, watchUrl, type SavedVideo } from '../content/live';
+import { clock, groupLabel, isLocalVideo, thumbnail, timeAgo, watchUrl, type SavedVideo } from '../content/live';
+import { usePrefs } from '../lib/prefs';
 import { useProgress } from '../lib/progress';
+import { track } from '../lib/track';
 import { colors, radius } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 type Variant = 'hero' | 'row' | 'short';
 
 /** `replace` dùng trong màn hình xem, để nút quay lại luôn về bản tin */
 export function NewsVideoCard({ item, variant = 'row', replace = false, featured = false }: { item: SavedVideo; variant?: Variant; replace?: boolean; featured?: boolean }) {
+  useLang();
   const { watched } = useProgress();
   const [broken, setBroken] = useState(false);
   const seen = !!watched[watchUrl(item.id)];
   const hero = variant === 'hero';
   const short = variant === 'short';
-  const meta = [item.channel, timeAgo(item.publishedAt), seen && 'Đã xem'].filter(Boolean).join(' · ');
+  const meta = [item.channel, timeAgo(item.publishedAt), seen && tr('Đã xem')].filter(Boolean).join(' · ');
+  const { country } = usePrefs();
+  useEffect(() => {
+    track('video_impression', { entity_id: item.id, category: item.group, local_global: isLocalVideo(item, country) ? 'local' : 'global' }, item.id);
+  }, [item, country]);
   const open = () => {
     const to = { pathname: '/watch/[id]' as const, params: { id: item.id } };
     if (replace) router.replace(to);
@@ -24,7 +33,7 @@ export function NewsVideoCard({ item, variant = 'row', replace = false, featured
   };
 
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Xem video: ${item.title}`} onPress={open} style={({ pressed }) => [st.base, st[variant], pressed && { opacity: 0.85 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={tr('Xem video: {0}', item.title)} onPress={open} style={({ pressed }) => [st.base, st[variant], pressed && { opacity: 0.85 }]}>
       <View style={st[`${variant}Img`]}>
         {!broken && <Image source={thumbnail(item.id, variant === 'row' ? 'mq' : 'hq')} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} recyclingKey={item.id} onError={() => setBroken(true)} />}
         <View style={[st.play, hero && st.playHero]}>
@@ -33,7 +42,7 @@ export function NewsVideoCard({ item, variant = 'row', replace = false, featured
         {!!item.duration && <Text style={st.time}>{clock(item.duration)}</Text>}
       </View>
       <View style={hero ? st.heroBody : short ? st.shortBody : st.rowBody}>
-        {!short && <Text style={st.group}>{[featured && 'Nổi bật', groupLabel(item.group)].filter(Boolean).join(' · ')}</Text>}
+        {!short && <Text style={st.group}>{[featured && tr('Nổi bật'), groupLabel(item.group)].filter(Boolean).join(' · ')}</Text>}
         <Text style={hero ? st.heroTitle : st.title} numberOfLines={hero ? 3 : 2}>
           {item.title}
         </Text>

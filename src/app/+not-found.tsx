@@ -1,14 +1,17 @@
 import { Stack, router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 export default function NotFound() {
+  useLang();
   return (
     <View style={st.page}>
-      <Stack.Screen options={{ title: 'Không tìm thấy' }} />
-      <Text style={st.text}>Trang này không còn trong app.</Text>
+      <Stack.Screen options={{ title: tr('Không tìm thấy') }} />
+      <Text style={st.text}>{tr('Trang này không còn trong app.')}</Text>
       <Pressable onPress={() => router.replace('/')} accessibilityRole="button" style={st.button}>
-        <Text style={st.buttonText}>Về trang Hôm nay</Text>
+        <Text style={st.buttonText}>{tr('Về trang Hôm nay')}</Text>
       </Pressable>
     </View>
   );

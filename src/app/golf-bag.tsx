@@ -2,8 +2,10 @@ import { ScrollView } from 'react-native';
 import { BagEditor } from '../components/sim/BagEditor';
 import { useProgress } from '../lib/progress';
 import { useGame } from '../sim/SimProvider';
+import { useLang } from '../i18n/useLang';
 
 export default function GolfBag() {
+  useLang();
   const { bag, level, unit, setLevel, patch } = useGame();
   const { profile, setProfile } = useProgress();
   return (

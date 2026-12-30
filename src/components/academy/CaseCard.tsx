@@ -5,15 +5,18 @@ import type { CaseOption } from '../../lib/academyRules.ts';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
 import { Btn, ui, type IconName } from '../social/ui';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 const LOOK: Record<CaseOption['v'], { label: string; ink: string; bg: string; icon: IconName }> = {
-  good: { label: 'Nên chọn', ink: colors.greenMid, bg: '#DFF3E6', icon: 'checkmark-circle' },
-  ok: { label: 'Cũng hợp lý', ink: '#8A5200', bg: colors.warn, icon: 'ellipse' },
-  bad: { label: 'Không nên', ink: '#B3261E', bg: '#FBE6E4', icon: 'close-circle' },
+  good: { get label() { return tr('Nên chọn'); }, ink: colors.greenMid, bg: '#DFF3E6', icon: 'checkmark-circle' },
+  ok: { get label() { return tr('Cũng hợp lý'); }, ink: '#8A5200', bg: colors.warn, icon: 'ellipse' },
+  bad: { get label() { return tr('Không nên'); }, ink: '#B3261E', bg: '#FBE6E4', icon: 'close-circle' },
 };
 
 /** Đọc tình huống, tự chọn rồi mới xem giải thích. Có thể có nhiều cách hợp lý nên không chấm đúng sai kiểu trắc nghiệm */
 export function CaseCard({ id, situation, q, options, onAnswer }: { id: string; situation: string; q: string; options: CaseOption[]; onAnswer: (shown: boolean) => void }) {
+  useLang();
   const { picks, savePick } = useProgress();
   const [pick, setPick] = useState<number | null>(null);
   const [shown, setShown] = useState(false);
@@ -28,7 +31,7 @@ export function CaseCard({ id, situation, q, options, onAnswer }: { id: string; 
   return (
     <View style={{ gap: 10 }}>
       <View style={st.scene}>
-        <Text style={ui.gold}>TÌNH HUỐNG</Text>
+        <Text style={ui.gold}>{tr('TÌNH HUỐNG')}</Text>
         <Text style={st.sceneText}>{situation}</Text>
       </View>
       <Text style={ui.head}>{q}</Text>
@@ -43,7 +46,7 @@ export function CaseCard({ id, situation, q, options, onAnswer }: { id: string; 
               {shown && (
                 <Text style={[st.tag, { color: look.ink }]}>
                   {look.label}
-                  {on ? ' · bạn chọn' : ''}
+                  {on ? tr(' · bạn chọn') : ''}
                 </Text>
               )}
               <Text style={ui.text}>{o.text}</Text>
@@ -55,7 +58,7 @@ export function CaseCard({ id, situation, q, options, onAnswer }: { id: string; 
       {shown ? (
         <Btn
           quiet
-          text="Làm lại"
+          text={tr('Làm lại')}
           onPress={() => {
             setPick(null);
             show(false);
@@ -63,7 +66,7 @@ export function CaseCard({ id, situation, q, options, onAnswer }: { id: string; 
         />
       ) : (
         <Btn
-          text="Xem giải thích"
+          text={tr('Xem giải thích')}
           disabled={pick === null}
           onPress={() => {
             savePick(id, pick!);
@@ -72,9 +75,7 @@ export function CaseCard({ id, situation, q, options, onAnswer }: { id: string; 
         />
       )}
       {!!old && !shown && (
-        <Text style={ui.muted}>
-          Lần trước bạn chọn cách “{LOOK[options[old.last]?.v ?? 'ok'].label.toLowerCase()}”. Đã làm {old.n} lần.
-        </Text>
+        <Text style={ui.muted}>{tr('Lần trước bạn chọn cách “{0}”. Đã làm {1} lần.', LOOK[options[old.last]?.v ?? 'ok'].label.toLowerCase(), old.n)}</Text>
       )}
     </View>
   );

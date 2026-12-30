@@ -16,22 +16,25 @@ import { byNewest } from '../../lib/academyRules.ts';
 import { GOALS, goalDrills, kpiStatus, practiceDrills } from '../../lib/coach';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 type Mode = 'library' | 'skill' | 'goal' | 'course' | 'history';
 const MODES: { key: Mode; label: string }[] = [
-  { key: 'skill', label: 'Kỹ năng' },
-  { key: 'goal', label: 'Mục tiêu' },
-  { key: 'course', label: 'Giáo trình' },
+  { key: 'skill', get label() { return tr('Kỹ năng'); } },
+  { key: 'goal', get label() { return tr('Mục tiêu'); } },
+  { key: 'course', get label() { return tr('Giáo trình'); } },
 ];
 
 export default function Practice() {
+  useLang();
   const { profile } = useProgress();
   const { off, items, sessions } = useAcademy();
   const library = !off && items.some((i) => i.type === 'drill');
   const open = byNewest(sessions).filter((s) => s.status === 'in_progress');
   const [picked, setMode] = useState<Mode | null>(null);
   const mode = picked ?? (library ? 'library' : 'skill');
-  const modes = library ? [{ key: 'library' as Mode, label: 'Thư viện' }, { key: 'history' as Mode, label: 'Lịch sử' }, { ...MODES[0], label: 'Bài nhanh' }, ...MODES.slice(1)] : MODES;
+  const modes = library ? [{ key: 'library' as Mode, label: tr('Thư viện') }, { key: 'history' as Mode, label: tr('Lịch sử') }, { ...MODES[0], label: tr('Bài nhanh') }, ...MODES.slice(1)] : MODES;
   const [chosen, setGoal] = useState<(typeof GOALS)[number]['key'] | null>(null);
   const goal = chosen ?? (profile && profile.level !== 'beginner' ? profile.level : 'b100');
 
@@ -39,13 +42,13 @@ export default function Practice() {
     <ScrollView contentContainerStyle={st.page}>
       {open.length > 0 && (
         <>
-          <Text style={st.section}>Đang ghi dở</Text>
+          <Text style={st.section}>{tr('Đang ghi dở')}</Text>
           {open.slice(0, 3).map((s) => (
             <SessionRow key={s.id} s={s} />
           ))}
         </>
       )}
-      <Text style={st.section}>Bài hôm nay</Text>
+      <Text style={st.section}>{tr('Bài hôm nay')}</Text>
       <TodayCard />
       <View style={{ marginTop: 14 }}>
         <Chips options={modes} value={mode} onChange={setMode} />
@@ -79,15 +82,14 @@ export default function Practice() {
 
 /** Phần thực hành của 12 buổi: giáo án, checklist và KPI */
 function Course() {
+  useLang();
   const { kpi, scores, checks, drills, quiz } = useProgress();
   const status = (id: number) => kpiStatus(id, { kpi, scores, checks });
   const passed = lessons.filter((l) => status(l.id) === 'passed').length;
   return (
     <>
       <View style={st.summary}>
-        <Text style={st.big}>
-          {passed}/{lessons.length} KPI đã đạt
-        </Text>
+        <Text style={st.big}>{tr('{0}/{1} KPI đã đạt', passed, lessons.length)}</Text>
         <ProgressBar value={passed / lessons.length} height={8} />
       </View>
       {lessons.map((l) => {
@@ -104,17 +106,13 @@ function Course() {
             onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(l.id), page: String(p.pageIndex) } })}
           >
             <View style={st.row}>
-              <Text style={st.title}>
-                Buổi {l.id} · {niceTitle(l.title)}
-              </Text>
+              <Text style={st.title}>{tr('Buổi {0} · {1}', l.id, niceTitle(l.title))}</Text>
               <Ionicons name={s === 'passed' ? 'trophy' : s === 'trying' ? 'barbell' : 'ellipse-outline'} size={20} color={s === 'passed' ? colors.gold : s === 'trying' ? '#B9770E' : colors.muted} />
             </View>
             <Text style={st.kpi} numberOfLines={3}>
               {p.kpi}
             </Text>
-            <Text style={st.meta}>
-              {s === 'passed' ? 'KPI đạt' : s === 'trying' ? 'KPI đang luyện' : 'Chưa đo KPI'} · Tự luyện {doneDrills}/{p.drills.length} · {q ? `Kiểm tra ${q.best}/${q.total}${q.best >= PASS_SCORE ? ', đạt' : ''}` : 'Chưa làm kiểm tra'}
-            </Text>
+            <Text style={st.meta}>{tr('{0} · Tự luyện {1}/{2} · {3}', s === 'passed' ? tr('KPI đạt') : s === 'trying' ? tr('KPI đang luyện') : tr('Chưa đo KPI'), doneDrills, p.drills.length, q ? tr('Kiểm tra {0}/{1}{2}', q.best, q.total, q.best >= PASS_SCORE ? tr(', đạt') : '') : tr('Chưa làm kiểm tra'))}</Text>
           </Pressable>
         );
       })}

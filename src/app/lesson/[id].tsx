@@ -7,14 +7,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageView } from '../../components/PageView';
 import { PracticeCard } from '../../components/PracticeCard';
 import { Quiz } from '../../components/Quiz';
-import { getLesson, lessons, niceTitle, pageKey, pageLabel } from '../../content';
+import { getLesson, isPlanPage, lessons, niceTitle, pageKey, pageLabel } from '../../content';
 import { lessonPhoto } from '../../content/photos';
 import { useProgress } from '../../lib/progress';
 import { Btn } from '../../components/social/ui';
 import { useSocial } from '../../lib/social';
 import { colors, radius } from '../../lib/theme';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 export default function LessonScreen() {
+  useLang();
   const params = useLocalSearchParams<{ id: string; page?: string }>();
   const id = Number(params.id);
   const lesson = getLesson(id);
@@ -23,17 +26,18 @@ export default function LessonScreen() {
   const { off } = useSocial();
   const [page, setPage] = useState(() => Math.min(Number(params.page ?? 0) || 0, lesson?.pages.length ?? 0));
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const known = !!lesson;
 
   useEffect(() => {
-    if (lesson) setLast(lesson.id, page);
+    if (known) setLast(id, page);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [lesson, page, setLast]);
+  }, [known, id, page, setLast]);
 
-  if (!lesson) return <Text style={{ padding: 20 }}>Không tìm thấy buổi học.</Text>;
+  if (!lesson) return <Text style={{ padding: 20 }}>{tr('Không tìm thấy buổi học.')}</Text>;
 
   const isQuiz = page === lesson.pages.length;
   const current = lesson.pages[Math.min(page, lesson.pages.length - 1)];
-  const isPlan = !isQuiz && current.kicker.includes('KẾ HOẠCH');
+  const isPlan = !isQuiz && isPlanPage(current);
   const isDone = isQuiz ? !!quiz[id] : !!done[pageKey(id, page)];
   const isLastPage = isQuiz;
   const nextLesson = lessons.find((l) => l.id === id + 1);
@@ -47,7 +51,7 @@ export default function LessonScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: `Buổi ${id}` }} />
+      <Stack.Screen options={{ title: tr('Buổi {0}', id) }} />
       <View style={st.header}>
         <Text style={st.lessonTitle}>{niceTitle(lesson.title)}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.tabs}>
@@ -57,13 +61,13 @@ export default function LessonScreen() {
             return (
               <Pressable key={i} onPress={() => setPage(i)} style={[st.tab, active && st.tabActive]}>
                 {ok && <Ionicons name="checkmark-circle" size={14} color={active ? colors.green : colors.gold} />}
-                <Text style={[st.tabText, active && st.tabTextActive]}>{pageLabel(pg.kicker)}</Text>
+                <Text style={[st.tabText, active && st.tabTextActive]}>{pageLabel(pg)}</Text>
               </Pressable>
             );
           })}
           <Pressable onPress={() => setPage(lesson.pages.length)} style={[st.tab, isQuiz && st.tabActive]}>
             {!!quiz[id] && <Ionicons name="checkmark-circle" size={14} color={isQuiz ? colors.green : colors.gold} />}
-            <Text style={[st.tabText, isQuiz && st.tabTextActive]}>Kiểm tra{quiz[id] ? ` ${quiz[id].best}/${quiz[id].total}` : ''}</Text>
+            <Text style={[st.tabText, isQuiz && st.tabTextActive]}>{tr('Kiểm tra{0}', quiz[id] ? ` ${quiz[id].best}/${quiz[id].total}` : '')}</Text>
           </Pressable>
         </ScrollView>
       </View>
@@ -73,26 +77,26 @@ export default function LessonScreen() {
         {isQuiz ? <Quiz key={id} lesson={id} /> : <PageView page={current} lesson={id} />}
         {isQuiz && !off && lesson.pages.every((_, i) => done[pageKey(id, i)]) && (
           <View style={{ marginTop: 14 }}>
-            <Btn quiet icon="share-social-outline" text="Chia sẻ đã học xong buổi này" onPress={() => router.push({ pathname: '/share', params: { kind: 'lesson', data: JSON.stringify({ lesson: id }) } })} />
+            <Btn quiet icon="share-social-outline" text={tr('Chia sẻ đã học xong buổi này')} onPress={() => router.push({ pathname: '/share', params: { kind: 'lesson', data: JSON.stringify({ lesson: id }) } })} />
           </View>
         )}
         {isPlan && <PracticeCard lesson={id} />}
         {isPlan && (
           <View style={st.notes}>
-            <Text style={st.notesTitle}>Ghi chú của bạn</Text>
-            <Text style={st.label}>Kết quả</Text>
+            <Text style={st.notesTitle}>{tr('Ghi chú của bạn')}</Text>
+            <Text style={st.label}>{tr('Kết quả')}</Text>
             <TextInput
               style={st.input}
-              placeholder="Ví dụ: 7/10 bóng chạm tốt"
+              placeholder={tr('Ví dụ: 7/10 bóng chạm tốt')}
               placeholderTextColor={colors.muted}
               value={notes[id]?.result ?? ''}
               onChangeText={(t) => setNotes(id, { result: t, review: notes[id]?.review ?? '' })}
             />
-            <Text style={st.label}>Lỗi cần ôn</Text>
+            <Text style={st.label}>{tr('Lỗi cần ôn')}</Text>
             <TextInput
               style={[st.input, { minHeight: 70 }]}
               multiline
-              placeholder="Một lỗi ưu tiên cần sửa ở buổi sau"
+              placeholder={tr('Một lỗi ưu tiên cần sửa ở buổi sau')}
               placeholderTextColor={colors.muted}
               value={notes[id]?.review ?? ''}
               onChangeText={(t) => setNotes(id, { result: notes[id]?.result ?? '', review: t })}
@@ -105,16 +109,16 @@ export default function LessonScreen() {
         {isQuiz ? (
           <Pressable onPress={() => setPage(page - 1)} style={st.doneBtn}>
             <Ionicons name="arrow-back" size={20} color={colors.muted} />
-            <Text style={{ color: colors.ink, fontWeight: '600' }}>Trang trước</Text>
+            <Text style={{ color: colors.ink, fontWeight: '600' }}>{tr('Trang trước')}</Text>
           </Pressable>
         ) : (
           <Pressable onPress={() => toggleDone(id, page)} style={st.doneBtn} accessibilityRole="checkbox" accessibilityState={{ checked: isDone }}>
             <Ionicons name={isDone ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={isDone ? colors.greenMid : colors.muted} />
-            <Text style={{ color: colors.ink, fontWeight: '600' }}>Đã học</Text>
+            <Text style={{ color: colors.ink, fontWeight: '600' }}>{tr('Đã học')}</Text>
           </Pressable>
         )}
         <Pressable onPress={goNext} style={({ pressed }) => [st.next, pressed && { opacity: 0.85 }]}>
-          <Text style={st.nextText}>{page === lesson.pages.length - 1 ? 'Làm kiểm tra' : !isLastPage ? 'Trang tiếp' : nextLesson ? `Sang buổi ${nextLesson.id}` : 'Hoàn thành khóa học'}</Text>
+          <Text style={st.nextText}>{page === lesson.pages.length - 1 ? tr('Làm kiểm tra') : !isLastPage ? tr('Trang tiếp') : nextLesson ? tr('Sang buổi {0}', nextLesson.id) : tr('Hoàn thành khóa học')}</Text>
           <Ionicons name="arrow-forward" size={18} color="#fff" />
         </Pressable>
       </View>

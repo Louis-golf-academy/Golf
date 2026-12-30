@@ -1,5 +1,7 @@
 // Hình mô phỏng của Học và Tập: từ vài con số trong giáo trình dựng thành cảnh vẽ, đường bóng và nhãn.
 // Chỉ tính toán, không dùng React, để kiểm thử được bằng node (npm run test:academy).
+import { decimal, tr } from '../i18n/core.ts';
+
 export type Tone = 'good' | 'ok' | 'bad' | 'info';
 export type Hazard = { t: 'water' | 'bunker' | 'ob' | 'trees' | 'rough'; d: number; x: number; l: number; w: number; label?: string };
 export type HoleShot = { a: [number, number]; b: [number, number]; bow?: number; tone?: Tone; label?: string };
@@ -131,7 +133,7 @@ function hole(s: HoleSim): Scene {
   if (s.ball) {
     const [x, y] = [X(s.ball[1]), Y(s.ball[0])];
     g += oval(x, y, 6, 6, '#fff', 'stroke="#12301F" stroke-width="1.5"');
-    labels.push({ x: Math.max(8, Math.min(W - 8, x + (x > W * 0.7 ? -12 : 12))), y: y - 2, text: 'Bóng của bạn', tone: 'plain', size: 12, align: x > W * 0.7 ? 'right' : 'left', pill: true });
+    labels.push({ x: Math.max(8, Math.min(W - 8, x + (x > W * 0.7 ? -12 : 12))), y: y - 2, text: tr('Bóng của bạn'), tone: 'plain', size: 12, align: x > W * 0.7 ? 'right' : 'left', pill: true });
   }
   let t = 0;
   const paths = (s.shots ?? []).map((q) => curve([X(q.a[1]), Y(q.a[0])], [X(q.b[1]), Y(q.b[0])], q.bow ?? 14));
@@ -210,7 +212,7 @@ function flight(s: FlightSim): Scene {
       const ty = y - (z.h ?? 10) * ky;
       g += rect((a + b) / 2 - 3, ty + r, 6, y - ty - r, '#7A5230') + oval((a + b) / 2, ty + r * 1.05, r, r * 1.1, '#2E6E3A') + oval((a + b) / 2 - r * 0.25, ty + r * 0.8, r * 0.55, r * 0.55, '#418C4D');
     } else for (let x = a; x < b; x += 5) g += line([[x, y + 1], [x + 2, y - (z.t === 'rough' ? 11 : 5)]], '#2B6B36', 2);
-    if (z.t !== 'tree' && z.t !== 'fringe') labels.push({ x: (a + b) / 2, y: y + 34, text: z.t === 'water' ? 'Nước' : z.t === 'bunker' ? 'Bunker' : 'Cỏ rough', tone: 'info', size: 11 });
+    if (z.t !== 'tree' && z.t !== 'fringe') labels.push({ x: (a + b) / 2, y: y + 34, text: z.t === 'water' ? tr('Nước') : z.t === 'bunker' ? 'Bunker' : tr('Cỏ rough'), tone: 'info', size: 11 });
   }
   if (s.pin !== undefined) g += flag(X(s.pin), G(s.pin), 42);
   for (const m of s.marks ?? []) {
@@ -220,7 +222,7 @@ function flight(s: FlightSim): Scene {
   if (s.wind) {
     const [a, b] = s.wind > 0 ? [18, 58] : [70, 30];
     g += line([[a, 20], [b, 20]], '#5B86A5', 3) + `<path d="M${b} 13l${s.wind > 0 ? 12 : -12} 7l${s.wind > 0 ? -12 : 12} 7z" fill="#5B86A5"/>`;
-    labels.push({ x: 44, y: 36, text: s.wind > 0 ? 'Gió xuôi' : 'Gió ngược', tone: 'plain', size: 11 });
+    labels.push({ x: 44, y: 36, text: s.wind > 0 ? tr('Gió xuôi') : tr('Gió ngược'), tone: 'plain', size: 11 });
   }
   const movers: Mover[] = [];
   let t = 0;
@@ -265,18 +267,18 @@ function putt(s: PuttSim): Scene {
   const labels: Label[] = [];
   if (s.fringe) g += `<rect x="10" y="${n1(h - 8 - s.fringe * k)}" width="${W - 20}" height="${n1(s.fringe * k)}" fill="#4F9A50"/>`;
   if (s.tier) g += rect(10, hy + s.tier * k - 9, W - 20, 18, '#5FAE50', 'opacity="0.8"');
-  if (s.tier) labels.push({ x: 52, y: hy + s.tier * k - 20, text: 'Bậc green', tone: 'plain', size: 11 });
+  if (s.tier) labels.push({ x: 52, y: hy + s.tier * k - 20, text: tr('Bậc green'), tone: 'plain', size: 11 });
   if (s.slope) {
     const v = { left: [-1, 0], right: [1, 0], up: [0, 1], down: [0, -1] }[s.slope];
     for (const [x, y] of [[62, 130], [W - 62, 130], [62, 226], [W - 62, 226]]) {
       const [ex, ey] = [x + v[0] * 22, y + v[1] * 22];
       g += line([[x - v[0] * 8, y - v[1] * 8], [ex, ey]], '#1F6FD6', 3) + `<path d="M${ex + v[0] * 9} ${ey + v[1] * 9}L${ex - v[1] * 6} ${ey + v[0] * 6}L${ex + v[1] * 6} ${ey - v[0] * 6}z" fill="#1F6FD6"/>`;
     }
-    labels.push({ x: W - 62, y: v[1] > 0 ? 278 : v[1] < 0 ? 84 : 106, text: 'Chỗ thấp', tone: 'plain', size: 11 });
+    labels.push({ x: W - 62, y: v[1] > 0 ? 278 : v[1] < 0 ? 84 : 106, text: tr('Chỗ thấp'), tone: 'plain', size: 11 });
   }
   if (s.ring) {
     g += oval(hx, hy, s.ring * k, s.ring * k, '#FFF6D0', 'opacity="0.75"') + oval(hx, hy, s.ring * k, s.ring * k, 'none', 'stroke="#C98A00" stroke-width="2" stroke-dasharray="6 4"');
-    labels.push({ x: Math.min(W - 40, hx + s.ring * k + 6), y: hy - s.ring * k * 0.6, text: `Vòng ${String(s.ring).replace('.', ',')} ${u}`, tone: 'plain', size: 11, align: 'left' });
+    labels.push({ x: Math.min(W - 40, hx + s.ring * k + 6), y: hy - s.ring * k * 0.6, text: tr('Vòng {0} {1}', decimal(s.ring), u), tone: 'plain', size: 11, align: 'left' });
   }
   g += flag(hx, hy, 34) + oval(hx, hy, 5.5, 5.5, '#12301F');
   const INK: Record<Tone, string> = { good: '#0E7A3E', ok: '#1F6FD6', bad: '#D6321F', info: '#41584A' };
@@ -302,9 +304,9 @@ function putt(s: PuttSim): Scene {
   if (s.gate) {
     const y = hy + s.dist * k - 46;
     for (const x of [hx - 13, hx + 13]) g += rect(x - 2, y - 9, 4, 13, '#E5432F', 'rx="1.5"') + oval(x, y - 9, 5, 2.4, '#fff');
-    labels.push({ x: hx + 26, y, text: 'Cổng hai tee', tone: 'plain', size: 11, align: 'left' });
+    labels.push({ x: hx + 26, y, text: tr('Cổng hai tee'), tone: 'plain', size: 11, align: 'left' });
   }
-  if (!s.fringe && !s.putts.some((p) => p.ang)) labels.push({ x: hx, y: h - 13, text: `${String(s.dist).replace('.', ',')} ${u}`, tone: 'plain', size: 12 });
+  if (!s.fringe && !s.putts.some((p) => p.ang)) labels.push({ x: hx, y: h - 13, text: `${decimal(s.dist)} ${u}`, tone: 'plain', size: 12 });
   const total = Math.max(0, ...movers.map((m) => m.delay + m.ms));
   return { w: W, h, svg: doc(h, g), labels, movers, total };
 }
@@ -337,8 +339,8 @@ function face(s: FaceSim): Scene {
     const deg = Math.min(28, Math.max(-28, c.face * 2.4));
     g += `<g transform="translate(${n1(cx)} ${by + 11}) rotate(${n1(deg)})"><path d="M-25 0H25C27 12 17 25 0 25S-27 12-25 0z" fill="url(#b)" stroke="#fff" stroke-width="1"/><path d="M-25 0H25" stroke="#FFD75A" stroke-width="3.4"/><path d="M0-2V-26" stroke="#FFD75A" stroke-width="1.6" stroke-dasharray="3 3"/></g>`;
     labels.push({ x: cx, y: 18, text: c.name, tone: c.tone ?? 'good', size: 12, pill: true });
-    const say = (v: number) => (v === 0 ? 'thẳng' : `${v > 0 ? 'phải' : 'trái'} ${String(Math.abs(v)).replace('.', ',')}°`);
-    labels.push({ x: cx, y: h - 20, text: `${n > 2 ? 'Mặt' : 'Mặt gậy'} ${say(c.face)}\n${n > 2 ? 'Đường' : 'Đường gậy'} ${say(c.path)}`, tone: 'info', size: n > 2 ? 10.5 : 11 });
+    const say = (v: number) => (v === 0 ? tr('thẳng') : `${v > 0 ? tr('phải') : tr('trái')} ${decimal(Math.abs(v))}°`);
+    labels.push({ x: cx, y: h - 20, text: `${n > 2 ? tr('Mặt') : tr('Mặt gậy')} ${say(c.face)}\n${n > 2 ? tr('Đường') : tr('Đường gậy')} ${say(c.path)}`, tone: 'info', size: n > 2 ? 10.5 : 11 });
     movers.push({ kind: 'ball', pts, ms: 1400, delay: i * 1500, lift: lifts(pts.length), r: 4.5 });
   });
   return { w: W, h, svg: doc(h, g), labels, movers, total: n * 1500 };
@@ -363,9 +365,9 @@ function strike(s: StrikeSim): Scene {
   }
   const ly = 206;
   const labels: Label[] = [
-    { x: 74, y: ly, text: 'Mũi gậy (toe)', tone: 'plain', size: 12 },
-    { x: cx, y: ly, text: 'Tâm', tone: 'plain', size: 12 },
-    { x: W - 70, y: ly, text: 'Gót gậy (heel)', tone: 'plain', size: 12 },
+    { x: 74, y: ly, text: tr('Mũi gậy (toe)'), tone: 'plain', size: 12 },
+    { x: cx, y: ly, text: tr('Tâm'), tone: 'plain', size: 12 },
+    { x: W - 70, y: ly, text: tr('Gót gậy (heel)'), tone: 'plain', size: 12 },
   ];
   return { w: W, h, svg: doc(h, g), labels, movers: [], total: 0 };
 }
@@ -396,8 +398,8 @@ function low(s: LowSim): Scene {
     g += line(pts, '#EE7D10', 2.8, '8 5') + oval(bx, by, 11, 11, '#fff', 'stroke="#AEB8B1" stroke-width="1.5"');
     g += line([[lx, ly], [lx, gy + 24]], '#fff', 1.6, '3 3') + oval(lx, ly, 4, 4, '#fff', 'stroke="#EE7D10" stroke-width="2.4"');
     labels.push({ x: 10, y: y0 + 15, text: c.name, tone: c.tone ?? 'good', size: 12, align: 'left', pill: true });
-    labels.push({ x: lx, y: gy + 33, text: 'Điểm thấp nhất', tone: 'info', size: 11 });
-    labels.push({ x: W - 10, y: y0 + 15, text: 'Đích ▶', tone: 'plain', size: 11, align: 'right' });
+    labels.push({ x: lx, y: gy + 33, text: tr('Điểm thấp nhất'), tone: 'info', size: 11 });
+    labels.push({ x: W - 10, y: y0 + 15, text: tr('Đích ▶'), tone: 'plain', size: 11, align: 'right' });
     movers.push({ kind: 'club', pts, ms: 1300, delay: i * 1500, rot: pts.map(([x]) => ((x - lx) / 150) * -38), r: c.club === 'driver' ? 15 : c.club === 'wood' ? 12 : 9 });
     // Bóng rời đi đúng lúc đầu gậy tới
     const hit = pts.findIndex(([x]) => x >= bx - 12);

@@ -1,5 +1,7 @@
 // Ảnh chụp minh họa trong app. Tất cả theo giấy phép CC BY 2.0: được dùng trong app nếu ghi tên tác giả (màn hình /credits).
 // Thêm ảnh: chỉ dùng ảnh có giấy phép cho phép, ghi đủ `author` và `url`, tránh ảnh lộ mặt người.
+import { tr } from '../i18n/core.ts';
+
 export type Photo = { src: number; title: string; author: string; url: string };
 
 const flickr = (path: string) => `https://www.flickr.com/photos/${path}`;
@@ -17,10 +19,10 @@ export const PHOTOS = {
   finish: { src: require('../../assets/photos/finish.webp'), title: "That's a golf shot", author: 'Nano Debassige', url: flickr('ndebassige/9409276225') },
   half: { src: require('../../assets/photos/half.webp'), title: 'IMG_0008a', author: 'mrak75', url: flickr('mrak75/308244134') },
   chip: { src: require('../../assets/photos/chip.webp'), title: 'Wedge Shot', author: 'SteFou!', url: flickr('stephen-oung/6036357144') },
-  pitch: { src: require('../../assets/photos/pitch.webp'), title: 'raté !', author: 'OliBac', url: flickr('olibac/2759571123') },
+  pitch: { src: require('../../assets/photos/pitch.webp'), get title() { return tr('raté !'); }, author: 'OliBac', url: flickr('olibac/2759571123') },
   putting: { src: require('../../assets/photos/putting.webp'), title: 'GOLF_Shoes', author: 'Sergio Aguirre', url: flickr('sergiodjt/2415136918') },
   hole: { src: require('../../assets/photos/putt-1m.webp'), title: "My son's shot from the bunker yesterday", author: 'Doug Belshaw', url: flickr('dougbelshaw/17219449562') },
-  lag: { src: require('../../assets/photos/lag.webp'), title: 'photo-1433800771917-8edb17f2ce64 (1)', author: 'Imágenes Gratis Online', url: flickr('130481724@N06/18625378062') },
+  lag: { src: require('../../assets/photos/lag.webp'), title: 'photo-1433800771917-8edb17f2ce64 (1)', get author() { return tr('Imágenes Gratis Online'); }, url: flickr('130481724@N06/18625378062') },
   water: { src: require('../../assets/photos/water.webp'), title: 'water hazard | gof course at Riviera Maya', author: 'dMap Travel Guide', url: flickr('dmap/3347102726') },
   flag: { src: require('../../assets/photos/flag.webp'), title: '18th @ Sherwood Country Club Golf Course', author: 'Alex Beattie', url: flickr('therubyring/19360095982') },
 } satisfies Record<string, Photo>;

@@ -12,14 +12,18 @@ import { useAcademy } from '../../lib/academy';
 import { nextLesson, todayDrill } from '../../lib/coach';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 export default function Learn() {
+  useLang();
   const { off } = useAcademy();
   return off ? <Classic /> : <LearnHome newbie={<Newbie />} />;
 }
 
 /** Tab Học khi máy chủ chưa có giáo trình 5 cấp độ */
 function Classic() {
+  useLang();
   const insets = useSafeAreaInsets();
   const { totalProgress, lessonProgress, last, profile, scores, watched } = useProgress();
   const next = nextLesson(last, lessonProgress, profile, todayDrill(profile, scores).drill, lessons.length);
@@ -32,10 +36,10 @@ function Classic() {
       <View style={[st.hero, { paddingTop: insets.top + 20 }]}>
         <View style={st.heroInner}>
           <Text style={st.kicker}>ALOUIS GOLF</Text>
-          <Text style={st.heroTitle}>Golf cho người mới</Text>
-          <Text style={st.heroSub}>Từ hiểu nguyên lý đến tự thực hiện cú đánh. 12 buổi, mỗi buổi 4 bài đọc, video thị phạm, bài thực hành và kiểm tra.</Text>
+          <Text style={st.heroTitle}>{tr('Golf cho người mới')}</Text>
+          <Text style={st.heroSub}>{tr('Từ hiểu nguyên lý đến tự thực hiện cú đánh. 12 buổi, mỗi buổi 4 bài đọc, video thị phạm, bài thực hành và kiểm tra.')}</Text>
           <View style={st.heroProgress}>
-            <Text style={st.heroPct}>{Math.round(totalProgress * 100)}% hoàn thành</Text>
+            <Text style={st.heroPct}>{tr('{0}% hoàn thành', Math.round(totalProgress * 100))}</Text>
             <ProgressBar value={totalProgress} track="rgba(255,255,255,0.25)" fill={colors.gold} height={8} />
           </View>
           <Pressable
@@ -43,22 +47,20 @@ function Classic() {
             onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(upNext.id), page: String(next.page) } })}
           >
             <Ionicons name="play" size={18} color={colors.green} />
-            <Text style={st.ctaText}>
-              {!next.started ? 'Bắt đầu' : totalProgress > 0 ? 'Học tiếp' : 'Đang xem'}: Buổi {upNext.id} · {niceTitle(upNext.title)}
-            </Text>
+            <Text style={st.ctaText}>{tr('{0}: Buổi {1} · {2}', !next.started ? tr('Bắt đầu') : totalProgress > 0 ? tr('Học tiếp') : tr('Đang xem'), upNext.id, niceTitle(upNext.title))}</Text>
           </Pressable>
         </View>
       </View>
 
       <View style={[st.body, st.shortcuts]}>
-        <Shortcut icon="play-circle" title="Video học" note={`Đã xem ${seen}/${videos.length}`} onPress={() => router.push('/videos')} />
-        <Shortcut icon="search" title="Tra cứu" note="Setup, từ điển, nhật ký" onPress={() => router.push('/reference')} />
+        <Shortcut icon="play-circle" title={tr('Video học')} note={tr('Đã xem {0}/{1}', seen, videos.length)} onPress={() => router.push('/videos')} />
+        <Shortcut icon="search" title={tr('Tra cứu')} note={tr('Setup, từ điển, nhật ký')} onPress={() => router.push('/reference')} />
       </View>
 
       <Newbie />
-      <Text style={st.footer}>Tài liệu đào tạo nội bộ · Không phải giáo trình cấp chứng chỉ PGA.</Text>
+      <Text style={st.footer}>{tr('Tài liệu đào tạo nội bộ · Không phải giáo trình cấp chứng chỉ PGA.')}</Text>
       <Pressable onPress={() => router.push('/credits')} accessibilityRole="link" style={st.credits}>
-        <Text style={st.creditsText}>Nguồn ảnh</Text>
+        <Text style={st.creditsText}>{tr('Nguồn ảnh')}</Text>
       </Pressable>
     </ScrollView>
   );
@@ -66,6 +68,7 @@ function Classic() {
 
 /** 12 buổi nền tảng, có sẵn trong app */
 function Newbie() {
+  useLang();
   const { lessonProgress, quiz } = useProgress();
   return (
     <>
@@ -90,7 +93,7 @@ function Newbie() {
                   </View>
                   <View style={{ flex: 1, gap: 6 }}>
                     <Text style={st.cardTitle}>{niceTitle(l.title)}</Text>
-                    {!!quiz[l.id] && <Text style={st.quizTag}>Kiểm tra {quiz[l.id].best}/{quiz[l.id].total}</Text>}
+                    {!!quiz[l.id] && <Text style={st.quizTag}>{tr('Kiểm tra {0}/{1}', quiz[l.id].best, quiz[l.id].total)}</Text>}
                     <Text style={st.cardSub} numberOfLines={1}>
                       {l.pages.slice(0, 4).map((pg) => pg.title).join(' · ')}
                     </Text>

@@ -2,9 +2,12 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { eventDates, parText, posText, type GolfEvent, type TourKey } from '../lib/golfStats';
 import { colors, radius } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 /** Bảng điểm một giải. `limit` cho bản rút gọn trên trang chủ */
 export function Leaderboard({ event, tour, limit }: { event: GolfEvent; tour: TourKey; limit?: number }) {
+  useLang();
   const rows = event.rows.slice(0, limit);
   const rounds = limit ? 0 : Math.max(0, ...event.rows.map((r) => r.rounds.length));
   return (
@@ -14,18 +17,18 @@ export function Leaderboard({ event, tour, limit }: { event: GolfEvent; tour: To
           <Text style={st.name}>{event.name}</Text>
           <Text style={st.meta}>{eventDates(event)}</Text>
         </View>
-        <Text style={[st.badge, event.state === 'in' && { backgroundColor: '#C0392B' }]}>{event.state === 'in' ? 'Đang diễn ra' : 'Kết quả'}</Text>
+        <Text style={[st.badge, event.state === 'in' && { backgroundColor: '#C0392B' }]}>{event.state === 'in' ? tr('Đang diễn ra') : tr('Kết quả')}</Text>
       </View>
       {rounds > 0 && (
         <View style={st.row}>
-          <Text style={[st.pos, st.th]}>Hạng</Text>
+          <Text style={[st.pos, st.th]}>{tr('Hạng')}</Text>
           <Text style={[st.player, st.th]}>Golfer</Text>
           {Array.from({ length: rounds }, (_, i) => (
             <Text key={i} style={[st.round, st.th]}>
-              V{i + 1}
+              {tr('V{0}', i + 1)}
             </Text>
           ))}
-          <Text style={[st.score, st.th]}>Điểm</Text>
+          <Text style={[st.score, st.th]}>{tr('Điểm')}</Text>
         </View>
       )}
       {rows.map((r) => (
@@ -34,7 +37,7 @@ export function Leaderboard({ event, tour, limit }: { event: GolfEvent; tour: To
           disabled={r.team}
           onPress={() => router.push({ pathname: '/golfer', params: { tour, id: r.id, season: String(event.season) } })}
           accessibilityRole="button"
-          accessibilityLabel={`${r.name}, hạng ${posText(r)}, ${parText(r.score)}`}
+          accessibilityLabel={tr('{0}, hạng {1}, {2}', r.name, posText(r), parText(r.score))}
           style={({ pressed }) => [st.row, pressed && { backgroundColor: colors.greenSoft }]}
         >
           <Text style={st.pos}>{posText(r)}</Text>

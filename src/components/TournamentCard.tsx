@@ -1,8 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { tournamentDate, tournamentStatus, type Tournament } from '../content/live';
 import { colors, radius } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 export function TournamentCard({ item, compact = false }: { item: Tournament; compact?: boolean }) {
+  useLang();
   const status = tournamentStatus(item);
   return (
     <View style={[st.card, compact ? st.compact : { marginBottom: 10 }, status === 'past' && { opacity: 0.6 }]}>
@@ -10,17 +13,17 @@ export function TournamentCard({ item, compact = false }: { item: Tournament; co
         <Text style={st.date}>{tournamentDate(item)}</Text>
         {status !== 'upcoming' && (
           <View style={[st.badge, status === 'live' && { backgroundColor: '#C0392B' }]}>
-            <Text style={st.badgeText}>{status === 'live' ? 'Đang diễn ra' : 'Đã kết thúc'}</Text>
+            <Text style={st.badgeText}>{status === 'live' ? tr('Đang diễn ra') : tr('Đã kết thúc')}</Text>
           </View>
         )}
       </View>
       <Text style={st.name} numberOfLines={compact ? 2 : undefined}>
-        {item.name}
+        {tr(item.name)}
       </Text>
-      <Text style={st.meta}>{item.tour}</Text>
-      {!!item.venue && <Text style={st.meta}>Sân: {item.venue}</Text>}
-      {!!item.prize && <Text style={st.meta}>Quỹ thưởng: {item.prize}</Text>}
-      {!compact && !!item.note && <Text style={st.note}>{item.note}</Text>}
+      <Text style={st.meta}>{tr(item.tour)}</Text>
+      {!!item.venue && <Text style={st.meta}>{tr('Sân: {0}', tr(item.venue))}</Text>}
+      {!!item.prize && <Text style={st.meta}>{tr('Quỹ thưởng: {0}', tr(item.prize))}</Text>}
+      {!compact && !!item.note && <Text style={st.note}>{tr(item.note)}</Text>}
     </View>
   );
 }

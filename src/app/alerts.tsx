@@ -4,13 +4,16 @@ import { alertsSupported, getAlertSettings, saveAlertSettings } from '../lib/ale
 import { alertsOff, type AlertSettings } from '../lib/alertSettings';
 import { useLive } from '../lib/live';
 import { colors, radius } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 const ROWS: { key: keyof AlertSettings; title: string; sub: string }[] = [
-  { key: 'news', title: 'Tin golf mới', sub: 'Kiểm tra vài giờ một lần, ưu tiên tin trong nước. Không báo từ 22 giờ đến 7 giờ.' },
-  { key: 'tournaments', title: 'Giải sắp diễn ra', sub: 'Nhắc lúc 9 giờ sáng hôm trước ngày khai mạc, với các giải đã có ngày chính thức.' },
+  { key: 'news', get title() { return tr('Tin golf mới'); }, get sub() { return tr('Kiểm tra vài giờ một lần, ưu tiên tin trong nước. Không báo từ 22 giờ đến 7 giờ.'); } },
+  { key: 'tournaments', get title() { return tr('Giải sắp diễn ra'); }, get sub() { return tr('Nhắc lúc 9 giờ sáng hôm trước ngày khai mạc, với các giải đã có ngày chính thức.'); } },
 ];
 
 export default function Alerts() {
+  useLang();
   const { news, tournaments } = useLive();
   const [settings, setSettings] = useState<AlertSettings | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,7 +34,7 @@ export default function Alerts() {
     setBusy(false);
   };
 
-  if (!alertsSupported) return <Text style={st.note}>Thông báo chỉ có trên ứng dụng điện thoại, chưa có trên bản web.</Text>;
+  if (!alertsSupported) return <Text style={st.note}>{tr('Thông báo chỉ có trên ứng dụng điện thoại, chưa có trên bản web.')}</Text>;
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
@@ -52,23 +55,23 @@ export default function Alerts() {
       ))}
       {problem === 'denied' && (
         <View style={st.warn}>
-          <Text style={st.warnText}>Điện thoại đang chặn thông báo của ứng dụng. Hãy cho phép trong Cài đặt rồi bật lại.</Text>
+          <Text style={st.warnText}>{tr('Điện thoại đang chặn thông báo của ứng dụng. Hãy cho phép trong Cài đặt rồi bật lại.')}</Text>
           <Pressable onPress={() => Linking.openSettings()} accessibilityRole="button" hitSlop={8}>
-            <Text style={st.link}>Mở Cài đặt</Text>
+            <Text style={st.link}>{tr('Mở Cài đặt')}</Text>
           </Pressable>
         </View>
       )}
       {problem === 'restricted' && (
         <View style={st.warn}>
-          <Text style={st.warnText}>Máy đang chặn ứng dụng chạy nền nên chưa báo được tin mới. Lời nhắc giải vẫn hoạt động.</Text>
+          <Text style={st.warnText}>{tr('Máy đang chặn ứng dụng chạy nền nên chưa báo được tin mới. Lời nhắc giải vẫn hoạt động.')}</Text>
         </View>
       )}
       {problem === 'error' && (
         <View style={st.warn}>
-          <Text style={st.warnText}>Chưa lưu được lựa chọn. Hãy thử lại.</Text>
+          <Text style={st.warnText}>{tr('Chưa lưu được lựa chọn. Hãy thử lại.')}</Text>
         </View>
       )}
-      <Text style={st.sub}>Điện thoại tự quyết định lúc kiểm tra tin để tiết kiệm pin, nên tin có thể đến chậm. Trên iPhone, vuốt tắt hẳn ứng dụng sẽ tạm dừng việc này.</Text>
+      <Text style={st.sub}>{tr('Điện thoại tự quyết định lúc kiểm tra tin để tiết kiệm pin, nên tin có thể đến chậm. Trên iPhone, vuốt tắt hẳn ứng dụng sẽ tạm dừng việc này.')}</Text>
     </ScrollView>
   );
 }

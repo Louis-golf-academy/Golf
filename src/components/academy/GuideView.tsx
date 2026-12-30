@@ -6,12 +6,15 @@ import { colors, radius } from '../../lib/theme';
 import { Section, ui } from '../social/ui';
 import { VideoCard } from '../VideoCard';
 import { SimFigure } from './SimFigure';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 /** Hình mô phỏng, câu chỉ chỗ cần nhìn và lời diễn giải dễ hiểu của một mục */
 export function GuideView({ guide }: { guide: PageGuide }) {
+  useLang();
   return (
     <View style={{ gap: 10 }}>
-      {!!guide.sim && <SimFigure sim={guide.sim} label={guide.see ?? 'Hình mô phỏng'} />}
+      {!!guide.sim && <SimFigure sim={guide.sim} label={guide.see ?? tr('Hình mô phỏng')} />}
       {!!guide.see && (
         <View style={st.row}>
           <Ionicons name="eye-outline" size={20} color={colors.greenMid} style={{ marginTop: 2 }} />
@@ -21,7 +24,7 @@ export function GuideView({ guide }: { guide: PageGuide }) {
       <View style={st.plain}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
           <Ionicons name="bulb" size={18} color="#FFD75A" />
-          <Text style={ui.gold}>NÓI DỄ HIỂU</Text>
+          <Text style={ui.gold}>{tr('NÓI DỄ HIỂU')}</Text>
         </View>
         <Text style={st.text}>{guide.plain}</Text>
       </View>
@@ -31,11 +34,13 @@ export function GuideView({ guide }: { guide: PageGuide }) {
 
 /** Cảnh của một tình huống khi chưa chọn: chỉ có sân, chướng ngại và cờ, không lộ cú nên đánh */
 export function SceneBefore({ guide }: { guide: Guide }) {
+  useLang();
   const sim = quietScene(guide.sim);
-  return sim ? <SimFigure sim={sim} label="Sơ đồ tình huống" /> : null;
+  return sim ? <SimFigure sim={sim} label={tr('Sơ đồ tình huống')} /> : null;
 }
 
 export function GuideVideos({ videos, lesson }: { videos: Guide['videos']; lesson: number }) {
+  useLang();
   if (!videos.length) return null;
   return (
     <View style={{ gap: 10 }}>
@@ -43,7 +48,7 @@ export function GuideVideos({ videos, lesson }: { videos: Guide['videos']; lesso
       {videos.map((v) => (
         <VideoCard key={v.url} {...v} lesson={lesson} />
       ))}
-      <Text style={ui.muted}>Video phần lớn nói tiếng Anh. Trên YouTube có thể bật phụ đề tự dịch sang tiếng Việt nếu video có phụ đề.</Text>
+      <Text style={ui.muted}>{tr('Video phần lớn nói tiếng Anh. Trên YouTube có thể bật phụ đề tự dịch sang tiếng Việt nếu video có phụ đề.')}</Text>
     </View>
   );
 }

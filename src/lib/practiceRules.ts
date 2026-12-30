@@ -1,6 +1,7 @@
 // Chấm phiên tập và gợi ý lộ trình, hàm thuần (test: npm run test:academy).
 // practiceResult phải khớp private.practice_result trong supabase/academy.sql; máy chủ là bản quyết định.
 import type { RealRound } from './socialRules.ts';
+import { decimal, tr } from '../i18n/core.ts';
 
 export type Unit = 'm' | 'yd';
 export type PSet = { label: string; of: number; target?: number };
@@ -16,6 +17,8 @@ export type Protocol = {
   minutes: number;
   gear: string;
   place: string;
+  /** Nơi tập theo chữ gốc, chỉ có khi `place` là bản dịch */
+  placeRaw?: string;
   safety?: string;
   note?: string;
   base?: boolean;
@@ -66,30 +69,30 @@ export function practiceResult(p: Protocol, d: SessionData): Result {
 }
 
 export const VERDICT: Record<Verdict, { label: string; note: string }> = {
-  pass: { label: 'Đạt', note: 'Bạn đạt mức của bài này.' },
-  fail: { label: 'Chưa đạt', note: 'Tập lại bài này vào buổi khác rồi so kết quả.' },
-  insufficient: { label: 'Chưa đủ dữ liệu', note: 'Bài này chưa đủ số lượt nên chưa kết luận đạt hay không.' },
-  estimated: { label: 'Kết quả ước lượng', note: 'Có cú nhập bằng mắt ước lượng nên không tính là đạt mức đo.' },
-  recorded: { label: 'Đã ghi', note: 'Bài này dùng để làm mốc so sánh, không chấm đạt hay chưa.' },
+  pass: { get label() { return tr('Đạt'); }, get note() { return tr('Bạn đạt mức của bài này.'); } },
+  fail: { get label() { return tr('Chưa đạt'); }, get note() { return tr('Tập lại bài này vào buổi khác rồi so kết quả.'); } },
+  insufficient: { get label() { return tr('Chưa đủ dữ liệu'); }, get note() { return tr('Bài này chưa đủ số lượt nên chưa kết luận đạt hay không.'); } },
+  estimated: { get label() { return tr('Kết quả ước lượng'); }, get note() { return tr('Có cú nhập bằng mắt ước lượng nên không tính là đạt mức đo.'); } },
+  recorded: { get label() { return tr('Đã ghi'); }, get note() { return tr('Bài này dùng để làm mốc so sánh, không chấm đạt hay chưa.'); } },
 };
-export const dec = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+export const dec = (n: number) => decimal(Math.round(n * 10) / 10);
 export const needText = (p: Protocol) => {
   const of = p.sets.reduce((n, s) => n + s.of, 0);
-  if (p.mode === 'log') return 'Ghi lại kết luận';
-  if (p.each !== undefined) return `Đạt từ ${p.each}/${p.sets[0].of} ở mỗi lượt`;
-  if (p.need === undefined) return `${of} lượt, lấy mốc so sánh`;
-  return `Đạt từ ${p.need}/${of}${p.mode === 'shots' ? ` cú sai carry không quá ${Math.round((p.tol ?? 0) * 100)}%` : p.unit ? ` ${p.unit}` : ''}`;
+  if (p.mode === 'log') return tr('Ghi lại kết luận');
+  if (p.each !== undefined) return tr('Đạt từ {0}/{1} ở mỗi lượt', p.each, p.sets[0].of);
+  if (p.need === undefined) return tr('{0} lượt, lấy mốc so sánh', of);
+  return tr('Đạt từ {0}/{1}{2}', p.need, of, p.mode === 'shots' ? tr(' cú sai carry không quá {0}%', Math.round((p.tol ?? 0) * 100)) : p.unit ? ` ${p.unit}` : '');
 };
 
 // ---------------------------------------------------------------- Lộ trình
 
 export type Track = 'newbie' | 'b100' | 'b90' | 'b80' | 'expert';
 export const TRACKS: { key: Track; label: string; sub: string; target: number | null }[] = [
-  { key: 'newbie', label: 'Newbie', sub: 'Golf cho người mới, 12 buổi nền tảng', target: null },
-  { key: 'b100', label: 'Break 100', sub: 'Giữ bóng trong cuộc, bớt hố vỡ', target: 99 },
-  { key: 'b90', label: 'Break 90', sub: 'Đều carry, chọn mục tiêu theo vùng lệch', target: 89 },
-  { key: 'b80', label: 'Break 80', sub: 'Tìm nhóm mất gậy và tập có đo lường', target: 79 },
-  { key: 'expert', label: 'Expert', sub: '24 chuyên đề mở theo vấn đề của bạn', target: null },
+  { key: 'newbie', label: 'Newbie', get sub() { return tr('Golf cho người mới, 12 buổi nền tảng'); }, target: null },
+  { key: 'b100', label: 'Break 100', get sub() { return tr('Giữ bóng trong cuộc, bớt hố vỡ'); }, target: 99 },
+  { key: 'b90', label: 'Break 90', get sub() { return tr('Đều carry, chọn mục tiêu theo vùng lệch'); }, target: 89 },
+  { key: 'b80', label: 'Break 80', get sub() { return tr('Tìm nhóm mất gậy và tập có đo lường'); }, target: 79 },
+  { key: 'expert', label: 'Expert', get sub() { return tr('24 chuyên đề mở theo vấn đề của bạn'); }, target: null },
 ];
 export const trackLabel = (k: string) => TRACKS.find((t) => t.key === k)?.label ?? k;
 

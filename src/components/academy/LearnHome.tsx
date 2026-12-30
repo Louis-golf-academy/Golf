@@ -11,19 +11,22 @@ import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
 import { Btn, Section, ui, type IconName } from '../social/ui';
 import { ItemRow, SearchBox, StepRow } from './parts';
+import { decimal, tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 /** Cấp độ đang theo: người dùng tự chọn trước, rồi tới handicap, rồi tới trình độ đã khai */
 export function useTrack(): { track: Track; reason: string | null } {
   const { profile } = useProgress();
   if (profile?.track) return { track: profile.track, reason: null };
   const byHcp = trackByHandicap(profile?.handicap ?? null);
-  if (byHcp) return { track: byHcp, reason: `Gợi ý theo handicap ${String(profile!.handicap).replace('.', ',')}${profile!.source === 'estimate' ? ' ước lượng' : ''}` };
-  if (profile && profile.level !== 'beginner') return { track: profile.level, reason: 'Gợi ý theo trình độ trong hồ sơ' };
-  return { track: 'newbie', reason: profile ? null : 'Bạn chưa có hồ sơ golfer nên app mở từ cấp đầu' };
+  if (byHcp) return { track: byHcp, reason: tr('Gợi ý theo handicap {0}{1}', decimal(profile!.handicap!), profile!.source === 'estimate' ? tr(' ước lượng') : '') };
+  if (profile && profile.level !== 'beginner') return { track: profile.level, reason: tr('Gợi ý theo trình độ trong hồ sơ') };
+  return { track: 'newbie', reason: profile ? null : tr('Bạn chưa có hồ sơ golfer nên app mở từ cấp đầu') };
 }
 
 /** Tab Học khi đã có giáo trình 5 cấp độ. `newbie` là 12 buổi có sẵn trong app */
 export function LearnHome({ newbie }: { newbie: ReactNode }) {
+  useLang();
   const insets = useSafeAreaInsets();
   const { items, sessions, catalog } = useAcademy();
   const { done, lastItem, watched, totalProgress } = useProgress();
@@ -38,37 +41,37 @@ export function LearnHome({ newbie }: { newbie: ReactNode }) {
   const count = (type: string) => items.filter((i) => i.type === type).length;
   const go = (type: string) => router.push({ pathname: '/library', params: { type } });
   const tiles: { icon: IconName; title: string; note: string; show: boolean; onPress: () => void }[] = [
-    { icon: 'build', title: 'Sửa lỗi', note: `${count('diagnostic')} lỗi`, show: count('diagnostic') > 0, onPress: () => go('diagnostic') },
-    { icon: 'bulb', title: 'Tips', note: `${count('tip')} mẹo`, show: count('tip') > 0, onPress: () => go('tip') },
-    { icon: 'git-branch', title: 'Tình huống', note: `${count('case')} bài`, show: count('case') > 0, onPress: () => go('case') },
-    { icon: 'library', title: 'Chuyên luận', note: `${count('mechanism')} bài`, show: count('mechanism') > 0, onPress: () => go('mechanism') },
-    { icon: 'play-circle', title: 'Video học', note: `${videos.filter((v) => watched[v.url]).length}/${videos.length}`, show: true, onPress: () => router.push('/videos') },
-    { icon: 'reader', title: 'Tra cứu', note: 'Từ điển', show: true, onPress: () => router.push('/reference') },
+    { icon: 'build', title: tr('Sửa lỗi'), note: tr('{0} lỗi', count('diagnostic')), show: count('diagnostic') > 0, onPress: () => go('diagnostic') },
+    { icon: 'bulb', title: 'Tips', note: tr('{0} mẹo', count('tip')), show: count('tip') > 0, onPress: () => go('tip') },
+    { icon: 'git-branch', title: tr('Tình huống'), note: tr('{0} bài', count('case')), show: count('case') > 0, onPress: () => go('case') },
+    { icon: 'library', title: tr('Chuyên luận'), note: tr('{0} bài', count('mechanism')), show: count('mechanism') > 0, onPress: () => go('mechanism') },
+    { icon: 'play-circle', title: tr('Video học'), note: `${videos.filter((v) => watched[v.url]).length}/${videos.length}`, show: true, onPress: () => router.push('/videos') },
+    { icon: 'reader', title: tr('Tra cứu'), note: tr('Từ điển'), show: true, onPress: () => router.push('/reference') },
   ];
   const doneOf = (t: Track) => {
-    if (t === 'newbie') return `${Math.round(totalProgress * 100)}% đã học`;
+    if (t === 'newbie') return tr('{0}% đã học', Math.round(totalProgress * 100));
     const all = lessonsOf(t);
-    return all.length ? `${all.filter((i) => itemProgress(i, done) === 1).length}/${all.length} ${t === 'expert' ? 'chuyên đề' : 'buổi'}` : 'Đang duyệt nội dung';
+    return all.length ? `${all.filter((i) => itemProgress(i, done) === 1).length}/${all.length} ${t === 'expert' ? tr('chuyên đề') : tr('buổi')}` : tr('Đang duyệt nội dung');
   };
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
       <View style={[st.hero, { paddingTop: insets.top + 18 }]}>
         <View style={st.inner}>
-          <Text style={st.kicker}>LỘ TRÌNH CỦA BẠN</Text>
+          <Text style={st.kicker}>{tr('LỘ TRÌNH CỦA BẠN')}</Text>
           <Text style={st.big}>{trackLabel(track)}</Text>
           <Text style={st.sub}>{reason ?? TRACKS.find((t) => t.key === track)!.sub}</Text>
           <Pressable onPress={() => router.push('/setup')} accessibilityRole="button" style={st.change}>
-            <Text style={st.changeText}>Đổi cấp độ hoặc hồ sơ</Text>
+            <Text style={st.changeText}>{tr('Đổi cấp độ hoặc hồ sơ')}</Text>
             <Ionicons name="chevron-forward" size={16} color="#fff" />
           </Pressable>
         </View>
       </View>
       <View style={st.body}>
-        <SearchBox value="" placeholder="Tìm bài học, lỗi, tip…" onPress={() => router.push('/library')} />
+        <SearchBox value="" placeholder={tr('Tìm bài học, lỗi, tip…')} onPress={() => router.push('/library')} />
         {steps.length > 0 && track !== 'newbie' && (
           <View style={[ui.card, { gap: 2 }]}>
-            <Text style={ui.head}>Nên làm tiếp</Text>
+            <Text style={ui.head}>{tr('Nên làm tiếp')}</Text>
             {steps.map((s) => (
               <StepRow key={s.key} step={s} />
             ))}
@@ -85,7 +88,7 @@ export function LearnHome({ newbie }: { newbie: ReactNode }) {
               </Pressable>
             ))}
         </View>
-        <Section title="Năm cấp độ" />
+        <Section title={tr('Năm cấp độ')} />
         <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {TRACKS.map((t) => {
             const on = t.key === level;
@@ -98,7 +101,7 @@ export function LearnHome({ newbie }: { newbie: ReactNode }) {
           })}
         </ScrollView>
         <Text style={ui.muted}>
-          {TRACKS.find((t) => t.key === level)!.sub}.{level === 'newbie' || list.some((i) => i.locked) ? '' : ' Bạn mở được mọi cấp độ, không phải học hết cấp trước.'}
+          {TRACKS.find((t) => t.key === level)!.sub}.{level === 'newbie' || list.some((i) => i.locked) ? '' : tr(' Bạn mở được mọi cấp độ, không phải học hết cấp trước.')}
         </Text>
       </View>
       {level === 'newbie' ? (
@@ -110,12 +113,12 @@ export function LearnHome({ newbie }: { newbie: ReactNode }) {
               <ItemRow key={i.id} item={i} />
             ))}
           </View>
-          {list.length === 0 && <Text style={ui.text}>Nội dung cấp độ này đang được HLV duyệt. Hãy quay lại sau.</Text>}
+          {list.length === 0 && <Text style={ui.text}>{tr('Nội dung cấp độ này đang được HLV duyệt. Hãy quay lại sau.')}</Text>}
         </View>
       )}
       {catalog?.admin && (
         <View style={[st.body, { paddingTop: 16 }]}>
-          <Btn quiet icon="shield-checkmark-outline" text="Duyệt giáo trình" onPress={() => router.push('/admin-content')} />
+          <Btn quiet icon="shield-checkmark-outline" text={tr('Duyệt giáo trình')} onPress={() => router.push('/admin-content')} />
         </View>
       )}
     </ScrollView>

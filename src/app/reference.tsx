@@ -3,11 +3,14 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { referencePages } from '../content';
 import { colors, radius } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 export default function Reference() {
+  useLang();
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-      <Text style={st.lead}>Hướng dẫn sử dụng giáo trình, bảng tra setup, đánh giá cuối khóa, nhật ký luyện tập và từ điển thuật ngữ Anh–Việt.</Text>
+      <Text style={st.lead}>{tr('Hướng dẫn sử dụng giáo trình, bảng tra setup, đánh giá cuối khóa, nhật ký luyện tập và từ điển thuật ngữ Anh–Việt.')}</Text>
       {referencePages.map(({ key, page }) => (
         <Pressable key={key} style={({ pressed }) => [st.card, pressed && { opacity: 0.8 }]} onPress={() => router.push({ pathname: '/ref/[key]', params: { key } })}>
           <View style={{ flex: 1 }}>

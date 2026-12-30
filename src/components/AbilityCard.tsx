@@ -12,16 +12,19 @@ import { LEVELS } from '../sim/config.ts';
 import { useGame } from '../sim/SimProvider';
 import { AbilityChart } from './AbilityChart';
 import { openDrill } from './DrillRow';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 /** Hồ sơ năng lực: lục giác 6 trục, handicap và bài nên tập tiếp */
 export function AbilityCard() {
+  const lang = useLang();
   const { scores, profile } = useProgress();
   const { sessions } = useAcademy();
   const course = useMemo(() => measuredOf(sessions), [sessions]);
   const { history } = useGame();
   const [rules, setRules] = useState(false);
-  const now = useMemo(() => abilities(scores, history, undefined, course), [scores, history, course]);
-  const before = useMemo(() => abilitiesBefore(scores, history, undefined, course), [scores, history, course]);
+  const now = useMemo(() => abilities(scores, history, undefined, course), [scores, history, course, lang]);
+  const before = useMemo(() => abilitiesBefore(scores, history, undefined, course), [scores, history, course, lang]);
   const { axis, measured } = nextAxis(now);
   const drills = axisDrills(axis.key);
   // Gợi ý bài chưa đo hoặc bài có tỷ lệ gần nhất thấp nhất trong nhóm
@@ -31,47 +34,43 @@ export function AbilityCard() {
 
   return (
     <View style={st.card}>
-      <Text style={st.head}>Hồ sơ năng lực golfer</Text>
-      <Text style={st.text}>{now.some((a) => a.value !== null) ? 'Thang 0–100, tính từ kết quả bạn đã ghi.' : 'Ghi kết quả bài tập và chơi sân 2D để hình lục giác hiện ra.'}</Text>
+      <Text style={st.head}>{tr('Hồ sơ năng lực golfer')}</Text>
+      <Text style={st.text}>{now.some((a) => a.value !== null) ? tr('Thang 0–100, tính từ kết quả bạn đã ghi.') : tr('Ghi kết quả bài tập và chơi sân 2D để hình lục giác hiện ra.')}</Text>
       <AbilityChart now={now} before={before} />
       <View style={st.legend}>
         <View style={[st.key, { backgroundColor: colors.greenMid }]} />
-        <Text style={st.legendText}>Hiện tại</Text>
+        <Text style={st.legendText}>{tr('Hiện tại')}</Text>
         <View style={[st.key, { backgroundColor: colors.gold }]} />
-        <Text style={st.legendText}>
-          {BEFORE_DAYS} ngày trước{before.every((a) => a.value === null) ? ' (chưa có kết quả)' : ''}
-        </Text>
+        <Text style={st.legendText}>{tr('{0} ngày trước{1}', BEFORE_DAYS, before.every((a) => a.value === null) ? tr(' (chưa có kết quả)') : '')}</Text>
       </View>
       <Pressable onPress={() => openDrill(drill.id)} accessibilityRole="button" style={({ pressed }) => [st.next, pressed && { opacity: 0.85 }]}>
         <View style={{ flex: 1 }}>
-          <Text style={st.nextHead}>{measured ? `${axis.label} đang thấp nhất trong 4 kỹ năng` : `Chưa đo ${axis.label}`}</Text>
-          <Text style={st.nextText}>Tập: {drill.title}</Text>
+          <Text style={st.nextHead}>{measured ? tr('{0} đang thấp nhất trong 4 kỹ năng', axis.label) : tr('Chưa đo {0}', axis.label)}</Text>
+          <Text style={st.nextText}>{tr('Tập: {0}', drill.title)}</Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.green} />
       </Pressable>
       <Pressable onPress={() => setRules(!rules)} accessibilityRole="button" accessibilityState={{ expanded: rules }} style={st.toggle}>
-        <Text style={st.link}>Cách tính điểm</Text>
+        <Text style={st.link}>{tr('Cách tính điểm')}</Text>
         <Ionicons name={rules ? 'chevron-up' : 'chevron-down'} size={18} color={colors.greenMid} />
       </Pressable>
       {rules && (
         <View style={{ gap: 8, marginBottom: 6 }}>
-          <Text style={st.text}>Driver, Approach, Short game, Putting: tỷ lệ thành công trung bình của 3 lần ghi gần nhất ở mỗi bài trong nhóm. Được 7/10 là 70 điểm. Approach gồm gậy sắt, hybrid và gỗ.</Text>
-          <Text style={st.text}>Ổn định: trong 10 lượt tập gần nhất, bao nhiêu phần trăm đạt mức của bài. Cần ít nhất {STEADY_MIN} lượt.</Text>
-          <Text style={st.text}>Chiến thuật (2D): Strategy IQ trung bình 9 hố gần nhất trên sân 2D. Đây là điểm trong trò chơi, không phải kết quả ngoài sân, nên được đánh dấu bằng chấm rỗng.</Text>
-          <Text style={st.text}>Điểm này giúp bạn so với chính mình, không thay cho handicap.</Text>
+          <Text style={st.text}>{tr('Driver, Approach, Short game, Putting: tỷ lệ thành công trung bình của 3 lần ghi gần nhất ở mỗi bài trong nhóm. Được 7/10 là 70 điểm. Approach gồm gậy sắt, hybrid và gỗ.')}</Text>
+          <Text style={st.text}>{tr('Ổn định: trong 10 lượt tập gần nhất, bao nhiêu phần trăm đạt mức của bài. Cần ít nhất {0} lượt.', STEADY_MIN)}</Text>
+          <Text style={st.text}>{tr('Chiến thuật (2D): Strategy IQ trung bình 9 hố gần nhất trên sân 2D. Đây là điểm trong trò chơi, không phải kết quả ngoài sân, nên được đánh dấu bằng chấm rỗng.')}</Text>
+          <Text style={st.text}>{tr('Điểm này giúp bạn so với chính mình, không thay cho handicap.')}</Text>
         </View>
       )}
       <View style={st.hcp}>
-        <Hcp label="Handicap mục tiêu" n={profile?.goal ?? null} />
-        <Hcp label="Handicap hiện tại" n={profile?.handicap ?? null} />
+        <Hcp label={tr('Handicap mục tiêu')} n={profile?.goal ?? null} />
+        <Hcp label={tr('Handicap hiện tại')} n={profile?.handicap ?? null} />
       </View>
       {profile && (
-        <Text style={st.text}>
-          {LEVELS[profile.level].label}, ưu tiên {FOCUSES.find((f) => f.key === profile.focus)?.label.toLowerCase()}
-        </Text>
+        <Text style={st.text}>{tr('{0}, ưu tiên {1}', LEVELS[profile.level].label, FOCUSES.find((f) => f.key === profile.focus)?.label.toLowerCase())}</Text>
       )}
       <Pressable onPress={setup} accessibilityRole="button" style={st.toggle}>
-        <Text style={st.link}>{profile ? 'Sửa hồ sơ' : 'Thiết lập hồ sơ trong 3 bước'}</Text>
+        <Text style={st.link}>{profile ? tr('Sửa hồ sơ') : tr('Thiết lập hồ sơ trong 3 bước')}</Text>
       </Pressable>
     </View>
   );

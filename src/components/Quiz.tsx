@@ -4,15 +4,18 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { PASS_SCORE, quizzes } from '../content/quizzes';
 import { useProgress } from '../lib/progress';
 import { colors, radius } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 export function Quiz({ lesson }: { lesson: number }) {
+  useLang();
   const questions = quizzes[lesson] ?? [];
   const { quiz, saveQuiz } = useProgress();
   const [picks, setPicks] = useState<(number | null)[]>(() => questions.map(() => null));
   const [submitted, setSubmitted] = useState(false);
   const best = quiz[lesson];
 
-  if (!questions.length) return <Text>Chưa có câu hỏi cho buổi này.</Text>;
+  if (!questions.length) return <Text>{tr('Chưa có câu hỏi cho buổi này.')}</Text>;
 
   const score = picks.reduce<number>((n, p, i) => n + (p === questions[i].answer ? 1 : 0), 0);
   const allAnswered = picks.every((p) => p !== null);
@@ -28,11 +31,8 @@ export function Quiz({ lesson }: { lesson: number }) {
 
   return (
     <View>
-      <Text style={st.title}>Kiểm tra cuối buổi</Text>
-      <Text style={st.sub}>
-        {questions.length} câu, đạt khi đúng từ {PASS_SCORE}/{questions.length}.
-        {best ? ` Điểm cao nhất của bạn: ${best.best}/${best.total}.` : ''}
-      </Text>
+      <Text style={st.title}>{tr('Kiểm tra cuối buổi')}</Text>
+      <Text style={st.sub}>{tr('{0} câu, đạt khi đúng từ {1}/{2}.{3}', questions.length, PASS_SCORE, questions.length, best ? tr(' Điểm cao nhất của bạn: {0}/{1}.', best.best, best.total) : '')}</Text>
 
       {questions.map((q, i) => (
         <View key={i} style={st.card}>
@@ -68,16 +68,14 @@ export function Quiz({ lesson }: { lesson: number }) {
 
       {!submitted ? (
         <Pressable onPress={submit} disabled={!allAnswered} style={[st.btn, !allAnswered && { opacity: 0.4 }]}>
-          <Text style={st.btnText}>Nộp bài</Text>
+          <Text style={st.btnText}>{tr('Nộp bài')}</Text>
         </Pressable>
       ) : (
         <View style={[st.result, score >= PASS_SCORE ? st.pass : st.fail]}>
-          <Text style={st.resultText}>
-            {score >= PASS_SCORE ? 'Đạt' : 'Chưa đạt'}: {score}/{questions.length} câu đúng
-          </Text>
-          <Text style={st.resultSub}>{score >= PASS_SCORE ? 'Bạn có thể sang buổi tiếp theo.' : 'Đọc lại các bài trong buổi rồi làm lại nhé.'}</Text>
+          <Text style={st.resultText}>{tr('{0}: {1}/{2} câu đúng', score >= PASS_SCORE ? tr('Đạt') : tr('Chưa đạt'), score, questions.length)}</Text>
+          <Text style={st.resultSub}>{score >= PASS_SCORE ? tr('Bạn có thể sang buổi tiếp theo.') : tr('Đọc lại các bài trong buổi rồi làm lại nhé.')}</Text>
           <Pressable onPress={retry} style={[st.btn, { marginTop: 12, backgroundColor: '#fff' }]}>
-            <Text style={[st.btnText, { color: colors.green }]}>Làm lại</Text>
+            <Text style={[st.btnText, { color: colors.green }]}>{tr('Làm lại')}</Text>
           </Pressable>
         </View>
       )}

@@ -6,6 +6,8 @@ import { LEVELS } from '../../sim/config.ts';
 import { fromUnit, toUnit } from '../../sim/text.ts';
 import type { Club, Level, Unit } from '../../sim/types.ts';
 import { Chips } from '../Chips';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 /** Bản web có màu riêng cho nút gạt đang bật */
 const WEB_THUMB = { activeThumbColor: '#fff' };
@@ -34,6 +36,7 @@ function Num({ value, min, max, label, onChange }: { value: number; min: number;
 }
 
 export function BagEditor({ bag, level, unit, onLevel, onUnit, onBag }: { bag: Club[]; level: Level; unit: Unit; onLevel: (l: Level) => void; onUnit: (u: Unit) => void; onBag: (b: Club[]) => void }) {
+  useLang();
   const set = (id: string, p: Partial<Club>) => onBag(bag.map((c) => (c.id === id ? { ...c, ...p } : c)));
   const sample = JSON.stringify(bag) === JSON.stringify(defaultBag(level));
   const show = (yd: number) => Math.round(toUnit(yd, unit));
@@ -41,30 +44,30 @@ export function BagEditor({ bag, level, unit, onLevel, onUnit, onBag }: { bag: C
   return (
     <View style={{ gap: 12 }}>
       <View style={st.card}>
-        <Text style={st.head}>Trình độ</Text>
+        <Text style={st.head}>{tr('Trình độ')}</Text>
         <Chips options={(Object.keys(LEVELS) as Level[]).map((key) => ({ key, label: LEVELS[key].label }))} value={level} onChange={onLevel} />
-        <Text style={st.note}>Trình độ quyết định bóng lệch nhiều hay ít khi chip, pitch, putt, và khoảng cách trong túi mẫu.</Text>
-        <Text style={[st.head, { marginTop: 14 }]}>Đơn vị đo</Text>
-        <Chips options={[{ key: 'yd', label: 'Yard' }, { key: 'm', label: 'Mét' }]} value={unit} onChange={onUnit} />
+        <Text style={st.note}>{tr('Trình độ quyết định bóng lệch nhiều hay ít khi chip, pitch, putt, và khoảng cách trong túi mẫu.')}</Text>
+        <Text style={[st.head, { marginTop: 14 }]}>{tr('Đơn vị đo')}</Text>
+        <Chips options={[{ key: 'yd', label: 'Yard' }, { key: 'm', label: tr('Mét') }]} value={unit} onChange={onUnit} />
       </View>
       <View style={st.card}>
-        <Text style={st.head}>{count} gậy trong túi</Text>
-        <Text style={st.note}>Carry là quãng bóng bay trước khi chạm đất. Độ lệch là khoảng trái phải mà 2 trong 3 cú đánh của bạn nằm trong đó. Chưa biết thì cứ dùng số mẫu.</Text>
+        <Text style={st.head}>{tr('{0} gậy trong túi', count)}</Text>
+        <Text style={st.note}>{tr('Carry là quãng bóng bay trước khi chạm đất. Độ lệch là khoảng trái phải mà 2 trong 3 cú đánh của bạn nằm trong đó. Chưa biết thì cứ dùng số mẫu.')}</Text>
         <View style={[st.row, { borderTopWidth: 0, paddingBottom: 0 }]}>
-          <Text style={[st.col, { flex: 1 }]}>Gậy</Text>
+          <Text style={[st.col, { flex: 1 }]}>{tr('Gậy')}</Text>
           <Text style={[st.col, st.numCol]}>Carry ({unit})</Text>
-          <Text style={[st.col, st.numCol]}>Độ lệch (±{unit})</Text>
+          <Text style={[st.col, st.numCol]}>{tr('Độ lệch (±{0})', unit)}</Text>
           <View style={{ width: 48 }} />
         </View>
         {bag.map((c) => (
           <View key={c.id} style={st.row}>
-            <TextInput style={[st.name, !c.on && { color: colors.muted }]} value={c.name} onChangeText={(name) => set(c.id, { name })} maxLength={14} accessibilityLabel={`Tên gậy ${c.name}`} />
+            <TextInput style={[st.name, !c.on && { color: colors.muted }]} value={tr(c.name)} onChangeText={(name) => set(c.id, { name })} maxLength={14} accessibilityLabel={tr('Tên gậy {0}', tr(c.name))} />
             {c.group === 'putter' ? (
-              <Text style={[st.note, { flex: 2, textAlign: 'center' }]}>Dùng trên green</Text>
+              <Text style={[st.note, { flex: 2, textAlign: 'center' }]}>{tr('Dùng trên green')}</Text>
             ) : (
               <>
-                <Num key={`c${unit}`} label={`Carry ${c.name}`} value={show(c.carry)} min={show(15)} max={show(350)} onChange={(v) => set(c.id, { carry: fromUnit(v, unit) })} />
-                <Num key={`s${unit}`} label={`Độ lệch ${c.name}`} value={show(c.spread)} min={1} max={show(70)} onChange={(v) => set(c.id, { spread: fromUnit(v, unit) })} />
+                <Num key={`c${unit}`} label={`Carry ${tr(c.name)}`} value={show(c.carry)} min={show(15)} max={show(350)} onChange={(v) => set(c.id, { carry: fromUnit(v, unit) })} />
+                <Num key={`s${unit}`} label={tr('Độ lệch {0}', tr(c.name))} value={show(c.spread)} min={1} max={show(70)} onChange={(v) => set(c.id, { spread: fromUnit(v, unit) })} />
               </>
             )}
             <View style={{ width: 48, alignItems: 'flex-end' }}>
@@ -77,7 +80,7 @@ export function BagEditor({ bag, level, unit, onLevel, onUnit, onBag }: { bag: C
                   trackColor={{ true: colors.greenMid, false: colors.line }}
                   thumbColor="#fff"
                   {...WEB_THUMB}
-                  accessibilityLabel={`Mang theo ${c.name}`}
+                  accessibilityLabel={tr('Mang theo {0}', tr(c.name))}
                 />
               )}
             </View>
@@ -85,7 +88,7 @@ export function BagEditor({ bag, level, unit, onLevel, onUnit, onBag }: { bag: C
         ))}
         {!sample && (
           <Pressable onPress={() => onBag(defaultBag(level))} style={st.link} accessibilityRole="button">
-            <Text style={st.linkText}>Dùng lại số mẫu của mức {LEVELS[level].label}</Text>
+            <Text style={st.linkText}>{tr('Dùng lại số mẫu của mức {0}', LEVELS[level].label)}</Text>
           </Pressable>
         )}
       </View>

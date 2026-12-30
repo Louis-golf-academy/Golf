@@ -10,13 +10,16 @@ import type { Hole } from '../../sim/types.ts';
 import { IMAGES } from './HoleMap';
 import { Button, iqColor } from './ResultPanel';
 import { dayText, parOf, Stat } from './RoundSummary';
+import { lang, tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 const SHOWN = 6;
 /** 3215 yd thành 3.215 yd */
-const dotted = (s: string) => s.replace(/(\d)(\d{3})(?=\D)/, '$1.$2');
+const dotted = (s: string) => s.replace(/(\d)(\d{3})(?=\D)/, lang() === 'vi' ? '$1.$2' : '$1,$2');
 
 /** Trang chính của tab Chiến thuật: vào vòng 9 hố, chọn hố lẻ, xem lại kết quả */
 export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { /** Mục chơi cùng bạn bè, do màn hình ngoài đưa vào */ friends?: ReactNode; onPlay: () => void; onBag: () => void; onResult: (id: string) => void; onDropNine: () => void }) {
+  useLang();
   const api = useGame();
   const { unit, tee, bag, going, history } = api;
   const [all, setAll] = useState(false);
@@ -34,7 +37,7 @@ export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { 
   return (
     <ScrollView contentContainerStyle={st.page}>
       <View style={st.card}>
-        <Text style={st.title}>Sân Long Biên</Text>
+        <Text style={st.title}>{tr('Sân Long Biên')}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {COURSES.map((c) => (
             <Pressable key={c.id} onPress={() => api.patch({ course: c.id })} style={[st.tee, c === course && st.teeOn]} accessibilityRole="radio" accessibilityState={{ checked: c === course }}>
@@ -43,11 +46,11 @@ export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { 
             </Pressable>
           ))}
         </View>
-        <Text style={st.muted}>{course.name} có 9 hố, par {par}. Chọn gậy, hướng ngắm rồi canh thanh lực; mỗi cú đều được chấm quyết định đúng đến đâu.</Text>
+        <Text style={st.muted}>{tr('{0} có 9 hố, par {1}. Chọn gậy, hướng ngắm rồi canh thanh lực; mỗi cú đều được chấm quyết định đúng đến đâu.', course.name, par)}</Text>
         <View style={{ flexDirection: 'row', marginTop: 4 }}>
-          <Stat n={String(nines.length)} label="Vòng đã chơi" />
-          <Stat n={best === null ? '–' : `${best} (${vsPar(best - par)})`} label="Vòng tốt nhất" />
-          <Stat n={iq === null ? '–' : String(iq)} label={iq === null ? 'Strategy IQ' : `IQ trung bình ${rounds.reduce((n, r) => n + r.holes.length, 0)} hố`} />
+          <Stat n={String(nines.length)} label={tr('Vòng đã chơi')} />
+          <Stat n={best === null ? '–' : `${best} (${vsPar(best - par)})`} label={tr('Vòng tốt nhất')} />
+          <Stat n={iq === null ? '–' : String(iq)} label={iq === null ? 'Strategy IQ' : tr('IQ trung bình {0} hố', rounds.reduce((n, r) => n + r.holes.length, 0))} />
         </View>
       </View>
 
@@ -59,25 +62,25 @@ export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { 
         }}
         accessibilityRole="button"
       >
-        <Text style={st.playTitle}>{going ? `Chơi tiếp vòng 9 hố, hố ${shortName(holeOf(going.round.hole))}` : `Chơi 9 hố ${course.inline}`}</Text>
+        <Text style={st.playTitle}>{going ? tr('Chơi tiếp vòng 9 hố, hố {0}', shortName(holeOf(going.round.hole))) : tr('Chơi 9 hố {0}', course.inline)}</Text>
         <Text style={st.playText}>
           {going
             ? soFar && going.results.length
-              ? `Đã xong ${going.results.length} hố, ${soFar.strokes} gậy (${vsPar(soFar.strokes - soFar.par)}). Tee ${teeOf(nine[0], going.tee).label.toLowerCase()}`
-              : `Tee ${teeOf(nine[0], going.tee).label.toLowerCase()}, chưa xong hố đầu`
-            : `Từ hố ${shortName(nine[0])} tới ${shortName(nine[8])}, tee ${teeOf(nine[0], tee).label.toLowerCase()}, ${dotted(far(length(tee), unit))}. Nghỉ giữa chừng được`}
+              ? tr('Đã xong {0} hố, {1} gậy ({2}). Tee {3}', going.results.length, soFar.strokes, vsPar(soFar.strokes - soFar.par), teeOf(nine[0], going.tee).label.toLowerCase())
+              : tr('Tee {0}, chưa xong hố đầu', teeOf(nine[0], going.tee).label.toLowerCase())
+            : tr('Từ hố {0} tới {1}, tee {2}, {3}. Nghỉ giữa chừng được', shortName(nine[0]), shortName(nine[8]), teeOf(nine[0], tee).label.toLowerCase(), dotted(far(length(tee), unit)))}
         </Text>
       </Pressable>
       {going && (
         <Pressable onPress={onDropNine} style={st.drop} accessibilityRole="button">
-          <Text style={st.dropText}>Bỏ vòng đang chơi</Text>
+          <Text style={st.dropText}>{tr('Bỏ vòng đang chơi')}</Text>
         </Pressable>
       )}
 
       {friends}
 
       <View style={st.card}>
-        <Text style={st.head}>Chọn tee</Text>
+        <Text style={st.head}>{tr('Chọn tee')}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {nine[0].tees.map((t, i) => (
             <Pressable key={t.label} onPress={() => api.patch({ tee: i })} style={[st.tee, i === tee && st.teeOn]} accessibilityRole="radio" accessibilityState={{ checked: i === tee }}>
@@ -87,24 +90,22 @@ export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { 
             </Pressable>
           ))}
         </View>
-        <Text style={st.muted}>
-          {on.length} gậy, mức {api.levelLabel}. {on[0]?.name} bay {far(on[0]?.carry ?? 0, unit)}.
-        </Text>
-        <Button quiet text="Chỉnh túi gậy và trình độ" onPress={onBag} />
+        <Text style={st.muted}>{tr('{0} gậy, mức {1}. {2} bay {3}.', on.length, api.levelLabel, tr(on[0]?.name ?? ''), far(on[0]?.carry ?? 0, unit))}</Text>
+        <Button quiet text={tr('Chỉnh túi gậy và trình độ')} onPress={onBag} />
       </View>
 
-      <Text style={st.section}>Kết quả</Text>
-      {rounds.length === 0 && <Text style={st.muted}>Chưa có kết quả nào. Chơi xong một hố hoặc một vòng là kết quả hiện ở đây.</Text>}
+      <Text style={st.section}>{tr('Kết quả')}</Text>
+      {rounds.length === 0 && <Text style={st.muted}>{tr('Chưa có kết quả nào. Chơi xong một hố hoặc một vòng là kết quả hiện ở đây.')}</Text>}
       {rounds.slice(0, all ? undefined : SHOWN).map((r) => (
         <ResultRow key={r.id} round={r} onPress={() => onResult(r.id)} />
       ))}
       {rounds.length > SHOWN && (
         <Pressable onPress={() => setAll(!all)} style={st.drop} accessibilityRole="button">
-          <Text style={[st.dropText, { color: colors.greenMid }]}>{all ? 'Thu gọn' : `Xem cả ${rounds.length} kết quả`}</Text>
+          <Text style={[st.dropText, { color: colors.greenMid }]}>{all ? tr('Thu gọn') : tr('Xem cả {0} kết quả', rounds.length)}</Text>
         </Pressable>
       )}
 
-      <Text style={st.section}>Chơi từng hố {course.inline}</Text>
+      <Text style={st.section}>{tr('Chơi từng hố {0}', course.inline)}</Text>
       {[...nine, HOLE_1].map((h) => (
         <HoleCard
           key={h.id}
@@ -118,22 +119,23 @@ export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { 
           }}
         />
       ))}
-      <Text style={st.muted}>Bản đồ dựng theo sơ đồ sân Long Biên. Khoảng cách từ tee vàng đúng theo sân; ba tee còn lại, độ dốc green và mặt sân phẳng là ước lượng.</Text>
+      <Text style={st.muted}>{tr('Bản đồ dựng theo sơ đồ sân Long Biên. Khoảng cách từ tee vàng đúng theo sân; ba tee còn lại, độ dốc green và mặt sân phẳng là ước lượng.')}</Text>
     </ScrollView>
   );
 }
 
 function ResultRow({ round, onPress }: { round: RoundResult; onPress: () => void }) {
+  useLang();
   const t = totalsOf(round.holes, parOf);
   const nine = round.holes.length > 1;
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [st.card, st.result, pressed && { opacity: 0.85 }]} accessibilityRole="button">
       <View style={{ flex: 1 }}>
-        <Text style={st.strong}>{nine ? `9 hố ${courseOf(round.holes[0].hole).inline} Long Biên` : holeOf(round.holes[0].hole).name}</Text>
+        <Text style={st.strong}>{nine ? tr('9 hố {0} Long Biên', courseOf(round.holes[0].hole).inline) : holeOf(round.holes[0].hole).name}</Text>
         <Text style={st.muted}>{dayText(round.date)}</Text>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
-        <Text style={st.strong}>{nine ? `${t.strokes} gậy (${vsPar(t.strokes - t.par)})` : `${t.strokes} gậy, ${scoreName(t.strokes, t.par)}`}</Text>
+        <Text style={st.strong}>{nine ? tr('{0} gậy ({1})', t.strokes, vsPar(t.strokes - t.par)) : tr('{0} gậy, {1}', t.strokes, scoreName(t.strokes, t.par))}</Text>
         <Text style={[st.small, { color: iqColor(t.iq), fontWeight: '700' }]}>IQ {t.iq}</Text>
       </View>
     </Pressable>
@@ -141,6 +143,7 @@ function ResultRow({ round, onPress }: { round: RoundResult; onPress: () => void
 }
 
 function HoleCard({ hole, length, best, going, onPress }: { hole: Hole; length: string; best: number | null; going: boolean; onPress: () => void }) {
+  useLang();
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [st.card, st.hole, pressed && { opacity: 0.85 }]} accessibilityRole="button">
       <Image source={IMAGES[hole.id].mini} style={st.mini} resizeMode="cover" />
@@ -151,7 +154,7 @@ function HoleCard({ hole, length, best, going, onPress }: { hole: Hole; length: 
           {hole.index ? `, index ${hole.index}` : ''}
         </Text>
         <Text style={st.muted}>{hole.about}</Text>
-        {(going || best !== null) && <Text style={st.best}>{going ? 'Đang chơi dở' : `Tốt nhất ${best} gậy (${vsPar(best! - hole.par)})`}</Text>}
+        {(going || best !== null) && <Text style={st.best}>{going ? tr('Đang chơi dở') : tr('Tốt nhất {0} gậy ({1})', best, vsPar(best! - hole.par))}</Text>}
       </View>
     </Pressable>
   );

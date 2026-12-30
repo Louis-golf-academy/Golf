@@ -1,17 +1,18 @@
 import { LONG_BIEN_A, LONG_BIEN_B, LONG_BIEN_C } from './longbien.ts';
 import type { Hole } from './types.ts';
+import { tr } from '../i18n/core.ts';
 
 /** Hố giả định tự vẽ cho bản thử, không mô phỏng sân có thật nào */
 export const HOLE_1: Hole = {
   id: 'thu-1',
-  name: 'Hố tập có hồ nước',
-  about: 'Hồ nước bên phải, green nằm sau hồ. Hố giả định, không phải sân có thật.',
+  get name() { return tr('Hố tập có hồ nước'); },
+  get about() { return tr('Hồ nước bên phải, green nằm sau hồ. Hố giả định, không phải sân có thật.'); },
   par: 4,
   tees: [
-    { label: 'Đen', color: '#1B1F1C', at: { x: 0, y: -30 } },
-    { label: 'Xanh', color: '#1F5FBF', at: { x: 0, y: 0 } },
-    { label: 'Trắng', color: '#FFFFFF', at: { x: 0, y: 22 } },
-    { label: 'Đỏ', color: '#C62839', at: { x: 0, y: 48 } },
+    { get label() { return tr('Đen'); }, color: '#1B1F1C', at: { x: 0, y: -30 } },
+    { get label() { return tr('Xanh'); }, color: '#1F5FBF', at: { x: 0, y: 0 } },
+    { get label() { return tr('Trắng'); }, color: '#FFFFFF', at: { x: 0, y: 22 } },
+    { get label() { return tr('Đỏ'); }, color: '#C62839', at: { x: 0, y: 48 } },
   ],
   pin: { x: 59, y: 349 },
   frame: { x0: -170, y0: -110, x1: 210, y1: 450 },
@@ -55,13 +56,13 @@ export const NINE = LONG_BIEN_A;
 export type CourseId = 'a' | 'b' | 'c';
 export type Course = { id: CourseId; name: string; /** Tên khi đứng giữa câu */ inline: string; holes: Hole[] };
 export const COURSES: Course[] = [
-  { id: 'a', name: 'Đường A', inline: 'đường A', holes: LONG_BIEN_A },
-  { id: 'b', name: 'Đường B', inline: 'đường B', holes: LONG_BIEN_B },
-  { id: 'c', name: 'Đường C', inline: 'đường C', holes: LONG_BIEN_C },
+  { id: 'a', get name() { return tr('Đường A'); }, get inline() { return tr('đường A'); }, holes: LONG_BIEN_A },
+  { id: 'b', get name() { return tr('Đường B'); }, get inline() { return tr('đường B'); }, holes: LONG_BIEN_B },
+  { id: 'c', get name() { return tr('Đường C'); }, get inline() { return tr('đường C'); }, holes: LONG_BIEN_C },
 ];
 /** Đường có hố này; hố tập không thuộc đường nào nên trả về đường A */
 export const courseOf = (hole: string) => COURSES.find((c) => c.holes.some((h) => h.id === hole)) ?? COURSES[0];
-export const shortName = (hole: Hole) => hole.name.replace('Long Biên ', '');
+export const shortName = (hole: Hole) => hole.name.replace(tr('Long Biên '), '');
 
 /** Các hố chơi được, theo thứ tự hiện ra */
 export const HOLES: Hole[] = [...COURSES.flatMap((c) => c.holes), HOLE_1];

@@ -1,6 +1,7 @@
 import { APEX, DRIVER_OFF_DECK_SPREAD, LAND_FULL, LAND_SHORT, LEVELS, LIE, ROLL, SIM } from './config.ts';
 import { terrainOf } from './terrain.ts';
 import type { Ball, Choice, Club, Hole, Level, Pt, ShotKind, Surface, Wind } from './types.ts';
+import { tr } from '../i18n/core.ts';
 
 const RAD = Math.PI / 180;
 export const dir = (deg: number): Pt => ({ x: Math.sin(deg * RAD), y: Math.cos(deg * RAD) });
@@ -224,7 +225,7 @@ export type Relief = { id: 'lateral' | 'back' | 'replay'; label: string; note: s
 /** Các lựa chọn khi bóng xuống nước (vùng phạt cọc đỏ) hoặc ra OB. Lựa chọn nào cũng cộng 1 gậy phạt */
 export function reliefs(hole: Hole, from: Ball, r: Result): Relief[] {
   const t = terrainOf(hole);
-  const replay: Relief = { id: 'replay', label: 'Đánh lại từ chỗ cũ', note: 'Cộng 1 gậy phạt, đánh lại đúng vị trí vừa rồi', ball: from };
+  const replay: Relief = { id: 'replay', label: tr('Đánh lại từ chỗ cũ'), note: tr('Cộng 1 gậy phạt, đánh lại đúng vị trí vừa rồi'), ball: from };
   if (r.end.surface !== 'water' || !r.entry) return [replay];
   const out: Relief[] = [];
   const entry = r.entry;
@@ -244,12 +245,12 @@ export function reliefs(hole: Hole, from: Ball, r: Result): Relief[] {
     const score = (rank[b.surface] ?? 1) + further;
     if (!best || score < best.score) best = { ball: b, score };
   }
-  if (best) out.push({ id: 'lateral', label: 'Thả bóng cạnh hồ', note: 'Cộng 1 gậy phạt, thả gần chỗ bóng qua mép nước', ball: best.ball });
+  if (best) out.push({ id: 'lateral', label: tr('Thả bóng cạnh hồ'), note: tr('Cộng 1 gậy phạt, thả gần chỗ bóng qua mép nước'), ball: best.ball });
   const away = dir(bearing(hole.pin, entry));
   for (let s = 3; s < 220; s += 1) {
     const b = dry({ x: entry.x + away.x * s, y: entry.y + away.y * s });
     if (!b || b.surface === 'trees' || b.surface === 'bunker') continue;
-    out.push({ id: 'back', label: 'Lùi thẳng về sau', note: 'Cộng 1 gậy phạt, lùi theo đường nối cờ với chỗ bóng qua mép nước', ball: b });
+    out.push({ id: 'back', label: tr('Lùi thẳng về sau'), note: tr('Cộng 1 gậy phạt, lùi theo đường nối cờ với chỗ bóng qua mép nước'), ball: b });
     break;
   }
   return [...out, replay];

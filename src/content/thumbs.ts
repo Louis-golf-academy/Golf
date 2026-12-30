@@ -1,5 +1,7 @@
+import { lang } from '../i18n/core.ts';
+
 /** Ảnh nhỏ cắt từ hình golfer, cho danh sách tip và bài tập */
-export const THUMBS: Record<string, number> = {
+const THUMBS: Record<string, number> = {
   hill_up: require('../../assets/thumbs/hill_up.webp'),
   hill_down: require('../../assets/thumbs/hill_down.webp'),
   side_up: require('../../assets/thumbs/side_up.webp'),
@@ -43,3 +45,22 @@ export const THUMBS: Record<string, number> = {
   bunker: require('../../assets/thumbs/bunker.webp'),
   bunker2: require('../../assets/thumbs/bunker2.webp'),
 };
+
+/** Các ảnh nhỏ có dính chữ, bản tiếng Anh */
+const EN: Record<string, number> = {
+  aim: require('../../assets/thumbs/en/aim.webp'),
+  ballpos: require('../../assets/thumbs/en/ballpos.webp'),
+  feet: require('../../assets/thumbs/en/feet.webp'),
+  posture: require('../../assets/thumbs/en/posture.webp'),
+  red: require('../../assets/thumbs/en/red.webp'),
+  stance: require('../../assets/thumbs/en/stance.webp'),
+  target: require('../../assets/thumbs/en/target.webp'),
+  tilt: require('../../assets/thumbs/en/tilt.webp'),
+  wood: require('../../assets/thumbs/en/wood.webp'),
+  teelow: require('../../assets/thumbs/en/teelow.webp'),
+  tee: require('../../assets/thumbs/en/tee.webp'),
+  cue: require('../../assets/thumbs/en/cue.webp'),
+  turn: require('../../assets/thumbs/en/turn.webp'),
+  wrist: require('../../assets/thumbs/en/wrist.webp'),
+};
+export const thumbOf = (name: string): number | undefined => (lang() === 'en' ? EN[name] : undefined) ?? THUMBS[name];

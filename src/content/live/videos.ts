@@ -1,4 +1,6 @@
 // Video của bản tin (test: npm run test:videos). Video học theo giáo trình nằm riêng trong src/content/index.ts.
+import { tr, type Country } from '../../i18n/core.ts';
+
 export type VideoGroup = 'news' | 'highlights' | 'vietnam' | 'bestshots' | 'shorts' | 'strategy' | 'equipment' | 'stories';
 export type NewsVideo = {
   /** Mã video YouTube */
@@ -17,6 +19,11 @@ export type NewsVideo = {
 };
 /** Đủ để hiện lại video đã lưu khi nó không còn trong bản tin */
 export type SavedVideo = Omit<NewsVideo, 'group'> & { group?: VideoGroup };
+/** Kênh có trụ sở và tập trung vào golf Mỹ. Máy chủ chỉ ghi trong nước hoặc quốc tế theo Việt Nam nên danh sách này nằm ở app */
+const US_CHANNELS = new Set(['PGA TOUR', 'LPGA', 'Golf Channel', 'TGL', 'Golf Digest']);
+/** Video trong nước theo quốc gia người dùng chọn */
+export const isLocalVideo = (v: Pick<SavedVideo, 'region' | 'channel'>, country: Country) => (country === 'VN' ? v.region === 'vn' : US_CHANNELS.has(v.channel));
+
 export type VideoFeed = { generatedAt: string; featured: string | null; items: NewsVideo[] };
 
 /** Danh sách đã lưu, mới lưu đứng trước. Bản thử từng lưu dạng { "yt:<mã>": true }, nên tìm lại video đó trong bản tin */
@@ -27,14 +34,14 @@ export function savedVideos(saved: Record<string, SavedVideo | boolean | null>, 
 }
 
 export const VIDEO_GROUPS: { key: VideoGroup; label: string }[] = [
-  { key: 'news', label: 'Tin tức' },
-  { key: 'highlights', label: 'Highlights giải đấu' },
-  { key: 'vietnam', label: 'Golf Việt Nam' },
-  { key: 'bestshots', label: 'Cú đánh đẹp' },
-  { key: 'shorts', label: 'Video ngắn' },
-  { key: 'strategy', label: 'Chiến thuật' },
-  { key: 'equipment', label: 'Thiết bị' },
-  { key: 'stories', label: 'Câu chuyện golfer' },
+  { key: 'news', get label() { return tr('Tin tức'); } },
+  { key: 'highlights', get label() { return tr('Highlights giải đấu'); } },
+  { key: 'vietnam', get label() { return tr('Golf Việt Nam'); } },
+  { key: 'bestshots', get label() { return tr('Cú đánh đẹp'); } },
+  { key: 'shorts', get label() { return tr('Video ngắn'); } },
+  { key: 'strategy', get label() { return tr('Chiến thuật'); } },
+  { key: 'equipment', get label() { return tr('Thiết bị'); } },
+  { key: 'stories', get label() { return tr('Câu chuyện golfer'); } },
 ];
 export const groupLabel = (g?: VideoGroup) => VIDEO_GROUPS.find((x) => x.key === g)?.label ?? '';
 

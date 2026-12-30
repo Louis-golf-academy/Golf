@@ -12,15 +12,18 @@ import { holesText, parSum, type Challenge, type Home } from '../../lib/socialRu
 import { colors } from '../../lib/theme';
 import { TRIPLES } from '../../sim/contest.ts';
 import { NINE } from '../../sim/holes.ts';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 const drills = DRILLS.filter((d) => d.skill);
 type Params = { code?: string; drill?: string; from?: string };
 type Start = { home: Home; old: Challenge | null };
 
 export default function NewChallenge() {
+  useLang();
   return (
     <>
-      <Stack.Screen options={{ title: 'Tạo thử thách' }} />
+      <Stack.Screen options={{ title: tr('Tạo thử thách') }} />
       <Gate>
         <Setup />
       </Gate>
@@ -41,6 +44,7 @@ function Setup() {
 }
 
 function Form({ home, old, code, drill }: Start & Params) {
+  useLang();
   const { friends } = home;
   const [kind, setKind] = useState<'sim' | 'drill'>(old?.kind ?? (drill ? 'drill' : 'sim'));
   const was = old?.kind === 'sim' ? old.config : null;
@@ -57,8 +61,8 @@ function Form({ home, old, code, drill }: Start & Params) {
 
   if (friends.length === 0)
     return (
-      <Empty icon="people-outline" title="Cần ít nhất một người bạn" text="Thêm bạn golf rồi quay lại đây để thách đấu.">
-        <Btn text="Thêm bạn golf" onPress={() => router.replace('/add-friend')} />
+      <Empty icon="people-outline" title={tr('Cần ít nhất một người bạn')} text={tr('Thêm bạn golf rồi quay lại đây để thách đấu.')}>
+        <Btn text={tr('Thêm bạn golf')} onPress={() => router.replace('/add-friend')} />
       </Empty>
     );
   const holes = size === '1' ? [single] : TRIPLES[Number(triple)];
@@ -73,7 +77,7 @@ function Form({ home, old, code, drill }: Start & Params) {
   return (
     <>
       <View style={st.tabs}>
-        {([['sim', 'Sân 2D'], ['drill', 'Bài tập']] as const).map(([k, label]) => (
+        {([['sim', tr('Sân 2D')], ['drill', tr('Bài tập')]] as const).map(([k, label]) => (
           <Pressable key={k} onPress={() => setKind(k)} accessibilityRole="tab" accessibilityState={{ selected: k === kind }} style={[st.tab, k === kind && { backgroundColor: colors.green }]}>
             <Text style={[st.tabText, k === kind && { color: '#fff' }]}>{label}</Text>
           </Pressable>
@@ -82,8 +86,8 @@ function Form({ home, old, code, drill }: Start & Params) {
 
       {kind === 'sim' ? (
         <>
-          <Section title="Đường A sân Long Biên" />
-          <Chips options={[{ key: '3', label: '3 hố' }, { key: '1', label: '1 hố' }]} value={size} onChange={setSize} />
+          <Section title={tr('Đường A sân Long Biên')} />
+          <Chips options={[{ key: '3', label: tr('3 hố') }, { key: '1', label: tr('1 hố') }]} value={size} onChange={setSize} />
           {size === '3' ? (
             <Chips options={TRIPLES.map((t, i) => ({ key: String(i), label: holesText(t) }))} value={triple} onChange={setTriple} />
           ) : (
@@ -92,40 +96,40 @@ function Form({ home, old, code, drill }: Start & Params) {
           <Text style={ui.strong}>Tee</Text>
           <Chips options={NINE[0].tees.map((t, i) => ({ key: String(i), label: t.label }))} value={tee} onChange={setTee} />
           <View style={[ui.card, { backgroundColor: colors.greenSoft, borderColor: colors.greenSoft }]}>
-            <Text style={ui.head}>Cùng điều kiện</Text>
-            <Text style={ui.text}>Par {parSum(holes)}. Mọi người dùng túi gậy chuẩn, cùng gió và cùng độ may rủi ở mỗi cú, vẫn giữ và thả thanh lực. Mỗi hố tối đa gấp đôi par. Ít gậy nhất thắng.</Text>
-            <Text style={ui.muted}>Điểm mô phỏng, không liên quan handicap thật.</Text>
+            <Text style={ui.head}>{tr('Cùng điều kiện')}</Text>
+            <Text style={ui.text}>{tr('Par {0}. Mọi người dùng túi gậy chuẩn, cùng gió và cùng độ may rủi ở mỗi cú, vẫn giữ và thả thanh lực. Mỗi hố tối đa gấp đôi par. Ít gậy nhất thắng.', parSum(holes))}</Text>
+            <Text style={ui.muted}>{tr('Điểm mô phỏng, không liên quan handicap thật.')}</Text>
           </View>
         </>
       ) : (
         <>
-          <Section title="Chọn bài tập" />
+          <Section title={tr('Chọn bài tập')} />
           <View style={{ gap: 8 }}>
             {drills.map((x) => (
               <Pressable key={x.id} onPress={() => setDrillId(x.id)} accessibilityRole="radio" accessibilityState={{ checked: x.id === d.id }} style={[st.drill, x.id === d.id && { borderColor: colors.green, backgroundColor: colors.greenSoft }]}>
                 <Text style={[ui.strong, { flex: 1 }]}>{x.title}</Text>
-                <Text style={ui.muted}>{x.of} lần</Text>
+                <Text style={ui.muted}>{tr('{0} lần', x.of)}</Text>
               </Pressable>
             ))}
           </View>
           <View style={[ui.card, { backgroundColor: colors.greenSoft, borderColor: colors.greenSoft }]}>
             <Text style={ui.head}>{d.title}</Text>
             <Text style={ui.text}>{d.how}</Text>
-            <Text style={ui.muted}>Mỗi người tự ghi kết quả một lần. Ai đạt nhiều hơn thì thắng.</Text>
+            <Text style={ui.muted}>{tr('Mỗi người tự ghi kết quả một lần. Ai đạt nhiều hơn thì thắng.')}</Text>
           </View>
         </>
       )}
 
-      <Section title="Mời bạn" note={`${picked.length + 1}/4 người`} />
+      <Section title={tr('Mời bạn')} note={tr('{0}/4 người', picked.length + 1)} />
       <View style={[ui.card, { paddingVertical: 4, gap: 0 }]}>
         {friends.map((f) => (
           <Check key={f.code} on={picked.includes(f.code)} onPress={() => toggle(f.code)} title={f.name} />
         ))}
       </View>
-      <Text style={ui.strong}>Hạn chơi xong</Text>
-      <Chips options={[{ key: '24', label: '24 giờ' }, { key: '48', label: '48 giờ' }, { key: '72', label: '72 giờ' }]} value={hours} onChange={setHours} />
+      <Text style={ui.strong}>{tr('Hạn chơi xong')}</Text>
+      <Chips options={[{ key: '24', label: tr('24 giờ') }, { key: '48', label: tr('48 giờ') }, { key: '72', label: tr('72 giờ') }]} value={hours} onChange={setHours} />
       <ErrorText text={error} />
-      <Btn text={busy ? 'Đang gửi…' : picked.length ? 'Gửi lời thách đấu' : 'Chọn ít nhất một người bạn'} disabled={busy || picked.length === 0} onPress={send} />
+      <Btn text={busy ? tr('Đang gửi…') : picked.length ? tr('Gửi lời thách đấu') : tr('Chọn ít nhất một người bạn')} disabled={busy || picked.length === 0} onPress={send} />
     </>
   );
 }

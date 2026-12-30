@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type FlatListInstance } from 'react-native';
 import { Chips } from '../components/Chips';
 import { NewsCard } from '../components/NewsCard';
@@ -11,6 +11,8 @@ import {
   VIDEO_GROUPS,
   byDate,
   inGroup,
+  isLocalNews,
+  isLocalVideo,
   remixNews,
   remixVideos,
   savedVideos,
@@ -19,25 +21,28 @@ import {
   videoFront,
   type NewsItem,
   type NewsVideo,
-  type Region,
   type SavedVideo,
   type VideoGroup,
 } from '../content/live';
 import { useLive } from '../lib/live';
+import { usePrefs } from '../lib/prefs';
 import { useProgress } from '../lib/progress';
+import { track } from '../lib/track';
 import { colors } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
-type Filter = 'all' | 'video' | Region | 'scores';
+type Filter = 'all' | 'video' | 'local' | 'intl' | 'scores';
 const FILTERS: { key: Filter; label: string }[] = [
-  { key: 'all', label: 'Tất cả' },
+  { key: 'all', get label() { return tr('Tất cả'); } },
   { key: 'video', label: 'Video' },
-  { key: 'vn', label: 'Việt Nam' },
-  { key: 'intl', label: 'Quốc tế' },
-  { key: 'scores', label: 'Bảng điểm' },
+  { key: 'local', get label() { return tr('Trong nước'); } },
+  { key: 'intl', get label() { return tr('Quốc tế'); } },
+  { key: 'scores', get label() { return tr('Bảng điểm'); } },
 ];
 
 type GroupFilter = 'all' | 'saved' | VideoGroup;
-const GROUP_FILTERS: { key: GroupFilter; label: string }[] = [{ key: 'all', label: 'Mới nhất' }, ...VIDEO_GROUPS, { key: 'saved', label: 'Đã lưu' }];
+const GROUP_FILTERS: { key: GroupFilter; label: string }[] = [{ key: 'all', get label() { return tr('Mới nhất'); } }, ...VIDEO_GROUPS, { key: 'saved', get label() { return tr('Đã lưu'); } }];
 
 /** Số video dài và số tin nằm ở phần đầu trang, trước lịch giải */
 const TOP_VIDEOS = { picks: 4, latest: 4 };
@@ -54,6 +59,7 @@ function mix(videos: NewsVideo[], news: NewsItem[]): Row[] {
 }
 
 export default function News() {
+  useLang();
   const { show } = useLocalSearchParams<{ show?: string }>();
   const { news, tournaments, videos, results, scores, loading, failed, turn, refresh } = useLive();
   const { saved } = useProgress();
@@ -62,10 +68,14 @@ export default function News() {
   const [pulling, setPulling] = useState(false);
   const list = useRef<FlatListInstance>(null);
 
-  const region = filter === 'vn' || filter === 'intl' ? filter : null;
-  const items = useMemo(() => remixNews(region ? news.items.filter((i) => i.region === region) : news.items, turn), [news, region, turn]);
-  const clips = useMemo(() => (region ? videos.items.filter((v) => v.region === region) : videos.items), [videos, region]);
-  const { featured, picks, latest, more } = useMemo(() => videoFront({ ...videos, items: clips }, turn, TOP_VIDEOS), [videos, clips, turn]);
+  const { country } = usePrefs();
+  const region = filter === 'local' || filter === 'intl' ? filter : null;
+  const items = useMemo(() => remixNews(region ? news.items.filter((i) => isLocalNews(i, country) === (region === 'local')) : news.items, turn, (i) => isLocalNews(i, country)), [news, region, turn, country]);
+  const clips = useMemo(() => (region ? videos.items.filter((v) => isLocalVideo(v, country) === (region === 'local')) : videos.items), [videos, region, country]);
+  const { featured, picks, latest, more, short } = useMemo(() => videoFront({ ...videos, items: clips }, turn, TOP_VIDEOS, region ? undefined : country), [videos, clips, turn, region, country]);
+  useEffect(() => {
+    if (short && videos.items.length) track('feed_local_supply_shortage', { count: short }, country);
+  }, [short, videos, country]);
   const shorts = useMemo(() => remixVideos(clips.filter((v) => v.short), turn), [clips, turn]);
   const upcoming = useMemo(
     () => tournaments.tournaments.filter((t) => t.region === 'vn' && tournamentStatus(t) !== 'past').sort(byDate).slice(0, 6),
@@ -101,22 +111,22 @@ export default function News() {
   const feed = (
     <View>
       {featured && <NewsVideoCard item={featured} variant="hero" featured />}
-      {picks.length > 0 && <Text style={st.heading2}>Tin tức và highlights</Text>}
+      {picks.length > 0 && <Text style={st.heading2}>{tr('Tin tức và highlights')}</Text>}
       {picks.map((v) => (
         <NewsVideoCard key={v.id} item={v} />
       ))}
-      {latest.length > 0 && <Text style={st.heading2}>Video mới nhất</Text>}
+      {latest.length > 0 && <Text style={st.heading2}>{tr('Video mới nhất')}</Text>}
       {latest.map((v) => (
         <NewsVideoCard key={v.id} item={v} />
       ))}
       {more.length > 0 && !region && (
         <Pressable onPress={() => choose('video')} accessibilityRole="button" style={({ pressed }) => [st.all, pressed && { opacity: 0.85 }]}>
-          <Text style={st.allText}>Xem tất cả video</Text>
+          <Text style={st.allText}>{tr('Xem tất cả video')}</Text>
         </Pressable>
       )}
       {shorts.length > 0 && (
         <>
-          <Text style={st.heading2}>Video ngắn</Text>
+          <Text style={st.heading2}>{tr('Video ngắn')}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={st.rail} contentContainerStyle={st.railBody}>
             {shorts.map((v) => (
               <NewsVideoCard key={v.id} item={v} variant="short" />
@@ -127,25 +137,25 @@ export default function News() {
       {!region && (
         <>
           <View style={st.sectionRow}>
-            <Text style={st.section}>Bảng điểm</Text>
+            <Text style={st.section}>{tr('Bảng điểm')}</Text>
             <Pressable onPress={() => choose('scores')} hitSlop={10} accessibilityRole="button">
-              <Text style={st.more}>Xem đầy đủ</Text>
+              <Text style={st.more}>{tr('Xem đầy đủ')}</Text>
             </Pressable>
           </View>
           <Scoreboard data={results} scores={scores} compact />
         </>
       )}
-      {items.length > 0 && <Text style={st.heading2}>Tin tức</Text>}
+      {items.length > 0 && <Text style={st.heading2}>{tr('Tin tức')}</Text>}
       {items.slice(0, TOP_NEWS).map((n, i) => (
         <NewsCard key={n.id} item={n} lead={i === 0 && !featured} />
       ))}
-      {items.length === 0 && clips.length === 0 && <Text style={st.empty}>Chưa có tin trong mục này.</Text>}
-      {region !== 'intl' && upcoming.length > 0 && (
+      {items.length === 0 && clips.length === 0 && <Text style={st.empty}>{tr('Chưa có tin trong mục này.')}</Text>}
+      {country === 'VN' && region !== 'intl' && upcoming.length > 0 && (
         <>
           <View style={st.sectionRow}>
-            <Text style={st.section}>Giải golf tại Việt Nam</Text>
+            <Text style={st.section}>{tr('Giải golf tại Việt Nam')}</Text>
             <Pressable onPress={() => router.push('/tournaments')} hitSlop={10} accessibilityRole="link">
-              <Text style={st.more}>Xem lịch đầy đủ</Text>
+              <Text style={st.more}>{tr('Xem lịch đầy đủ')}</Text>
             </Pressable>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={st.rail} contentContainerStyle={st.railBody}>
@@ -155,7 +165,7 @@ export default function News() {
           </ScrollView>
         </>
       )}
-      {rows.length > 0 && <Text style={st.heading2}>Xem thêm</Text>}
+      {rows.length > 0 && <Text style={st.heading2}>{tr('Xem thêm')}</Text>}
     </View>
   );
 
@@ -163,16 +173,16 @@ export default function News() {
     <View style={{ flex: 1 }}>
       <Stack.Screen
         options={{
-          title: 'Golf hôm nay',
+          title: tr('Golf hôm nay'),
           headerRight: () => (
-            <Pressable onPress={onRefresh} disabled={loading} style={st.refresh} accessibilityRole="button" accessibilityLabel="Tải tin mới">
+            <Pressable onPress={onRefresh} disabled={loading} style={st.refresh} accessibilityRole="button" accessibilityLabel={tr('Tải tin mới')}>
               {loading ? <ActivityIndicator color="#fff" /> : <Ionicons name="refresh" size={22} color="#fff" />}
             </Pressable>
           ),
         }}
       />
       <View style={st.filters}>
-        <Text style={st.updated}>{failed ? 'Chưa kết nối được, đang xem bản đã lưu' : `Cập nhật ${timeAgo(news.generatedAt).toLowerCase()}`}</Text>
+        <Text style={st.updated}>{failed ? tr('Chưa kết nối được, đang xem bản đã lưu') : tr('Cập nhật {0}', timeAgo(news.generatedAt).toLowerCase())}</Text>
         <Chips options={FILTERS} value={filter} onChange={choose} />
       </View>
 
@@ -190,7 +200,7 @@ export default function News() {
             <View>
               <Scoreboard data={results} scores={scores} />
               <Pressable onPress={() => router.push('/tournaments')} accessibilityRole="link" style={({ pressed }) => [st.all, pressed && { opacity: 0.85 }]}>
-                <Text style={st.allText}>Xem lịch thi đấu</Text>
+                <Text style={st.allText}>{tr('Xem lịch thi đấu')}</Text>
               </Pressable>
             </View>
           ) : (
@@ -198,7 +208,7 @@ export default function News() {
           )
         }
         ListEmptyComponent={
-          filter === 'video' ? <Text style={st.empty}>{group === 'saved' ? 'Bấm "Lưu" khi xem video để tìm lại ở đây.' : 'Chưa có video trong nhóm này.'}</Text> : undefined
+          filter === 'video' ? <Text style={st.empty}>{group === 'saved' ? tr('Bấm "Lưu" khi xem video để tìm lại ở đây.') : tr('Chưa có video trong nhóm này.')}</Text> : undefined
         }
       />
     </View>

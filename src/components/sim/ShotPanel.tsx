@@ -7,6 +7,8 @@ import { hit, kindsAt, NO_LUCK, plan, type World } from '../../sim/engine.ts';
 import { aimText, caddieText, clubLine, far, near, slopeText } from '../../sim/text.ts';
 import type { Ball, Choice, Club, ClubGroup, ShotKind, Unit } from '../../sim/types.ts';
 import { Slider } from './Slider';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 /** Mỗi hàng một nhóm gậy, để thấy cả túi cùng lúc mà không phải cuộn ngang */
 const ROWS: ClubGroup[][] = [['driver', 'wood', 'hybrid'], ['long', 'mid'], ['wedge']];
@@ -25,6 +27,7 @@ export function ShotPanel({ world, ball, choice, unit, caddie, side, wide, onCho
   onKind: (k: ShotKind) => void;
   onCaddie: () => void;
 }) {
+  useLang();
   const kinds = kindsAt(world.hole, ball);
   const p = plan(world.bag, choice);
   const putt = choice.kind === 'putt';
@@ -45,7 +48,7 @@ export function ShotPanel({ world, ball, choice, unit, caddie, side, wide, onCho
   };
 
   const reach = putt ? near(p.roll, unit) : far(p.carry + p.roll, unit);
-  const detail = putt ? slopeText(world.hole, choice.aim) : `bay ${far(p.carry, unit)}, lăn ${far(p.roll, unit)}`;
+  const detail = putt ? slopeText(world.hole, choice.aim) : tr('bay {0}, lăn {1}', far(p.carry, unit), far(p.roll, unit));
 
   return (
     <View style={{ gap: 8 }}>
@@ -60,16 +63,14 @@ export function ShotPanel({ world, ball, choice, unit, caddie, side, wide, onCho
       )}
       {full && !wide && (
         <View style={st.line}>
-          <Step sign="‹" label="Gậy dài hơn" disabled={index <= 0} onPress={() => pickClub(clubs[index - 1])} />
-          <Pressable onPress={() => setPicking(!picking)} style={st.current} accessibilityRole="button" accessibilityState={{ expanded: picking }} accessibilityHint="Mở để chọn trong cả túi gậy">
+          <Step sign="‹" label={tr('Gậy dài hơn')} disabled={index <= 0} onPress={() => pickClub(clubs[index - 1])} />
+          <Pressable onPress={() => setPicking(!picking)} style={st.current} accessibilityRole="button" accessibilityState={{ expanded: picking }} accessibilityHint={tr('Mở để chọn trong cả túi gậy')}>
             <Text style={st.currentName}>
-              {clubs[index]?.name} {picking ? '▴' : '▾'}
+              {tr(clubs[index]?.name ?? '')} {picking ? '▴' : '▾'}
             </Text>
-            <Text style={st.currentReach}>
-              Bay {far(p.carry, unit)}, lăn {far(p.roll, unit)}
-            </Text>
+            <Text style={st.currentReach}>{tr('Bay {0}, lăn {1}', far(p.carry, unit), far(p.roll, unit))}</Text>
           </Pressable>
-          <Step sign="›" label="Gậy ngắn hơn" disabled={index === clubs.length - 1} onPress={() => pickClub(clubs[index + 1])} />
+          <Step sign="›" label={tr('Gậy ngắn hơn')} disabled={index === clubs.length - 1} onPress={() => pickClub(clubs[index + 1])} />
         </View>
       )}
       {full && (wide || picking) && (
@@ -83,7 +84,7 @@ export function ShotPanel({ world, ball, choice, unit, caddie, side, wide, onCho
                   return (
                     <Pressable key={c.id} onPress={() => pickClub(c)} style={[st.club, on && st.clubOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
                       <Text style={[st.clubName, on && { color: '#fff' }]} numberOfLines={1}>
-                        {c.name}
+                        {tr(c.name)}
                       </Text>
                       <Text style={[st.clubCarry, on && { color: '#D7EBDD' }]}>{clubLine(c, unit)}</Text>
                     </Pressable>
@@ -95,33 +96,33 @@ export function ShotPanel({ world, ball, choice, unit, caddie, side, wide, onCho
       )}
       {full && wide && (
         <View style={st.facts}>
-          <Fact label="Bay" value={far(p.carry, unit)} />
-          <Fact label="Lăn" value={far(p.roll, unit)} />
-          <Fact label="Dễ lệch" value={`±${far(side, unit)}`} />
+          <Fact label={tr('Bay')} value={far(p.carry, unit)} />
+          <Fact label={tr('Lăn')} value={far(p.roll, unit)} />
+          <Fact label={tr('Dễ lệch')} value={`±${far(side, unit)}`} />
         </View>
       )}
       {!full && (
         <View style={st.line}>
-          <Text style={st.label}>{putt ? 'Tầm putt' : 'Tầm đánh'}</Text>
+          <Text style={st.label}>{putt ? tr('Tầm putt') : tr('Tầm đánh')}</Text>
           <Text style={st.value}>{reach}</Text>
           <Text style={st.sub} numberOfLines={1}>{detail}</Text>
         </View>
       )}
       {!full && (
         <View style={st.line}>
-          <Step sign="−" label="Giảm tầm đánh" onPress={() => onChoice({ ...choice, power: Math.max(min, choice.power - step) })} />
-          <Slider label="Tầm đánh" text={reach} value={Math.min(max, choice.power)} min={min} max={max} step={step} onChange={(v) => onChoice({ ...choice, power: v })} />
-          <Step sign="+" label="Tăng tầm đánh" onPress={() => onChoice({ ...choice, power: Math.min(max, choice.power + step) })} />
+          <Step sign="−" label={tr('Giảm tầm đánh')} onPress={() => onChoice({ ...choice, power: Math.max(min, choice.power - step) })} />
+          <Slider label={tr('Tầm đánh')} text={reach} value={Math.min(max, choice.power)} min={min} max={max} step={step} onChange={(v) => onChoice({ ...choice, power: v })} />
+          <Step sign="+" label={tr('Tăng tầm đánh')} onPress={() => onChoice({ ...choice, power: Math.min(max, choice.power + step) })} />
         </View>
       )}
       <View style={st.line}>
-        <Step sign="‹" label="Ngắm sang trái" onPress={() => onChoice({ ...choice, aim: choice.aim - nudgeAim })} />
+        <Step sign="‹" label={tr('Ngắm sang trái')} onPress={() => onChoice({ ...choice, aim: choice.aim - nudgeAim })} />
         <Text style={[st.aim, { flex: 1 }]}>{aimText(world.hole, ball, choice.aim, unit)}</Text>
-        <Step sign="›" label="Ngắm sang phải" onPress={() => onChoice({ ...choice, aim: choice.aim + nudgeAim })} />
+        <Step sign="›" label={tr('Ngắm sang phải')} onPress={() => onChoice({ ...choice, aim: choice.aim + nudgeAim })} />
       </View>
       {!putt && (
         <Pressable onPress={onCaddie} style={st.caddie} accessibilityRole="switch" accessibilityState={{ checked: caddie }}>
-          <Text style={st.caddieText}>{caddie ? caddieText(hit(world, ball, choice, NO_LUCK), world, choice, unit) : 'Tự tính gió và lie, hoặc bấm để hỏi caddie'}</Text>
+          <Text style={st.caddieText}>{caddie ? caddieText(hit(world, ball, choice, NO_LUCK), world, choice, unit) : tr('Tự tính gió và lie, hoặc bấm để hỏi caddie')}</Text>
         </Pressable>
       )}
     </View>

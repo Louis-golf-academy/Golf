@@ -3,11 +3,14 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 const LEVELS = [1, 2, 3];
 
 /** Hình trong bài: bấm để mở toàn màn hình, phóng 1x/2x/3x và kéo để xem chi tiết */
 export function ZoomImage({ source, ar, caption }: { source: number | { uri: string }; ar: number; caption?: string }) {
+  useLang();
   const [open, setOpen] = useState(false);
   const [level, setLevel] = useState(1);
   const { width } = useWindowDimensions();
@@ -16,7 +19,7 @@ export function ZoomImage({ source, ar, caption }: { source: number | { uri: str
 
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} accessibilityRole="imagebutton" accessibilityLabel={caption ? `Phóng to: ${caption}` : 'Phóng to hình'}>
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="imagebutton" accessibilityLabel={caption ? tr('Phóng to: {0}', caption) : tr('Phóng to hình')}>
         <Image source={source} style={{ width: '100%', aspectRatio: ar }} contentFit="contain" />
         <View style={st.badge}>
           <Ionicons name="expand" size={14} color="#fff" />
@@ -32,7 +35,7 @@ export function ZoomImage({ source, ar, caption }: { source: number | { uri: str
                 </Pressable>
               ))}
             </View>
-            <Pressable onPress={() => setOpen(false)} hitSlop={12} accessibilityLabel="Đóng">
+            <Pressable onPress={() => setOpen(false)} hitSlop={12} accessibilityLabel={tr('Đóng')}>
               <Ionicons name="close" size={28} color="#fff" />
             </Pressable>
           </View>

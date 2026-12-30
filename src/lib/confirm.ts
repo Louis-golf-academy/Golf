@@ -1,4 +1,5 @@
 import { Alert, Platform } from 'react-native';
+import { tr } from '../i18n/core.ts';
 
 /** Hỏi lại trước khi làm việc không hoàn tác được */
 export function confirmDestructive(title: string, message: string, action: string, onConfirm: () => void) {
@@ -7,7 +8,7 @@ export function confirmDestructive(title: string, message: string, action: strin
     return;
   }
   Alert.alert(title, message, [
-    { text: 'Hủy', style: 'cancel' },
+    { text: tr('Hủy'), style: 'cancel' },
     { text: action, style: 'destructive', onPress: onConfirm },
   ]);
 }

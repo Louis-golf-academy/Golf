@@ -7,6 +7,8 @@ import { eventDates, parText, seasonsOf, seasonStats, type TourKey } from '../li
 import { plain } from '../lib/text';
 import { colors, radius } from '../lib/theme';
 import { useResults } from '../lib/useResults';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 const TOURS: { key: TourKey; label: string }[] = [
   { key: 'pga', label: 'PGA Tour' },
@@ -14,12 +16,13 @@ const TOURS: { key: TourKey; label: string }[] = [
   { key: 'lpga', label: 'LPGA' },
 ];
 const VIEWS = [
-  { key: 'events' as const, label: 'Kết quả từng giải' },
-  { key: 'players' as const, label: 'Thành tích golfer' },
+  { key: 'events' as const, get label() { return tr('Kết quả từng giải'); } },
+  { key: 'players' as const, get label() { return tr('Thành tích golfer'); } },
 ];
 const PAGE = 50;
 
 export default function Scores() {
+  useLang();
   const params = useLocalSearchParams<{ tour?: string }>();
   const [tour, setTour] = useState<TourKey>(TOURS.find((t) => t.key === params.tour)?.key ?? 'pga');
   const [view, setView] = useState<'events' | 'players'>('events');
@@ -53,7 +56,7 @@ export default function Scores() {
       <Chips options={VIEWS} value={view} onChange={setView} />
       {seasons.length > 1 && (
         <Chips
-          options={seasons.map((y) => ({ key: String(y), label: `Mùa ${y}` }))}
+          options={seasons.map((y) => ({ key: String(y), label: tr('Mùa {0}', y) }))}
           value={String(season)}
           onChange={(y) => {
             setYear(Number(y));
@@ -65,13 +68,13 @@ export default function Scores() {
       {!data && !failed && <ActivityIndicator color={colors.green} style={{ padding: 32 }} />}
       {failed && (
         <View style={st.center}>
-          <Text style={st.lead}>Chưa tải được bảng điểm.</Text>
+          <Text style={st.lead}>{tr('Chưa tải được bảng điểm.')}</Text>
           <Pressable onPress={retry} style={st.button} accessibilityRole="button">
-            <Text style={st.buttonText}>Thử lại</Text>
+            <Text style={st.buttonText}>{tr('Thử lại')}</Text>
           </Pressable>
         </View>
       )}
-      {data && events.length === 0 && <Text style={[st.lead, { padding: 24, textAlign: 'center' }]}>Chưa có kết quả của tour này.</Text>}
+      {data && events.length === 0 && <Text style={[st.lead, { padding: 24, textAlign: 'center' }]}>{tr('Chưa có kết quả của tour này.')}</Text>}
 
       {view === 'events' &&
         events.map((e) =>
@@ -82,7 +85,7 @@ export default function Scores() {
               <Text style={st.name}>{e.name}</Text>
               <Text style={st.meta}>
                 {eventDates(e)}
-                {e.state === 'post' ? ` · Vô địch: ${e.rows[0].name} (${parText(e.rows[0].score)})` : ' · Đang diễn ra'}
+                {e.state === 'post' ? tr(' · Vô địch: {0} ({1})', e.rows[0].name, parText(e.rows[0].score)) : tr(' · Đang diễn ra')}
               </Text>
             </Pressable>
           ),
@@ -90,12 +93,12 @@ export default function Scores() {
 
       {view === 'players' && events.length > 0 && (
         <>
-          <Text style={st.lead}>Tính từ kết quả {events.filter((e) => e.state === 'post').length} giải đã xong của mùa {season}, xếp theo số lần vô địch rồi số lần vào Top 10. Đây không phải bảng điểm FedExCup hay Race to Dubai.</Text>
-          <TextInput style={st.search} value={q} onChangeText={setQ} placeholder="Tìm golfer…" placeholderTextColor={colors.muted} accessibilityLabel="Tìm golfer" />
+          <Text style={st.lead}>{tr('Tính từ kết quả {0} giải đã xong của mùa {1}, xếp theo số lần vô địch rồi số lần vào Top 10. Đây không phải bảng điểm FedExCup hay Race to Dubai.', events.filter((e) => e.state === 'post').length, season)}</Text>
+          <TextInput style={st.search} value={q} onChangeText={setQ} placeholder={tr('Tìm golfer…')} placeholderTextColor={colors.muted} accessibilityLabel={tr('Tìm golfer')} />
           <View style={st.table}>
             <View style={st.row}>
               <Text style={[st.player, st.th]}>Golfer</Text>
-              {['Giải', 'Vô địch', 'Top 10'].map((h) => (
+              {[tr('Giải'), tr('Vô địch'), 'Top 10'].map((h) => (
                 <Text key={h} style={[st.num, st.th]}>
                   {h}
                 </Text>
@@ -119,16 +122,16 @@ export default function Scores() {
                 <Text style={st.num}>{p.top10}</Text>
               </Pressable>
             ))}
-            {players.length === 0 && <Text style={[st.lead, { padding: 14 }]}>Không tìm thấy golfer phù hợp.</Text>}
+            {players.length === 0 && <Text style={[st.lead, { padding: 14 }]}>{tr('Không tìm thấy golfer phù hợp.')}</Text>}
           </View>
           {players.length > shown && (
             <Pressable onPress={() => setShown((n) => n + PAGE)} style={st.button} accessibilityRole="button">
-              <Text style={st.buttonText}>Xem thêm</Text>
+              <Text style={st.buttonText}>{tr('Xem thêm')}</Text>
             </Pressable>
           )}
         </>
       )}
-      {data && events.length > 0 && <Text style={[st.meta, { marginTop: 12 }]}>Nguồn dữ liệu: ESPN. T là đồng hạng, dấu gạch ngang là bị cắt loại hoặc bỏ cuộc.</Text>}
+      {data && events.length > 0 && <Text style={[st.meta, { marginTop: 12 }]}>{tr('Nguồn dữ liệu: ESPN. T là đồng hạng, dấu gạch ngang là bị cắt loại hoặc bỏ cuộc.')}</Text>}
     </ScrollView>
   );
 }

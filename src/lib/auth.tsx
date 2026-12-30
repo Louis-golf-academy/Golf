@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { Platform } from 'react-native';
 import { cleanUsername, usernameToEmail } from './authRules';
 import { supabase } from './supabase';
+import { tr } from '../i18n/core.ts';
 
 export type AuthUser = { id: string; name: string; method: 'password' | 'google' | 'apple' };
 type Ctx = { status: 'loading' | 'in' | 'out'; user: AuthUser | null };
@@ -21,7 +22,7 @@ function toUser(u: User): AuthUser {
   const provider = u.app_metadata.provider;
   const method = provider === 'google' || provider === 'apple' ? provider : 'password';
   const { username, full_name, name } = u.user_metadata as Record<string, string | undefined>;
-  return { id: u.id, method, name: username || full_name || name || u.email || 'Học viên' };
+  return { id: u.id, method, name: username || full_name || name || u.email || tr('Học viên') };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -65,7 +66,7 @@ export function useAuth() {
 }
 
 const client = () => {
-  if (!supabase) throw new Error('Chưa cấu hình Supabase');
+  if (!supabase) throw new Error(tr('Chưa cấu hình Supabase'));
   return supabase;
 };
 
@@ -77,7 +78,7 @@ export async function signIn(username: string, password: string) {
 export async function signUp(username: string, password: string) {
   const { data, error } = await client().auth.signUp({ email: usernameToEmail(username), password, options: { data: { username: cleanUsername(username) } } });
   if (error) throw error;
-  if (!data.session) throw new Error('Supabase đang bật Confirm email, xem HUONG_DAN.md');
+  if (!data.session) throw new Error(tr('Supabase đang bật Confirm email, xem HUONG_DAN.md'));
 }
 
 /** Trả về false khi người dùng tự hủy */
@@ -97,7 +98,7 @@ export async function signInWithGoogle() {
   const code = params.get('code');
   if (!code) {
     if (params.get('error') === 'access_denied') return false;
-    throw new Error(params.get('error_description') ?? 'Không nhận được mã đăng nhập');
+    throw new Error(params.get('error_description') ?? tr('Không nhận được mã đăng nhập'));
   }
   const exchanged = await auth.exchangeCodeForSession(code);
   if (exchanged.error) throw exchanged.error;
@@ -119,7 +120,7 @@ export async function signInWithApple() {
     if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return false;
     throw e;
   }
-  if (!credential.identityToken) throw new Error('Apple không trả về mã đăng nhập');
+  if (!credential.identityToken) throw new Error(tr('Apple không trả về mã đăng nhập'));
   const { error } = await auth.signInWithIdToken({ provider: 'apple', token: credential.identityToken, nonce });
   if (error) throw error;
   // Apple chỉ gửi tên ở lần đăng nhập đầu tiên

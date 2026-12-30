@@ -2,6 +2,7 @@ import { NINE_A } from './longbienMap.ts';
 import { NINE_B } from './longbienMapB.ts';
 import { NINE_C } from './longbienMapC.ts';
 import type { Hole, Pt } from './types.ts';
+import { tr } from '../i18n/core.ts';
 
 /**
  * Sân Long Biên, hố 1A. Hình dạng dựng lại từ sơ đồ sân A đăng trên longbiengolf.vn, theo tỷ lệ 473 yard từ tee vàng tới cờ.
@@ -10,15 +11,15 @@ import type { Hole, Pt } from './types.ts';
  */
 export const LONG_BIEN_1A: Hole = {
   id: 'lb-1a',
-  name: 'Long Biên 1A',
+  get name() { return tr('Long Biên 1A'); },
   index: 3,
-  about: 'Hai bunker bên trái chỗ bóng rơi, hai bunker trước bên phải green, sân tập bên phải là OB.',
+  get about() { return tr('Hai bunker bên trái chỗ bóng rơi, hai bunker trước bên phải green, sân tập bên phải là OB.'); },
   par: 4,
   tees: [
-    { label: 'Vàng', color: '#E9B824', at: { x: 0, y: 0 } },
-    { label: 'Xanh', color: '#1F5FBF', at: { x: 1, y: 25 } },
-    { label: 'Trắng', color: '#FFFFFF', at: { x: 5, y: 49 } },
-    { label: 'Đỏ', color: '#C62839', at: { x: 18, y: 97 } },
+    { get label() { return tr('Vàng'); }, color: '#E9B824', at: { x: 0, y: 0 } },
+    { get label() { return tr('Xanh'); }, color: '#1F5FBF', at: { x: 1, y: 25 } },
+    { get label() { return tr('Trắng'); }, color: '#FFFFFF', at: { x: 5, y: 49 } },
+    { get label() { return tr('Đỏ'); }, color: '#C62839', at: { x: 18, y: 97 } },
   ],
   pin: { x: 0, y: 473 },
   frame: { x0: -190, y0: -70, x1: 190, y1: 540 },
@@ -79,38 +80,38 @@ export const LONG_BIEN_1A: Hole = {
 type Plan = { n: number; par: number; yards: number; index: number; line: [number, number][]; tees: [number, number][]; side: 1 | -1; about: string };
 
 const PLANS_A: Plan[] = [
-  { n: 2, par: 4, yards: 449, index: 5, side: 1, line: [[533, 644.6], [483, 451.4], [476.5, 318]], tees: [[528, 626], [517, 611], [512.5, 588]], about: 'Hồ dài bên trái chỗ bóng rơi, bunker hai bên khi còn chừng 150 yard.' },
-  { n: 3, par: 4, yards: 381, index: 7, side: -1, line: [[401, 443.4], [380, 249.4], [311, 177]], tees: [[399, 427], [412, 409], [416, 387.5]], about: 'Phát bóng dọc mép hồ rồi rẽ trái. Bunker chờ ở góc cua và trước green.' },
-  { n: 4, par: 3, yards: 188, index: 8, side: 1, line: [[281.5, 249], [245.2, 114.7]], tees: [[277, 236], [272, 220], [270, 202]], about: 'Par 3 qua hồ, bunker trước và sau green.' },
-  { n: 5, par: 5, yards: 543, index: 2, side: -1, line: [[295, 116], [454, 229.4], [614.7, 292.2], [653, 296]], tees: [[315.5, 125.6], [341.7, 138], [357, 161]], about: 'Hố dài nhất. Biên sân chạy suốt bên trái, bunker nằm ở mọi chặng bóng rơi.' },
-  { n: 6, par: 3, yards: 199, index: 6, side: 1, line: [[634, 336], [555, 459.5]], tees: [[618.5, 339], [596, 342], [569, 352]], about: 'Par 3 dài qua hồ lớn, bunker bao quanh green.' },
-  { n: 7, par: 4, yards: 383, index: 9, side: -1, line: [[551.4, 540], [669.6, 382], [734, 323.4]], tees: [[569.6, 522.6], [580, 510], [588, 497.6]], about: 'Bunker bên trái chỗ bóng rơi, hai bunker trước bên phải green.' },
-  { n: 8, par: 4, yards: 480, index: 1, side: 1, line: [[785.8, 327.2], [663.6, 465], [609.6, 585], [577.4, 613]], tees: [[793.5, 342], [781, 360], [764, 380]], about: 'Hố khó nhất. Fairway hẹp có bunker hai bên, biên sân sát bên trái, ba bunker chắn trước green.' },
-  { n: 9, par: 5, yards: 539, index: 4, side: -1, line: [[427, 658.6], [525, 832], [634.6, 919], [665.8, 975.8]], tees: [[437.5, 672.6], [449.4, 689], [460, 706]], about: 'Hồ lớn bên phải suốt nửa sau, nhiều bunker nhỏ quanh green.' },
+  { n: 2, par: 4, yards: 449, index: 5, side: 1, line: [[533, 644.6], [483, 451.4], [476.5, 318]], tees: [[528, 626], [517, 611], [512.5, 588]], get about() { return tr('Hồ dài bên trái chỗ bóng rơi, bunker hai bên khi còn chừng 150 yard.'); } },
+  { n: 3, par: 4, yards: 381, index: 7, side: -1, line: [[401, 443.4], [380, 249.4], [311, 177]], tees: [[399, 427], [412, 409], [416, 387.5]], get about() { return tr('Phát bóng dọc mép hồ rồi rẽ trái. Bunker chờ ở góc cua và trước green.'); } },
+  { n: 4, par: 3, yards: 188, index: 8, side: 1, line: [[281.5, 249], [245.2, 114.7]], tees: [[277, 236], [272, 220], [270, 202]], get about() { return tr('Par 3 qua hồ, bunker trước và sau green.'); } },
+  { n: 5, par: 5, yards: 543, index: 2, side: -1, line: [[295, 116], [454, 229.4], [614.7, 292.2], [653, 296]], tees: [[315.5, 125.6], [341.7, 138], [357, 161]], get about() { return tr('Hố dài nhất. Biên sân chạy suốt bên trái, bunker nằm ở mọi chặng bóng rơi.'); } },
+  { n: 6, par: 3, yards: 199, index: 6, side: 1, line: [[634, 336], [555, 459.5]], tees: [[618.5, 339], [596, 342], [569, 352]], get about() { return tr('Par 3 dài qua hồ lớn, bunker bao quanh green.'); } },
+  { n: 7, par: 4, yards: 383, index: 9, side: -1, line: [[551.4, 540], [669.6, 382], [734, 323.4]], tees: [[569.6, 522.6], [580, 510], [588, 497.6]], get about() { return tr('Bunker bên trái chỗ bóng rơi, hai bunker trước bên phải green.'); } },
+  { n: 8, par: 4, yards: 480, index: 1, side: 1, line: [[785.8, 327.2], [663.6, 465], [609.6, 585], [577.4, 613]], tees: [[793.5, 342], [781, 360], [764, 380]], get about() { return tr('Hố khó nhất. Fairway hẹp có bunker hai bên, biên sân sát bên trái, ba bunker chắn trước green.'); } },
+  { n: 9, par: 5, yards: 539, index: 4, side: -1, line: [[427, 658.6], [525, 832], [634.6, 919], [665.8, 975.8]], tees: [[437.5, 672.6], [449.4, 689], [460, 706]], get about() { return tr('Hồ lớn bên phải suốt nửa sau, nhiều bunker nhỏ quanh green.'); } },
 ];
 
 const PLANS_B: Plan[] = [
-  { n: 1, par: 5, yards: 506, index: 5, side: 1, line: [[840.5, 651.5], [663.4, 525.7], [574.6, 346.3], [556.5, 283.5]], tees: [[819, 642], [798, 629], [779, 621]], about: 'Hố dài và gần như thẳng. Bunker bên phải chỗ bóng rơi, green có nhiều bunker bao quanh.' },
-  { n: 2, par: 3, yards: 190, index: 7, side: -1, line: [[505.4, 332.7], [552.5, 501]], tees: [[508, 345], [509, 363], [513, 390]], about: 'Par 3, bunker hai bên đường vào green và thêm một bunker phía sau bên phải.' },
-  { n: 3, par: 4, yards: 402, index: 8, side: 1, line: [[586.4, 537.3], [432.6, 702.3], [355.6, 824.7]], tees: [[574, 554], [568, 570], [557, 587]], about: 'Biên sân chạy suốt bên trái. Ba bunker bên trái chỗ bóng rơi, bunker trước bên phải green.' },
-  { n: 4, par: 4, yards: 344, index: 9, side: -1, line: [[354.4, 895.3], [201.5, 725.5], [120.3, 684]], tees: [[340.7, 882], [324, 866], [303, 851]], about: 'Biên sân và cụm bunker nằm bên trái chỗ bóng rơi. Gần green có bunker bên phải.' },
-  { n: 5, par: 3, yards: 189, index: 6, side: 1, line: [[134.3, 609], [290.7, 683]], tees: [[150, 619], [166, 630], [184, 639]], about: 'Par 3 qua mép hồ. Nước ở phía trước và bên trái green, bunker bên phải.' },
-  { n: 6, par: 4, yards: 385, index: 3, side: -1, line: [[305.6, 788.3], [438.5, 598.5], [466.4, 473.7]], tees: [[319, 782], [333, 765], [345, 747]], about: 'Hồ bên trái ngay sau tee. Hai bunker chắn cuối fairway, ba bunker quanh green.' },
-  { n: 7, par: 4, yards: 370, index: 2, side: 1, line: [[484.3, 347], [359.5, 563.5], [246.6, 590.7]], tees: [[478, 361], [467, 378], [454, 407]], about: 'Hồ lớn suốt bên phải tới sát green, fairway vòng sang phải theo mép hồ.' },
-  { n: 8, par: 5, yards: 615, index: 4, side: -1, line: [[158, 576], [356.4, 426.3], [494.4, 258.7], [552, 169.5]], tees: [[177, 569], [188, 549], [204, 531]], about: 'Hố dài nhất sân. Phát bóng qua mép hồ, sau đó bunker nằm rải hai bên tới green.' },
-  { n: 9, par: 4, yards: 447, index: 1, side: 1, line: [[596, 229.5], [706.7, 444], [844, 556.5]], tees: [[604, 249], [617, 273], [632, 303]], about: 'Hố khó nhất đường B. Hồ dài bên trái từ giữa hố tới sát green, bunker nhỏ sau hồ.' },
+  { n: 1, par: 5, yards: 506, index: 5, side: 1, line: [[840.5, 651.5], [663.4, 525.7], [574.6, 346.3], [556.5, 283.5]], tees: [[819, 642], [798, 629], [779, 621]], get about() { return tr('Hố dài và gần như thẳng. Bunker bên phải chỗ bóng rơi, green có nhiều bunker bao quanh.'); } },
+  { n: 2, par: 3, yards: 190, index: 7, side: -1, line: [[505.4, 332.7], [552.5, 501]], tees: [[508, 345], [509, 363], [513, 390]], get about() { return tr('Par 3, bunker hai bên đường vào green và thêm một bunker phía sau bên phải.'); } },
+  { n: 3, par: 4, yards: 402, index: 8, side: 1, line: [[586.4, 537.3], [432.6, 702.3], [355.6, 824.7]], tees: [[574, 554], [568, 570], [557, 587]], get about() { return tr('Biên sân chạy suốt bên trái. Ba bunker bên trái chỗ bóng rơi, bunker trước bên phải green.'); } },
+  { n: 4, par: 4, yards: 344, index: 9, side: -1, line: [[354.4, 895.3], [201.5, 725.5], [120.3, 684]], tees: [[340.7, 882], [324, 866], [303, 851]], get about() { return tr('Biên sân và cụm bunker nằm bên trái chỗ bóng rơi. Gần green có bunker bên phải.'); } },
+  { n: 5, par: 3, yards: 189, index: 6, side: 1, line: [[134.3, 609], [290.7, 683]], tees: [[150, 619], [166, 630], [184, 639]], get about() { return tr('Par 3 qua mép hồ. Nước ở phía trước và bên trái green, bunker bên phải.'); } },
+  { n: 6, par: 4, yards: 385, index: 3, side: -1, line: [[305.6, 788.3], [438.5, 598.5], [466.4, 473.7]], tees: [[319, 782], [333, 765], [345, 747]], get about() { return tr('Hồ bên trái ngay sau tee. Hai bunker chắn cuối fairway, ba bunker quanh green.'); } },
+  { n: 7, par: 4, yards: 370, index: 2, side: 1, line: [[484.3, 347], [359.5, 563.5], [246.6, 590.7]], tees: [[478, 361], [467, 378], [454, 407]], get about() { return tr('Hồ lớn suốt bên phải tới sát green, fairway vòng sang phải theo mép hồ.'); } },
+  { n: 8, par: 5, yards: 615, index: 4, side: -1, line: [[158, 576], [356.4, 426.3], [494.4, 258.7], [552, 169.5]], tees: [[177, 569], [188, 549], [204, 531]], get about() { return tr('Hố dài nhất sân. Phát bóng qua mép hồ, sau đó bunker nằm rải hai bên tới green.'); } },
+  { n: 9, par: 4, yards: 447, index: 1, side: 1, line: [[596, 229.5], [706.7, 444], [844, 556.5]], tees: [[604, 249], [617, 273], [632, 303]], get about() { return tr('Hố khó nhất đường B. Hồ dài bên trái từ giữa hố tới sát green, bunker nhỏ sau hồ.'); } },
 ];
 
 const PLANS_C: Plan[] = [
-  { n: 1, par: 4, yards: 381, index: 5, side: 1, line: [[176, 747], [376, 672], [483, 635]], tees: [[193, 746], [237, 734], [282, 723]], about: 'Hồ và dải bunker dài chạy dọc bên trái. Bunker trước bên trái green.' },
-  { n: 2, par: 4, yards: 381, index: 2, side: -1, line: [[452, 585.5], [664, 480.7], [721.5, 400]], tees: [[474, 582], [494, 577], [565, 565]], about: 'Hồ sát bên trái từ tee tới green, fairway hẹp. Bunker bên phải đường vào green.' },
-  { n: 3, par: 4, yards: 350, index: 8, side: 1, line: [[809, 382], [609.5, 287], [531, 266.5]], tees: [[793, 375], [778, 365], [746, 348]], about: 'Hồ bên trái. Ba bunker bên phải khi gần green, dải bunker dọc mép trái green.' },
-  { n: 4, par: 4, yards: 385, index: 9, side: -1, line: [[578, 204], [773, 310], [876, 343]], tees: [[587, 214], [605, 215], [620, 217]], about: 'Bunker bên trái chỗ bóng rơi. Sau green là dải bunker rồi tới hồ.' },
-  { n: 5, par: 3, yards: 141, index: 3, side: 1, line: [[858, 274], [975, 264]], tees: [[874, 290], [894, 257], [910, 246]], about: 'Par 3 vào green đảo, bốn phía là nước. Bunker trước bên phải green.' },
-  { n: 6, par: 4, yards: 335, index: 7, side: -1, line: [[1010, 287.5], [884, 462], [825, 511]], tees: [[1016, 309], [1035, 369], [1003, 410]], about: 'Phát bóng qua hồ. Bunker hai bên đường vào green, thêm bunker ở hai mép green.' },
-  { n: 7, par: 4, yards: 422, index: 1, side: 1, line: [[828, 379], [690, 562], [560, 625.5]], tees: [[818, 400], [807, 416], [772, 469]], about: 'Hố khó nhất đường C. Fairway vòng sang phải, bunker bên trái đường vào green.' },
-  { n: 8, par: 5, yards: 521, index: 6, side: -1, line: [[638, 646], [439, 715], [252, 804], [218, 801]], tees: [[621, 660], [599, 671], [577, 686]], about: 'Biên sân chạy suốt bên trái, có dãy bunker giữa hố. Bunker hai bên trước green.' },
-  { n: 9, par: 3, yards: 167, index: 4, side: 1, line: [[70, 918], [174, 819.5]], tees: [[84, 900], [94, 886], [104, 869]], about: 'Par 3 trong góc hẹp, biên sân hai bên. Dải bunker dài từ trước tee tới mép phải green.' },
+  { n: 1, par: 4, yards: 381, index: 5, side: 1, line: [[176, 747], [376, 672], [483, 635]], tees: [[193, 746], [237, 734], [282, 723]], get about() { return tr('Hồ và dải bunker dài chạy dọc bên trái. Bunker trước bên trái green.'); } },
+  { n: 2, par: 4, yards: 381, index: 2, side: -1, line: [[452, 585.5], [664, 480.7], [721.5, 400]], tees: [[474, 582], [494, 577], [565, 565]], get about() { return tr('Hồ sát bên trái từ tee tới green, fairway hẹp. Bunker bên phải đường vào green.'); } },
+  { n: 3, par: 4, yards: 350, index: 8, side: 1, line: [[809, 382], [609.5, 287], [531, 266.5]], tees: [[793, 375], [778, 365], [746, 348]], get about() { return tr('Hồ bên trái. Ba bunker bên phải khi gần green, dải bunker dọc mép trái green.'); } },
+  { n: 4, par: 4, yards: 385, index: 9, side: -1, line: [[578, 204], [773, 310], [876, 343]], tees: [[587, 214], [605, 215], [620, 217]], get about() { return tr('Bunker bên trái chỗ bóng rơi. Sau green là dải bunker rồi tới hồ.'); } },
+  { n: 5, par: 3, yards: 141, index: 3, side: 1, line: [[858, 274], [975, 264]], tees: [[874, 290], [894, 257], [910, 246]], get about() { return tr('Par 3 vào green đảo, bốn phía là nước. Bunker trước bên phải green.'); } },
+  { n: 6, par: 4, yards: 335, index: 7, side: -1, line: [[1010, 287.5], [884, 462], [825, 511]], tees: [[1016, 309], [1035, 369], [1003, 410]], get about() { return tr('Phát bóng qua hồ. Bunker hai bên đường vào green, thêm bunker ở hai mép green.'); } },
+  { n: 7, par: 4, yards: 422, index: 1, side: 1, line: [[828, 379], [690, 562], [560, 625.5]], tees: [[818, 400], [807, 416], [772, 469]], get about() { return tr('Hố khó nhất đường C. Fairway vòng sang phải, bunker bên trái đường vào green.'); } },
+  { n: 8, par: 5, yards: 521, index: 6, side: -1, line: [[638, 646], [439, 715], [252, 804], [218, 801]], tees: [[621, 660], [599, 671], [577, 686]], get about() { return tr('Biên sân chạy suốt bên trái, có dãy bunker giữa hố. Bunker hai bên trước green.'); } },
+  { n: 9, par: 3, yards: 167, index: 4, side: 1, line: [[70, 918], [174, 819.5]], tees: [[84, 900], [94, 886], [104, 869]], get about() { return tr('Par 3 trong góc hẹp, biên sân hai bên. Dải bunker dài từ trước tee tới mép phải green.'); } },
 ];
 
 const MAPS = { a: { map: NINE_A, plans: PLANS_A }, b: { map: NINE_B, plans: PLANS_B }, c: { map: NINE_C, plans: PLANS_C } };
@@ -162,11 +163,11 @@ function build(letter: Letter, plan: Plan): Hole {
   };
   return {
     id,
-    name: `Long Biên ${plan.n}${letter.toUpperCase()}`,
+    get name() { return tr('Long Biên {0}{1}', plan.n, letter.toUpperCase()); },
     index: plan.index,
-    about: plan.about,
+    get about() { return plan.about; },
     par: plan.par,
-    tees: [plan.line[0], ...plan.tees].map((p, i) => ({ label: TEES[i][0], color: TEES[i][1], at: point(p) })),
+    tees: [plan.line[0], ...plan.tees].map((p, i) => ({ get label() { return tr(TEES[i][0]); }, color: TEES[i][1], at: point(p) })),
     pin,
     path: line.slice(1, -1),
     frame,

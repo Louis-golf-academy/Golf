@@ -7,14 +7,14 @@ import { kpiStatus, passedBy } from '../lib/coach';
 import { useProgress } from '../lib/progress';
 import { colors, radius } from '../lib/theme';
 import { DrillCounter } from './DrillCounter';
+import { dateOf, tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
-const fmt = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
-};
+const fmt = (iso: string) => dateOf(new Date(iso));
 
 /** Checklist tự luyện, và KPI nhập bằng số: app tự so với mức đạt */
 export function PracticeCard({ lesson }: { lesson: number }) {
+  useLang();
   const l = getLesson(lesson);
   const practice = l ? getPractice(l) : null;
   const { ready, drills, toggleDrill, resetDrills, kpi, scores, checks, addScore, toggleCheck } = useProgress();
@@ -37,7 +37,7 @@ export function PracticeCard({ lesson }: { lesson: number }) {
     <View>
       <View style={st.card}>
         <View style={st.row}>
-          <Text style={st.head}>Checklist tự luyện</Text>
+          <Text style={st.head}>{tr('Checklist tự luyện')}</Text>
           <Text style={st.count}>
             {doneCount}/{practice.drills.length}
           </Text>
@@ -56,16 +56,16 @@ export function PracticeCard({ lesson }: { lesson: number }) {
         })}
         {doneCount > 0 && (
           <Pressable onPress={() => resetDrills(lesson)} style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
-            <Text style={{ color: colors.greenMid, fontWeight: '600' }}>Bắt đầu buổi tập mới</Text>
+            <Text style={{ color: colors.greenMid, fontWeight: '600' }}>{tr('Bắt đầu buổi tập mới')}</Text>
           </Pressable>
         )}
       </View>
 
       <View style={st.card}>
         <View style={st.row}>
-          <Text style={st.head}>KPI buổi {lesson}</Text>
+          <Text style={st.head}>{tr('KPI buổi {0}', lesson)}</Text>
           <View style={[st.badge, status === 'passed' ? st.bPass : status === 'trying' ? st.bTry : null]}>
-            <Text style={[st.badgeText, status !== 'none' && { color: '#fff' }]}>{status === 'passed' ? 'Đã đạt' : status === 'trying' ? 'Đang luyện' : 'Chưa đo'}</Text>
+            <Text style={[st.badgeText, status !== 'none' && { color: '#fff' }]}>{status === 'passed' ? tr('Đã đạt') : status === 'trying' ? tr('Đang luyện') : tr('Chưa đo')}</Text>
           </View>
         </View>
         <Text style={st.kpi}>{practice.kpi}</Text>
@@ -77,18 +77,15 @@ export function PracticeCard({ lesson }: { lesson: number }) {
             <View key={d.id} style={st.item}>
               <View style={st.itemHead}>
                 <Text style={st.itemTitle}>{d.title}</Text>
-                {ok && <Ionicons name="checkmark-circle" size={20} color={colors.greenMid} accessibilityLabel="Đã đạt" />}
+                {ok && <Ionicons name="checkmark-circle" size={20} color={colors.greenMid} accessibilityLabel={tr('Đã đạt')} />}
               </View>
-              <Text style={st.itemNote}>
-                Đạt từ {d.target}/{d.of} {d.unit}
-                {done.length ? `. Tốt nhất ${best}/${d.of}` : ''}
-              </Text>
+              <Text style={st.itemNote}>{tr('Đạt từ {0}/{1} {2}{3}', d.target, d.of, d.unit, done.length ? tr('. Tốt nhất {0}/{1}', best, d.of) : '')}</Text>
               <DrillCounter drill={d} value={draft[d.id] ?? null} onChange={(v) => setDraft({ ...draft, [d.id]: v })} />
             </View>
           );
         })}
         <Pressable onPress={save} disabled={!ready || !Object.keys(draft).length} accessibilityRole="button" style={[st.btn, !Object.keys(draft).length && { opacity: 0.45 }]}>
-          <Text style={st.btnText}>Lưu kết quả đo</Text>
+          <Text style={st.btnText}>{tr('Lưu kết quả đo')}</Text>
         </Pressable>
         {lessonChecks(lesson).map((c) => (
           <Pressable key={c.id} onPress={() => toggleCheck(c.id)} style={[st.drill, { alignItems: 'center', minHeight: 48 }]} accessibilityRole="checkbox" accessibilityState={{ checked: !!checks[c.id] }}>
@@ -98,15 +95,15 @@ export function PracticeCard({ lesson }: { lesson: number }) {
         ))}
         {(logs.length > 0 || !!k?.logs.length) && (
           <View style={{ marginTop: 10 }}>
-            <Text style={st.logHead}>Lịch sử</Text>
+            <Text style={st.logHead}>{tr('Lịch sử')}</Text>
             {logs.map((g) => (
               <Text key={g.id + g.date} style={st.log}>
-                {fmt(g.date)} · {drillOf(g.id)!.title} {g.hit}/{g.of} · {passedBy(drillOf(g.id)!, g) ? 'Đạt' : 'Chưa đạt'}
+                {fmt(g.date)} · {drillOf(g.id)!.title} {g.hit}/{g.of} · {passedBy(drillOf(g.id)!, g) ? tr('Đạt') : tr('Chưa đạt')}
               </Text>
             ))}
             {k?.logs.slice(0, 5).map((g, i) => (
               <Text key={i} style={st.log}>
-                {fmt(g.date)} · {g.passed ? 'Đạt' : 'Chưa đạt'}
+                {fmt(g.date)} · {g.passed ? tr('Đạt') : tr('Chưa đạt')}
                 {g.note ? ` · ${g.note}` : ''}
               </Text>
             ))}

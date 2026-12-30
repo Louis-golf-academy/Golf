@@ -1,19 +1,22 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import type { Block, Page } from '../content';
-import { redrawn } from '../content/figures';
+import { figureOf } from '../content/figures';
 import { images } from '../content/images';
 import { colors, radius } from '../lib/theme';
 import { VideoCard } from './VideoCard';
 import { ZoomImage } from './ZoomImage';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 export function PageView({ page, showTitle = true, lesson }: { page: Page; showTitle?: boolean; lesson?: number }) {
+  useLang();
   return (
     <View>
       {showTitle && !!page.title && <Text style={s.title}>{page.title}</Text>}
       {page.blocks.map((b, i) => (
         <View key={i}>
-          {b.t === 'video' && page.blocks[i - 1]?.t !== 'video' && <Text style={s.videoHead}>VIDEO THỊ PHẠM · XEM VÀ TẬP</Text>}
+          {b.t === 'video' && page.blocks[i - 1]?.t !== 'video' && <Text style={s.videoHead}>{tr('VIDEO THỊ PHẠM · XEM VÀ TẬP')}</Text>}
           <BlockView b={b} first={i === 0} lesson={lesson} />
         </View>
       ))}
@@ -80,21 +83,21 @@ function BlockView({ b, first, lesson }: { b: Block; first: boolean; lesson?: nu
       );
     case 'img': {
       // Giáo trình 5 cấp độ gửi hình kèm trong bài
-      const src = b.src.startsWith('data:') ? { uri: b.src } : (redrawn[b.src]?.src ?? images[b.src]);
+      const src = b.src.startsWith('data:') ? { uri: b.src } : (figureOf(b.src)?.src ?? images[b.src]);
       if (!src) return null;
       return (
         <View style={s.figure}>
-          <ZoomImage source={src} ar={redrawn[b.src]?.ar ?? b.ar} caption={b.caption} />
+          <ZoomImage source={src} ar={figureOf(b.src)?.ar ?? b.ar} caption={b.caption} />
           {!!b.caption && <Text style={s.caption}>{b.caption}</Text>}
         </View>
       );
     }
     case 'callout':
       return (
-        <View style={[s.callout, /AN TOÀN/.test(b.label) && { backgroundColor: colors.warn, borderLeftColor: colors.gold }]}>
+        <View style={[s.callout, /AN TOÀN/.test(b.raw ?? b.label) && { backgroundColor: colors.warn, borderLeftColor: colors.gold }]}>
           {!!b.label && (
             <View style={s.calloutHead}>
-              <Ionicons name={calloutIcon(b.label)} size={18} color={colors.greenMid} />
+              <Ionicons name={calloutIcon(b.raw ?? b.label)} size={18} color={colors.greenMid} />
               <Text style={[s.calloutLabel, { flex: 1 }]}>{b.label}</Text>
             </View>
           )}

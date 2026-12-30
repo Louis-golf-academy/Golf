@@ -1,7 +1,8 @@
 // Nội dung file Excel thống kê sử dụng, hàm thuần (test: npm run test:auth).
-import { accountLabel, featureTimes, methodLabel, OTHER_SCREENS, vnDateTime, type AccountRow } from './accountList.ts';
+import { accountLabel, featureTimes, methodLabel, otherScreens, vnDateTime, type AccountRow } from './accountList.ts';
 import { FEATURES, type FeatureKey } from './features.ts';
 import { buildXlsx, type Cell, type Sheet } from './xlsx.ts';
+import { tr } from '../i18n/core.ts';
 
 export type SessionRow = { user_id: string; started_at: string; last_at: string; seconds: number };
 
@@ -24,26 +25,26 @@ export function usageSheets(rows: AccountRow[], sessions: SessionRow[]): Sheet[]
   const total = all.reduce((n, u) => n + u.seconds, 0);
   return [
     {
-      name: 'Từng user',
+      name: tr('Từng user'),
       widths: [6, 24, 28, 12, 17, 17, 13, 13, 10, 12, 10, 12, 22, ...KEYS.map(() => 13), 15],
       rows: [
-        ['STT', 'Tên', 'Tài khoản hoặc email', 'Cách đăng ký', 'Ngày đăng ký', 'Phiên gần nhất', 'Phiên gần nhất (phút)', 'Lũy kế (phút)', 'Tổng số phiên', 'Số phiên tháng này', 'Số ngày dùng', 'Số tính năng đã dùng', 'Hay dùng nhất', ...KEYS.map((k) => `${FEATURES[k]} (phút)`), `${OTHER_SCREENS} (phút)`],
+        ['STT', tr('Tên'), tr('Tài khoản hoặc email'), tr('Cách đăng ký'), tr('Ngày đăng ký'), tr('Phiên gần nhất'), tr('Phiên gần nhất (phút)'), tr('Lũy kế (phút)'), tr('Tổng số phiên'), tr('Số phiên tháng này'), tr('Số ngày dùng'), tr('Số tính năng đã dùng'), tr('Hay dùng nhất'), ...KEYS.map((k) => tr('{0} (phút)', FEATURES[k])), tr('{0} (phút)', otherScreens())],
         ...users,
       ],
     },
     {
-      name: 'Từng tính năng',
+      name: tr('Từng tính năng'),
       widths: [32, 16, 14, 14],
       rows: [
-        ['Tính năng', 'Tổng thời gian (phút)', 'Tỷ lệ (%)', 'Số user đã dùng'],
+        [tr('Tính năng'), tr('Tổng thời gian (phút)'), tr('Tỷ lệ (%)'), tr('Số user đã dùng')],
         ...featureTimes(all).map((t): Cell[] => [t.name, minutes(t.seconds), total ? Math.round((t.seconds / total) * 1000) / 10 : 0, all.filter((u) => featureTimes([u]).some((x) => x.key === t.key && x.seconds > 0)).length]),
       ],
     },
     {
-      name: 'Từng phiên',
+      name: tr('Từng phiên'),
       widths: [24, 28, 17, 17, 16],
       rows: [
-        ['Tên', 'Tài khoản hoặc email', 'Bắt đầu', 'Lần dùng cuối', 'Thời gian dùng (phút)'],
+        [tr('Tên'), tr('Tài khoản hoặc email'), tr('Bắt đầu'), tr('Lần dùng cuối'), tr('Thời gian dùng (phút)')],
         ...sessions.flatMap((s): Cell[][] => {
           const a = names.get(s.user_id);
           return a ? [[accountLabel(a).title, login(a), new Date(s.started_at), new Date(s.last_at), minutes(s.seconds)]] : [];

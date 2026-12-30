@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '../../lib/theme';
 import { SIM } from '../../sim/config.ts';
 import { noScroll } from './Slider';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 const { ms, target, perfect, ignore } = SIM.bar;
 const pct = (v: number) => `${v * 100}%` as const;
@@ -21,6 +23,7 @@ export function PowerBar({ at }: { at: number }) {
 /** Nhấn giữ để thanh lực chạy, thả tay để đánh */
 /** `trial`: đang tập thử, chỉ đổi chữ trên nút */
 export function HoldButton({ label, trial = false, onRelease }: { label: string; trial?: boolean; onRelease: (at: number) => void }) {
+  useLang();
   const [at, setAt] = useState<number | null>(null);
   const [early, setEarly] = useState(false);
   const start = useRef(0);
@@ -53,8 +56,8 @@ export function HoldButton({ label, trial = false, onRelease }: { label: string;
   return (
     <View style={{ gap: 4 }}>
       <View style={st.labels}>
-        <Text style={st.hint}>{early ? 'Giữ nút lâu hơn, thả ở vạch vàng' : 'Thả tay ở vạch vàng 80%'}</Text>
-        <Text style={st.hint}>Quá lực</Text>
+        <Text style={st.hint}>{early ? tr('Giữ nút lâu hơn, thả ở vạch vàng') : tr('Thả tay ở vạch vàng 80%')}</Text>
+        <Text style={st.hint}>{tr('Quá lực')}</Text>
       </View>
       <PowerBar at={at ?? 0} />
       <View
@@ -67,12 +70,12 @@ export function HoldButton({ label, trial = false, onRelease }: { label: string;
         accessible
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityHint="Nhấn giữ để chạy thanh lực, thả ở 80 phần trăm"
+        accessibilityHint={tr('Nhấn giữ để chạy thanh lực, thả ở 80 phần trăm')}
         // Người dùng trình đọc màn hình không canh vạch được, nên đánh đúng lực
         accessibilityActions={[{ name: 'activate' }]}
         onAccessibilityAction={() => onRelease(target)}
       >
-        <Text style={st.text} selectable={false}>{at === null ? `Giữ để ${trial ? 'thử' : label.toLowerCase()}` : 'Thả tay!'}</Text>
+        <Text style={st.text} selectable={false}>{at === null ? tr('Giữ để {0}', trial ? tr('thử') : label.toLowerCase()) : tr('Thả tay!')}</Text>
       </View>
     </View>
   );

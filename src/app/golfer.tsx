@@ -4,11 +4,14 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { eventDates, parText, playerResults, posText, seasonStats, type TourKey } from '../lib/golfStats';
 import { colors, radius } from '../lib/theme';
 import { useResults } from '../lib/useResults';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 const TOURS: TourKey[] = ['pga', 'eur', 'lpga'];
 
 /** Kết quả của một golfer trong một mùa giải */
 export default function Golfer() {
+  useLang();
   const params = useLocalSearchParams<{ tour: string; id: string; season: string }>();
   const { data, failed } = useResults(TOURS.find((t) => t === params.tour) ?? null);
   const season = Number(params.season);
@@ -18,7 +21,7 @@ export default function Golfer() {
 
   if (!player)
     return (
-      <View style={st.center}>{data || failed ? <Text style={st.meta}>{failed ? 'Chưa tải được kết quả.' : 'Không có kết quả của golfer này.'}</Text> : <ActivityIndicator color={colors.green} />}</View>
+      <View style={st.center}>{data || failed ? <Text style={st.meta}>{failed ? tr('Chưa tải được kết quả.') : tr('Không có kết quả của golfer này.')}</Text> : <ActivityIndicator color={colors.green} />}</View>
     );
 
   return (
@@ -26,13 +29,13 @@ export default function Golfer() {
       <Stack.Screen options={{ title: player.name }} />
       <View style={st.summary}>
         <Text style={st.name}>{player.name}</Text>
-        <Text style={st.meta}>{[player.country, `Mùa ${season}`].filter(Boolean).join(' · ')}</Text>
+        <Text style={st.meta}>{[player.country, tr('Mùa {0}', season)].filter(Boolean).join(' · ')}</Text>
         {stats && (
           <View style={st.stats}>
-            <Stat n={stats.events} label="Giải" />
-            <Stat n={stats.wins} label="Vô địch" />
+            <Stat n={stats.events} label={tr('Giải')} />
+            <Stat n={stats.wins} label={tr('Vô địch')} />
             <Stat n={stats.top10} label="Top 10" />
-            <Stat n={stats.cuts} label="Đấu đủ vòng" />
+            <Stat n={stats.cuts} label={tr('Đấu đủ vòng')} />
           </View>
         )}
       </View>
@@ -43,9 +46,9 @@ export default function Golfer() {
             <Text style={st.event}>{event.name}</Text>
             <Text style={st.meta}>
               {eventDates(event)}
-              {event.state === 'in' ? ' · Đang diễn ra' : ''}
+              {event.state === 'in' ? tr(' · Đang diễn ra') : ''}
             </Text>
-            <Text style={st.meta}>Các vòng: {row.rounds.join(' – ')}</Text>
+            <Text style={st.meta}>{tr('Các vòng: {0}', row.rounds.join(' – '))}</Text>
           </View>
           <Text style={[st.score, row.score < 0 && { color: '#C0392B' }]}>{parText(row.score)}</Text>
         </View>

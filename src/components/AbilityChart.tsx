@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Axis } from '../lib/ability';
 import { colors } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 // Vẽ bằng View thường: thêm thư viện SVG là thêm phần native, học viên sẽ phải cài lại APK.
 type P = { x: number; y: number };
@@ -60,6 +62,7 @@ function strips(values: (number | null)[], c: P, r: number) {
 }
 
 export function AbilityChart({ now, before }: { now: Axis[]; before: Axis[] }) {
+  useLang();
   const [width, setWidth] = useState(0);
   const r = Math.min(150, Math.max(60, (width / 2 - LABEL_W + 8) / 0.866));
   const c = { x: width / 2, y: r + LABEL_H + 8 };
@@ -70,9 +73,9 @@ export function AbilityChart({ now, before }: { now: Axis[]; before: Axis[] }) {
       return a.value === null || b.value === null ? null : <Line key={a.key} a={at(i, (r * a.value) / 100, c)} b={at((i + 1) % 6, (r * b.value) / 100, c)} color={color} width={w} dashed={dashed} />;
     });
 
-  const spoken = now.map((a) => `${a.label}: ${a.value ?? 'chưa đo'}`).join(', ');
+  const spoken = now.map((a) => `${a.label}: ${a.value ?? tr('chưa đo')}`).join(', ');
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: c.y + r + LABEL_H + 8 }} accessible accessibilityRole="image" accessibilityLabel={`Biểu đồ năng lực. ${spoken}`}>
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: c.y + r + LABEL_H + 8 }} accessible accessibilityRole="image" accessibilityLabel={tr('Biểu đồ năng lực. {0}', spoken)}>
       {width > 0 && (
         <>
           {[0.25, 0.5, 0.75, 1].map((k) => now.map((a, i) => <Line key={`${a.key}${k}`} a={at(i, r * k, c)} b={at((i + 1) % 6, r * k, c)} color={k === 1 ? '#B9C4BC' : colors.line} width={k === 1 ? 1.5 : 1} />))}
@@ -99,7 +102,7 @@ export function AbilityChart({ now, before }: { now: Axis[]; before: Axis[] }) {
                   {a.label}
                 </Text>
                 <Text style={[st.value, { textAlign: side }, a.value === null && st.none]} numberOfLines={1}>
-                  {a.value === null ? 'Chưa đo' : a.key === 'tactics' ? `${a.value} (2D)` : a.value}
+                  {a.value === null ? tr('Chưa đo') : a.key === 'tactics' ? `${a.value} (2D)` : a.value}
                 </Text>
               </View>
             );

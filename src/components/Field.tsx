@@ -2,9 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { colors } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 /** Ô nhập có nhãn; `secret` là ô mật khẩu có nút hiện chữ */
 export function Field({ label, secret = false, ...input }: { label: string; secret?: boolean } & TextInputProps) {
+  useLang();
   const [shown, setShown] = useState(false);
   return (
     <View style={{ gap: 6 }}>
@@ -12,7 +15,7 @@ export function Field({ label, secret = false, ...input }: { label: string; secr
       <View style={st.box}>
         <TextInput style={st.input} placeholderTextColor={colors.muted} autoCapitalize="none" autoCorrect={false} accessibilityLabel={label} secureTextEntry={secret && !shown} {...input} />
         {secret && (
-          <Pressable onPress={() => setShown(!shown)} hitSlop={8} style={{ padding: 10 }} accessibilityRole="button" accessibilityLabel={shown ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}>
+          <Pressable onPress={() => setShown(!shown)} hitSlop={8} style={{ padding: 10 }} accessibilityRole="button" accessibilityLabel={shown ? tr('Ẩn mật khẩu') : tr('Hiện mật khẩu')}>
             <Ionicons name={shown ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.muted} />
           </Pressable>
         )}

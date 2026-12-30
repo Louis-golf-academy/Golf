@@ -7,6 +7,8 @@ import { Gate } from '../components/social/Gate';
 import { Btn, ErrorText, Footer, ui } from '../components/social/ui';
 import { colors } from '../lib/theme';
 import { parseRound } from '../lib/realRound.ts';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 const two = (n: number) => String(n).padStart(2, '0');
 const today = () => {
@@ -15,9 +17,10 @@ const today = () => {
 };
 
 export default function RealRoundScreen() {
+  useLang();
   return (
     <>
-      <Stack.Screen options={{ title: 'Ghi vòng chơi thật' }} />
+      <Stack.Screen options={{ title: tr('Ghi vòng chơi thật') }} />
       <Gate>
         <Form />
       </Gate>
@@ -26,6 +29,7 @@ export default function RealRoundScreen() {
 }
 
 function Form() {
+  useLang();
   const [course, setCourse] = useState('');
   const [date, setDate] = useState(today);
   const [tee, setTee] = useState('');
@@ -48,48 +52,48 @@ function Form() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.page}>
-        <Text style={ui.muted}>Điểm do bạn tự ghi, kể cả gậy phạt. App không tính handicap chính thức từ đây.</Text>
-        <Field label="Sân" value={course} onChangeText={setCourse} placeholder="Ví dụ: Long Biên" autoCapitalize="words" maxLength={60} />
+        <Text style={ui.muted}>{tr('Điểm do bạn tự ghi, kể cả gậy phạt. App không tính handicap chính thức từ đây.')}</Text>
+        <Field label={tr('Sân')} value={course} onChangeText={setCourse} placeholder={tr('Ví dụ: Long Biên')} autoCapitalize="words" maxLength={60} />
         <View style={[ui.row, { alignItems: 'flex-start' }]}>
           <View style={{ flex: 1 }}>
-            <Field label="Ngày chơi" value={date} onChangeText={setDate} placeholder="29/12/2026" keyboardType="numbers-and-punctuation" />
+            <Field label={tr('Ngày chơi')} value={date} onChangeText={setDate} placeholder="29/12/2026" keyboardType="numbers-and-punctuation" />
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="Tee (không bắt buộc)" value={tee} onChangeText={setTee} placeholder="Trắng" maxLength={20} />
+            <Field label={tr('Tee (không bắt buộc)')} value={tee} onChangeText={setTee} placeholder={tr('Trắng')} maxLength={20} />
           </View>
         </View>
-        <Text style={ui.strong}>Số hố đã chơi</Text>
-        <Chips options={[{ key: '18', label: '18 hố' }, { key: '9', label: '9 hố' }, { key: 'other', label: 'Khác' }]} value={count} onChange={setCount} />
-        {count === 'other' && <Field label="Số hố (1 đến 18)" value={custom} onChangeText={setCustom} keyboardType="number-pad" maxLength={2} />}
-        <Text style={ui.strong}>Cách nhập điểm</Text>
-        <Chips options={[{ key: 'total', label: 'Nhập tổng gậy' }, { key: 'holes', label: 'Nhập từng hố' }]} value={mode} onChange={setMode} />
+        <Text style={ui.strong}>{tr('Số hố đã chơi')}</Text>
+        <Chips options={[{ key: '18', label: tr('18 hố') }, { key: '9', label: tr('9 hố') }, { key: 'other', label: tr('Khác') }]} value={count} onChange={setCount} />
+        {count === 'other' && <Field label={tr('Số hố (1 đến 18)')} value={custom} onChangeText={setCustom} keyboardType="number-pad" maxLength={2} />}
+        <Text style={ui.strong}>{tr('Cách nhập điểm')}</Text>
+        <Chips options={[{ key: 'total', label: tr('Nhập tổng gậy') }, { key: 'holes', label: tr('Nhập từng hố') }]} value={mode} onChange={setMode} />
         {mode === 'total' ? (
-          <Field label="Tổng số gậy" value={total} onChangeText={setTotal} keyboardType="number-pad" maxLength={3} />
+          <Field label={tr('Tổng số gậy')} value={total} onChangeText={setTotal} keyboardType="number-pad" maxLength={3} />
         ) : (
           <>
             <View style={st.grid}>
               {Array.from({ length: cells }, (_, i) => (
                 <View key={i} style={st.cell}>
-                  <Text style={ui.muted}>Hố {i + 1}</Text>
+                  <Text style={ui.muted}>{tr('Hố {0}', i + 1)}</Text>
                   <TextInput
                     value={strokes[i] ?? ''}
                     onChangeText={(t) => setStrokes((s) => Array.from({ length: Math.max(s.length, i + 1) }, (_, k) => (k === i ? t.replace(/\D/g, '') : (s[k] ?? ''))))}
                     keyboardType="number-pad"
                     maxLength={2}
                     style={st.input}
-                    accessibilityLabel={`Số gậy hố ${i + 1}`}
+                    accessibilityLabel={tr('Số gậy hố {0}', i + 1)}
                   />
                 </View>
               ))}
             </View>
-            <Text style={ui.head}>Tổng {sum} gậy</Text>
+            <Text style={ui.head}>{tr('Tổng {0} gậy', sum)}</Text>
           </>
         )}
-        <Field label="Par của các hố đã chơi (không bắt buộc)" value={par} onChangeText={setPar} keyboardType="number-pad" maxLength={3} placeholder="72" />
+        <Field label={tr('Par của các hố đã chơi (không bắt buộc)')} value={par} onChangeText={setPar} keyboardType="number-pad" maxLength={3} placeholder="72" />
         <ErrorText text={error} />
       </ScrollView>
       <Footer>
-        <Btn text="Xem trước" onPress={next} />
+        <Btn text={tr('Xem trước')} onPress={next} />
       </Footer>
     </KeyboardAvoidingView>
   );

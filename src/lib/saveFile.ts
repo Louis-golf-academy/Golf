@@ -1,5 +1,6 @@
 import { Linking } from 'react-native';
 import { supabase } from './supabase';
+import { tr } from '../i18n/core.ts';
 
 const BUCKET = 'admin-exports';
 const LINK_SECONDS = 300;
@@ -10,7 +11,7 @@ const LINK_SECONDS = 300;
  * Mỗi quản trị viên chỉ có một file, lần sau ghi đè lần trước.
  */
 export async function saveXlsx(name: string, data: Uint8Array<ArrayBuffer>) {
-  if (!supabase) throw new Error('Chưa cấu hình Supabase');
+  if (!supabase) throw new Error(tr('Chưa cấu hình Supabase'));
   const { data: auth } = await supabase.auth.getSession();
   const path = `${auth.session?.user.id}/su-dung.xlsx`;
   const box = supabase.storage.from(BUCKET);

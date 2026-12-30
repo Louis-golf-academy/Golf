@@ -8,9 +8,12 @@ import { agoText, postLines, SOURCE, type Post } from '../../lib/socialRules.ts'
 import { colors } from '../../lib/theme';
 import { ReportSheet } from './ReportSheet';
 import { Avatar, Btn, ErrorText, ui } from './ui';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 /** Một bài chia sẻ. `onChange(null)` là bài đã bị xóa */
 export function PostCard({ post, onChange }: { post: Post; onChange: (p: Post | null) => void }) {
+  useLang();
   const { busy, error, run } = useAction();
   const [reporting, setReporting] = useState(false);
   const x = postLines(post);
@@ -25,7 +28,7 @@ export function PostCard({ post, onChange }: { post: Post; onChange: (p: Post | 
       onChange({ ...post, shared: !post.shared });
     });
   const remove = () =>
-    confirmDestructive('Xóa bài chia sẻ', 'Xóa bài này? Bạn bè sẽ không xem được nữa. Ảnh đã gửi ra ngoài app thì không thu hồi được.', 'Xóa', () =>
+    confirmDestructive(tr('Xóa bài chia sẻ'), tr('Xóa bài này? Bạn bè sẽ không xem được nữa. Ảnh đã gửi ra ngoài app thì không thu hồi được.'), tr('Xóa'), () =>
       run(async () => {
         await rpc('post_delete', { p_id: post.id });
         onChange(null);
@@ -40,7 +43,7 @@ export function PostCard({ post, onChange }: { post: Post; onChange: (p: Post | 
           <Text style={ui.muted}>{agoText(post.at)}</Text>
         </View>
         {!post.mine && (
-          <Pressable onPress={() => setReporting(true)} accessibilityRole="button" accessibilityLabel="Báo cáo bài này" style={st.more}>
+          <Pressable onPress={() => setReporting(true)} accessibilityRole="button" accessibilityLabel={tr('Báo cáo bài này')} style={st.more}>
             <Ionicons name="flag-outline" size={20} color={colors.muted} />
           </Pressable>
         )}
@@ -50,24 +53,24 @@ export function PostCard({ post, onChange }: { post: Post; onChange: (p: Post | 
         <Text style={ui.strong}>{x.title}</Text>
         <Text style={st.big}>{x.big}</Text>
         <Text style={ui.muted}>{x.sub}</Text>
-        {post.kind === 'round' && post.data.strokes && <Text style={ui.muted}>Từng hố: {post.data.strokes.join(' ')}</Text>}
+        {post.kind === 'round' && post.data.strokes && <Text style={ui.muted}>{tr('Từng hố: {0}', post.data.strokes.join(' '))}</Text>}
       </View>
       {post.mine ? (
         <>
           <Text style={ui.muted}>
-            {post.shared ? 'Bạn bè đang xem được' : 'Riêng tư, chỉ mình bạn thấy'}
-            {post.cheers > 0 ? ` · ${post.cheers} cổ vũ` : ''}
+            {post.shared ? tr('Bạn bè đang xem được') : tr('Riêng tư, chỉ mình bạn thấy')}
+            {post.cheers > 0 ? tr(' · {0} cổ vũ', post.cheers) : ''}
           </Text>
           <View style={[ui.row, { flexWrap: 'wrap' }]}>
-            <Btn small quiet disabled={busy} icon={post.shared ? 'lock-closed-outline' : 'people-outline'} text={post.shared ? 'Chuyển về riêng tư' : 'Chia sẻ với bạn bè'} onPress={share} />
-            <Btn small danger quiet disabled={busy} text="Xóa" onPress={remove} />
+            <Btn small quiet disabled={busy} icon={post.shared ? 'lock-closed-outline' : 'people-outline'} text={post.shared ? tr('Chuyển về riêng tư') : tr('Chia sẻ với bạn bè')} onPress={share} />
+            <Btn small danger quiet disabled={busy} text={tr('Xóa')} onPress={remove} />
           </View>
         </>
       ) : (
         <Pressable onPress={cheer} disabled={busy} accessibilityRole="button" accessibilityState={{ selected: post.cheered }} style={[st.cheer, post.cheered && { backgroundColor: colors.greenSoft, borderColor: colors.greenMid }]}>
           <Ionicons name={post.cheered ? 'heart' : 'heart-outline'} size={20} color={colors.greenMid} />
           <Text style={st.cheerText}>
-            {post.cheered ? 'Đã cổ vũ' : 'Cổ vũ'}
+            {post.cheered ? tr('Đã cổ vũ') : tr('Cổ vũ')}
             {post.cheers > 0 ? ` · ${post.cheers}` : ''}
           </Text>
         </Pressable>

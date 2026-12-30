@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type 
 import { CaseCard } from '../../components/academy/CaseCard';
 import { GuideView, GuideVideos, SceneBefore } from '../../components/academy/GuideView';
 import { ItemRow, LessonRow, skillPhoto } from '../../components/academy/parts';
+import { SourceNote } from '../../components/academy/SourceNote';
 import { PageView } from '../../components/PageView';
 import { Btn, Footer, Section, ui } from '../../components/social/ui';
 import { pageLabel } from '../../content';
@@ -14,8 +15,11 @@ import { drillsFor, itemKey, itemLabel, SKILL_LESSON, type Item } from '../../li
 import { useProgress } from '../../lib/progress';
 import { useLoad } from '../../lib/social';
 import { colors } from '../../lib/theme';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 export default function Study() {
+  useLang();
   const { id, page } = useLocalSearchParams<{ id: string; page?: string }>();
   const { loadItem, byId } = useAcademy();
   const load = useCallback(() => loadItem(id), [loadItem, id]);
@@ -24,11 +28,11 @@ export default function Study() {
   if (code === 'MEMBERS' || code === 'NOT_FOUND')
     return (
       <View style={st.center}>
-        <Stack.Screen options={{ title: meta ? itemLabel(meta) : 'Bài học' }} />
+        <Stack.Screen options={{ title: meta ? itemLabel(meta) : tr('Bài học') }} />
         <Ionicons name={code === 'MEMBERS' ? 'lock-closed' : 'document-outline'} size={40} color={colors.greenMid} />
-        <Text style={[ui.head, { textAlign: 'center' }]}>{meta?.title ?? 'Không mở được bài này'}</Text>
-        <Text style={[ui.text, { textAlign: 'center' }]}>{code === 'MEMBERS' ? 'Bài này dành cho thành viên. Hãy liên hệ học viện để mở. Kết quả và ghi chú cũ của bạn vẫn còn.' : 'Bài này đã được gỡ hoặc đang chờ duyệt lại.'}</Text>
-        <Btn quiet text="Về kho bài học" onPress={() => router.replace('/learn')} />
+        <Text style={[ui.head, { textAlign: 'center' }]}>{meta?.title ?? tr('Không mở được bài này')}</Text>
+        <Text style={[ui.text, { textAlign: 'center' }]}>{code === 'MEMBERS' ? tr('Bài này dành cho thành viên. Hãy liên hệ học viện để mở. Kết quả và ghi chú cũ của bạn vẫn còn.') : tr('Bài này đã được gỡ hoặc đang chờ duyệt lại.')}</Text>
+        <Btn quiet text={tr('Về kho bài học')} onPress={() => router.replace('/learn')} />
       </View>
     );
   if (!data)
@@ -37,10 +41,10 @@ export default function Study() {
         {error && !loading ? (
           <>
             <Text style={[ui.text, { textAlign: 'center' }]}>{error}</Text>
-            <Btn text="Thử lại" onPress={reload} />
+            <Btn text={tr('Thử lại')} onPress={reload} />
           </>
         ) : (
-          <ActivityIndicator size="large" color={colors.green} accessibilityLabel="Đang tải" />
+          <ActivityIndicator size="large" color={colors.green} accessibilityLabel={tr('Đang tải')} />
         )}
       </View>
     );
@@ -48,6 +52,7 @@ export default function Study() {
 }
 
 function Reader({ item, first }: { item: FullItem; first: number }) {
+  useLang();
   const { items, byId } = useAcademy();
   const { done, marks, toggleMark, readItem, setLastItem } = useProgress();
   const pages = item.body.pages ?? [];
@@ -95,7 +100,7 @@ function Reader({ item, first }: { item: FullItem; first: number }) {
               return (
                 <Pressable key={i} onPress={() => setPage(i)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[st.tab, on && { backgroundColor: '#fff' }]}>
                   {done[itemKey(item.id, i)] && <Ionicons name="checkmark-circle" size={15} color={on ? colors.green : '#E2BF6A'} />}
-                  <Text style={[st.tabText, on && { color: colors.green }]}>{/BÀI ĐỌC/.test(p.kicker) ? pageLabel(p.kicker) : p.kicker.length > 18 ? `Phần ${i + 1}` : p.kicker.charAt(0) + p.kicker.slice(1).toLocaleLowerCase('vi')}</Text>
+                  <Text style={[st.tabText, on && { color: colors.green }]}>{/BÀI ĐỌC/.test(p.raw ?? p.kicker) ? pageLabel(p) : p.kicker.length > 18 ? tr('Phần {0}', i + 1) : p.kicker.charAt(0) + p.kicker.slice(1).toLocaleLowerCase('vi')}</Text>
                 </Pressable>
               );
             })}
@@ -104,6 +109,7 @@ function Reader({ item, first }: { item: FullItem; first: number }) {
       )}
       <ScrollView ref={scroll} contentContainerStyle={st.page}>
         {page === 0 && long && !guide && <Image source={skillPhoto(item.skill)} style={st.photo} contentFit="cover" />}
+        {item.source && <SourceNote id={item.id} version={item.v} source />}
         {page === 0 && <Text style={ui.big}>{item.title}</Text>}
         {page === 0 && long && !!item.summary && <Text style={ui.muted}>{item.summary}</Text>}
         {isCase && !answered && !!guide && <SceneBefore guide={guide} />}
@@ -118,13 +124,13 @@ function Reader({ item, first }: { item: FullItem; first: number }) {
           <>
             {!!workshop && (
               <View>
-                <Section title="Xưởng thực hành" />
+                <Section title={tr('Xưởng thực hành')} />
                 <ItemRow item={workshop} />
               </View>
             )}
             {drills.length > 0 && (
               <View>
-                <Section title="Tập và đo kết quả" />
+                <Section title={tr('Tập và đo kết quả')} />
                 {drills.map((d) => (
                   <ItemRow key={d.id} item={d} />
                 ))}
@@ -132,19 +138,20 @@ function Reader({ item, first }: { item: FullItem; first: number }) {
             )}
             {related.length > 0 && (
               <View>
-                <Section title="Bài liên quan" />
+                <Section title={tr('Bài liên quan')} />
                 {related.map((r) => (/^N-\d+$/.test(r) ? <LessonRow key={r} id={Number(r.slice(2))} /> : byId.get(r) && <ItemRow key={r} item={byId.get(r)!} />))}
               </View>
             )}
           </>
         )}
+        {!item.source && <SourceNote id={item.id} version={item.v} />}
       </ScrollView>
       <Footer>
         <View style={{ flexDirection: 'row', gap: 10, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
-          <Btn quiet icon={saved ? 'bookmark' : 'bookmark-outline'} text={saved ? 'Đã lưu' : 'Lưu'} onPress={() => toggleMark(item.id)} />
+          <Btn quiet icon={saved ? 'bookmark' : 'bookmark-outline'} text={saved ? tr('Đã lưu') : tr('Lưu')} onPress={() => toggleMark(item.id)} />
           <View style={{ flex: 1 }}>
             <Btn
-              text={!last ? 'Đã học, sang phần sau' : long ? 'Hoàn thành' : following ? (item.type === 'case' ? 'Tình huống sau' : 'Mục sau') : 'Xong'}
+              text={!last ? tr('Đã học, sang phần sau') : long ? tr('Hoàn thành') : following ? (item.type === 'case' ? tr('Tình huống sau') : tr('Mục sau')) : tr('Xong')}
               disabled={isCase && !answered && !done[itemKey(item.id, 0)]}
               onPress={next}
             />

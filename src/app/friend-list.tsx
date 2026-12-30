@@ -9,13 +9,16 @@ import { rpc } from '../lib/socialApi';
 import type { Home } from '../lib/socialRules.ts';
 import { fold } from '../lib/fold.ts';
 import { LEVELS } from '../sim/config.ts';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 const load = () => rpc<Home>('social_home');
 
 export default function FriendList() {
+  useLang();
   return (
     <>
-      <Stack.Screen options={{ title: 'Tất cả bạn golf' }} />
+      <Stack.Screen options={{ title: tr('Tất cả bạn golf') }} />
       <Gate>
         <List />
       </Gate>
@@ -23,6 +26,7 @@ export default function FriendList() {
   );
 }
 function List() {
+  useLang();
   const from = useLoad(load);
   const [q, setQ] = useState('');
   return (
@@ -31,8 +35,8 @@ function List() {
         const shown = friends.filter((f) => fold(f.name).includes(fold(q)) || f.code.includes(q.toUpperCase()));
         return (
           <>
-            <Field label="Tìm trong danh sách bạn" value={q} onChangeText={setQ} />
-            {shown.length === 0 && <Text style={ui.muted}>Không có ai khớp.</Text>}
+            <Field label={tr('Tìm trong danh sách bạn')} value={q} onChangeText={setQ} />
+            {shown.length === 0 && <Text style={ui.muted}>{tr('Không có ai khớp.')}</Text>}
             <View style={{ gap: 4 }}>
               {shown.map((f) => (
                 <PersonRow key={f.code} name={f.name} sub={[f.level && LEVELS[f.level].label, f.code].filter(Boolean).join(' · ')} onPress={() => router.push({ pathname: '/friend/[code]', params: { code: f.code } })} />

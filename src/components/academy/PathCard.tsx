@@ -11,9 +11,12 @@ import { dateText, type Post, type RealRound } from '../../lib/socialRules.ts';
 import { ProgressBar } from '../ProgressBar';
 import { Btn, ui } from '../social/ui';
 import { useTrack } from './LearnHome';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 /** Lộ trình ở tab Tiến độ: buổi đã học, phiên đã đo, và mốc điểm tính bằng vòng chơi thật */
 export function PathCard() {
+  useLang();
   const { items, sessions } = useAcademy();
   const { done } = useProgress();
   const { profile } = useSocial();
@@ -28,29 +31,23 @@ export function PathCard() {
   const goal = info.target && rounds ? breakTarget(rounds, info.target) : null;
   return (
     <View style={[ui.card, { marginBottom: 14 }]}>
-      <Text style={ui.head}>Lộ trình {info.label}</Text>
+      <Text style={ui.head}>{tr('Lộ trình {0}', info.label)}</Text>
       {lessons.length > 0 && (
         <>
-          <Text style={ui.text}>
-            Đã học {read}/{lessons.length} {track === 'expert' ? 'chuyên đề' : 'buổi'}
-          </Text>
+          <Text style={ui.text}>{tr('Đã học {0}/{1} {2}', read, lessons.length, track === 'expert' ? tr('chuyên đề') : tr('buổi'))}</Text>
           <ProgressBar value={read / lessons.length} height={8} />
         </>
       )}
-      <Text style={ui.text}>
-        {finished.length} phiên tập đã ghi, {passed} bài đã đạt mức
-      </Text>
+      <Text style={ui.text}>{tr('{0} phiên tập đã ghi, {1} bài đã đạt mức', finished.length, passed)}</Text>
       {goal && (
         <>
           <View style={ui.hr} />
-          <Text style={ui.strong}>{goal.reached ? `Đã đạt mốc ${info.label}` : `Mốc ${info.label}: ${goal.hit}/2 vòng`}</Text>
-          <Text style={ui.muted}>Cần 2 trong 3 vòng thật 18 hố gần nhất từ {info.target} gậy trở xuống. Vòng mô phỏng 2D và vòng 9 hố không tính.</Text>
+          <Text style={ui.strong}>{goal.reached ? tr('Đã đạt mốc {0}', info.label) : tr('Mốc {0}: {1}/2 vòng', info.label, goal.hit)}</Text>
+          <Text style={ui.muted}>{tr('Cần 2 trong 3 vòng thật 18 hố gần nhất từ {0} gậy trở xuống. Vòng mô phỏng 2D và vòng 9 hố không tính.', info.target)}</Text>
           {goal.last.map((r, i) => (
-            <Text key={i} style={ui.text}>
-              {dateText(r.date)} · {r.course}: {r.total} gậy{r.total <= info.target! ? ', đạt' : ''}
-            </Text>
+            <Text key={i} style={ui.text}>{tr('{0} · {1}: {2} gậy{3}', dateText(r.date), r.course, r.total, r.total <= info.target! ? tr(', đạt') : '')}</Text>
           ))}
-          <Btn small quiet icon="create-outline" text="Ghi vòng chơi thật" onPress={() => router.push('/real-round')} />
+          <Btn small quiet icon="create-outline" text={tr('Ghi vòng chơi thật')} onPress={() => router.push('/real-round')} />
         </>
       )}
     </View>

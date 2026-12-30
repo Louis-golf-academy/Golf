@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { seedNews, seedResults, seedTournaments, seedVideos, type NewsFeed, type ResultFeed, type TournamentFeed, type Turn, type VideoFeed } from '../content/live';
+import { useLang } from '../i18n/useLang';
 import { onLiveData } from './alerts';
 import type { ScoreFeed } from './golfStats';
 import { fetchLive, nextTurn, readCache, type LiveData } from './liveData';
@@ -28,6 +29,7 @@ const newerScores = (a: ScoreFeed, b?: ScoreFeed) => (b && Array.isArray(b.tours
 
 export function LiveProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<LiveData>({ news: seedNews, tournaments: seedTournaments, videos: seedVideos, results: seedResults, scores: { generatedAt: null, tours: [] } });
+  const lang = useLang();
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const lastTry = useRef(0);
@@ -88,7 +90,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   // Tin đã hiện trong app thì không báo lại; ngày giải đổi thì đặt lại lời nhắc
   useEffect(() => {
     onLiveData(data);
-  }, [data]);
+    // Đổi ngôn ngữ thì soạn lại lời nhắc đã đặt; cùng mã nên không có lời nhắc thứ hai
+  }, [data, lang]);
 
   const value = useMemo(() => ({ ...data, loading, failed, turn, refresh }), [data, loading, failed, turn, refresh]);
   return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;

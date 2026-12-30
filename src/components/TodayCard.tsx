@@ -5,9 +5,12 @@ import { todayDrill } from '../lib/coach';
 import { useProgress } from '../lib/progress';
 import { colors, radius } from '../lib/theme';
 import { openDrill } from './DrillRow';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 /** Bài tự luyện nên làm hôm nay */
 export function TodayCard() {
+  useLang();
   const { profile, scores } = useProgress();
   const { drill, reason, doneToday } = todayDrill(profile, scores);
   return (
@@ -15,12 +18,10 @@ export function TodayCard() {
       <Image source={drillPhoto(drill)} style={st.photo} contentFit="cover" />
       <View style={st.body}>
       <Text style={st.title}>{drill.title}</Text>
-      <Text style={st.meta}>
-        {drill.minutes} phút · {drill.gear}
-      </Text>
+      <Text style={st.meta}>{tr('{0} phút · {1}', drill.minutes, drill.gear)}</Text>
       <Text style={st.reason}>{reason}</Text>
       <Pressable onPress={() => openDrill(drill.id)} accessibilityRole="button" style={({ pressed }) => [st.button, pressed && { opacity: 0.85 }]}>
-        <Text style={st.buttonText}>{doneToday ? 'Tập thêm một lượt' : 'Bắt đầu luyện tập'}</Text>
+        <Text style={st.buttonText}>{doneToday ? tr('Tập thêm một lượt') : tr('Bắt đầu luyện tập')}</Text>
       </Pressable>
       </View>
     </View>

@@ -6,16 +6,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NewsVideoCard } from '../../components/NewsVideoCard';
 import { YouTubePlayer } from '../../components/YouTubePlayer';
 import { getLesson, niceTitle } from '../../content';
-import { groupLabel, lessonFor, timeAgo, upNext, watchUrl, type SavedVideo } from '../../content/live';
+import { foreignLabel, groupLabel, isLocalVideo, lessonFor, timeAgo, upNext, watchUrl, type SavedVideo } from '../../content/live';
 import { useLive } from '../../lib/live';
 import { openLink } from '../../lib/openLink';
+import { usePrefs } from '../../lib/prefs';
 import { useProgress } from '../../lib/progress';
 import { shareLink } from '../../lib/share';
+import { track } from '../../lib/track';
 import { colors, radius } from '../../lib/theme';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 const NEXT = 10;
 
 export default function Watch() {
+  useLang();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { videos, loading } = useLive();
   const { saved } = useProgress();
@@ -27,8 +32,8 @@ export default function Watch() {
         <ActivityIndicator color={colors.green} />
       ) : (
         <>
-          <Text style={st.missingText}>Video này không còn trong bản tin.</Text>
-          <Action icon="logo-youtube" label="Mở trên YouTube" onPress={() => openLink(watchUrl(id))} />
+          <Text style={st.missingText}>{tr('Video này không còn trong bản tin.')}</Text>
+          <Action icon="logo-youtube" label={tr('Mở trên YouTube')} onPress={() => openLink(watchUrl(id))} />
         </>
       )}
     </View>
@@ -36,6 +41,7 @@ export default function Watch() {
 }
 
 function Player({ video }: { video: SavedVideo }) {
+  useLang();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const { videos } = useLive();
@@ -50,6 +56,16 @@ function Player({ video }: { video: SavedVideo }) {
   useEffect(() => {
     if (ready) markWatched(key);
   }, [ready, key, markWatched]);
+  const { country } = usePrefs();
+  const sent = { entity_id: video.id, category: video.group, local_global: isLocalVideo(video, country) ? 'local' : 'global' };
+  useEffect(() => {
+    track('video_play_attempt', sent, video.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video.id]);
+  const openSource = () => {
+    track('video_source_opened', sent);
+    openLink(key);
+  };
 
   // Giữ nguyên thứ tự trong lúc xem, dù video hiện tại vừa được đánh dấu
   const next = useMemo(() => upNext(videos.items, video, seenBefore).slice(0, NEXT), [videos, video, seenBefore]);
@@ -67,12 +83,12 @@ function Player({ video }: { video: SavedVideo }) {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 + insets.bottom }}>
         {!!video.group && <Text style={st.group}>{groupLabel(video.group)}</Text>}
         <Text style={st.title}>{video.title}</Text>
-        <Text style={st.meta}>{[video.channel, timeAgo(video.publishedAt), video.lang === 'en' && 'Tiếng Anh'].filter(Boolean).join(' · ')}</Text>
+        <Text style={st.meta}>{[video.channel, timeAgo(video.publishedAt), foreignLabel(video.lang)].filter(Boolean).join(' · ')}</Text>
         <View style={st.actions}>
-          <Action icon={kept ? 'bookmark' : 'bookmark-outline'} label={kept ? 'Đã lưu' : 'Lưu'} onPress={() => toggleSaved(video)} />
-          <Action icon="share-social-outline" label={copied ? 'Đã chép link' : 'Chia sẻ'} onPress={onShare} />
-          <Action icon="logo-youtube" label="YouTube" onPress={() => openLink(key)} />
-          <Action icon={seen ? 'checkmark-circle' : 'ellipse-outline'} label={seen ? 'Đã xem' : 'Chưa xem'} onPress={() => markWatched(key, !seen)} />
+          <Action icon={kept ? 'bookmark' : 'bookmark-outline'} label={kept ? tr('Đã lưu') : tr('Lưu')} onPress={() => toggleSaved(video)} />
+          <Action icon="share-social-outline" label={copied ? tr('Đã chép link') : tr('Chia sẻ')} onPress={onShare} />
+          <Action icon="logo-youtube" label={tr('Mở trên YouTube')} onPress={openSource} />
+          <Action icon={seen ? 'checkmark-circle' : 'ellipse-outline'} label={seen ? tr('Đã xem') : tr('Chưa xem')} onPress={() => markWatched(key, !seen)} />
         </View>
         {lesson && (
           <Pressable
@@ -82,15 +98,13 @@ function Player({ video }: { video: SavedVideo }) {
           >
             <Ionicons name="golf" size={24} color={colors.gold} />
             <View style={{ flex: 1 }}>
-              <Text style={st.lessonTitle}>Tập cú đánh này</Text>
-              <Text style={st.lessonMeta}>
-                Buổi {lesson.id} · {niceTitle(lesson.title)}
-              </Text>
+              <Text style={st.lessonTitle}>{tr('Tập cú đánh này')}</Text>
+              <Text style={st.lessonMeta}>{tr('Buổi {0} · {1}', lesson.id, niceTitle(lesson.title))}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#fff" />
           </Pressable>
         )}
-        {next.length > 0 && <Text style={st.section}>Xem tiếp</Text>}
+        {next.length > 0 && <Text style={st.section}>{tr('Xem tiếp')}</Text>}
         {next.map((v) => (
           <NewsVideoCard key={v.id} item={v} replace />
         ))}

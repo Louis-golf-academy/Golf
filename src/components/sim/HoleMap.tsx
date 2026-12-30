@@ -7,6 +7,8 @@ import { far } from '../../sim/text.ts';
 import type { Hole, Pt, Unit } from '../../sim/types.ts';
 import { colors } from '../../lib/theme';
 import { noScroll } from './Slider';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 export const IMAGES: Record<string, { hole: number; green: number; mini: number }> = {
   'lb-1a': { hole: require('../../../assets/sim/lb-1a-hole.webp'), green: require('../../../assets/sim/lb-1a-green.webp'), mini: require('../../../assets/sim/lb-1a-mini.webp') },
@@ -96,6 +98,7 @@ export function HoleMap({ hole, unit, ball, view, viewMargin, aim, onAim, trail,
   onLanded: () => void;
   children?: ReactNode;
 }) {
+  useLang();
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [flying, setFlying] = useState<{ p: Pt; z: number } | null>(null);
   const key = view.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('|') + `|${viewMargin}|${size.w}|${size.h}`;
@@ -222,7 +225,7 @@ export function HoleMap({ hole, unit, ball, view, viewMargin, aim, onAim, trail,
           point(locationX, locationY);
         }}
         onResponderMove={(e) => point(e.nativeEvent.pageX + offset.current.x, e.nativeEvent.pageY + offset.current.y)}
-        style={StyleSheet.absoluteFill} accessibilityLabel="Bản đồ hố. Chạm hoặc kéo để đổi hướng ngắm"
+        style={StyleSheet.absoluteFill} accessibilityLabel={tr('Bản đồ hố. Chạm hoặc kéo để đổi hướng ngắm')}
       >
         {size.w > 0 && (
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>

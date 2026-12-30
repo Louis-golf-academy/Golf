@@ -5,6 +5,7 @@ import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, u
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTrack } from '../../components/academy/LearnHome';
 import { openStep, skillPhoto } from '../../components/academy/parts';
+import { LocaleButton } from '../../components/LocaleButton';
 import { NewsCard } from '../../components/NewsCard';
 import { NewsVideoCard } from '../../components/NewsVideoCard';
 import { Scoreboard } from '../../components/Scoreboard';
@@ -12,7 +13,7 @@ import { TodayCard } from '../../components/TodayCard';
 import { IMAGES } from '../../components/sim/HoleMap';
 import { parOf } from '../../components/sim/RoundSummary';
 import { getLesson, lessons, niceTitle } from '../../content';
-import { remixNews, remixVideos, videoFront } from '../../content/live';
+import { isLocalNews, remixNews, remixVideos, videoFront } from '../../content/live';
 import { lessonPhoto } from '../../content/photos';
 import { recentHoles } from '../../lib/ability';
 import { useAcademy } from '../../lib/academy';
@@ -21,6 +22,7 @@ import { alertsSupported } from '../../lib/alerts';
 import { authEnabled } from '../../lib/auth';
 import { hcpText, nextLesson, todayDrill } from '../../lib/coach';
 import { useLive } from '../../lib/live';
+import { usePrefs } from '../../lib/prefs';
 import { trackLabel } from '../../lib/practiceRules.ts';
 import { useProgress } from '../../lib/progress';
 import { useSocial } from '../../lib/social';
@@ -29,12 +31,15 @@ import { LEVELS } from '../../sim/config.ts';
 import { COURSES, holeOf } from '../../sim/holes.ts';
 import { totalsOf } from '../../sim/round.ts';
 import { useGame } from '../../sim/SimProvider';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 const TOP_VIDEOS = { picks: 3, latest: 3 };
 const TOP_NEWS = 2;
 const openNews = (show?: 'video' | 'scores') => router.push({ pathname: '/news', params: show ? { show } : {} });
 
 export default function Today() {
+  useLang();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const wide = width >= 640;
@@ -52,10 +57,11 @@ export default function Today() {
       <View style={[st.top, { paddingTop: insets.top + 12 }]}>
         <View style={st.inner}>
           <View style={st.bar}>
-            <Text style={st.brand}>ALOUIS GOLF</Text>
-            {!off && <HeaderButton icon="people-outline" label={waiting ? `Bạn bè, ${waiting} lời mời chờ trả lời` : 'Bạn bè'} badge={waiting} onPress={() => router.push('/friends')} />}
-            {alertsSupported && <HeaderButton icon="notifications-outline" label="Cài đặt thông báo" onPress={() => router.push('/alerts')} />}
-            {authEnabled && <HeaderButton icon="person-outline" label="Tài khoản" onPress={() => router.push('/account')} />}
+            <Text style={st.brand} numberOfLines={1}>ALOUIS GOLF</Text>
+            <LocaleButton from="today" />
+            {!off && <HeaderButton icon="people-outline" label={waiting ? tr('Bạn bè, {0} lời mời chờ trả lời', waiting) : tr('Bạn bè')} badge={waiting} onPress={() => router.push('/friends')} />}
+            {alertsSupported && <HeaderButton icon="notifications-outline" label={tr('Cài đặt thông báo')} onPress={() => router.push('/alerts')} />}
+            {authEnabled && <HeaderButton icon="person-outline" label={tr('Tài khoản')} onPress={() => router.push('/account')} />}
           </View>
           <Me />
         </View>
@@ -64,11 +70,11 @@ export default function Today() {
         {!off && !!me?.invites && (
           <Pressable onPress={() => router.push('/friends')} accessibilityRole="button" style={({ pressed }) => [st.duel, pressed && { opacity: 0.85 }]}>
             <Ionicons name="trophy" size={22} color="#8A6A1C" />
-            <Text style={st.duelText}>{me.invites === 1 ? 'Bạn golf đang thách đấu bạn' : `Có ${me.invites} lời thách đấu đang chờ`}</Text>
+            <Text style={st.duelText}>{me.invites === 1 ? tr('Bạn golf đang thách đấu bạn') : tr('Có {0} lời thách đấu đang chờ', me.invites)}</Text>
             <Ionicons name="chevron-forward" size={20} color="#8A6A1C" />
           </Pressable>
         )}
-        <Text style={st.section}>Kế hoạch hôm nay</Text>
+        <Text style={st.section}>{tr('Kế hoạch hôm nay')}</Text>
         <View style={{ flexDirection: wide ? 'row' : 'column', gap: 10 }}>
           <View style={{ flex: wide ? 1 : undefined }}>
             <TodayCard />
@@ -86,6 +92,7 @@ export default function Today() {
 
 /** Trình độ, mục tiêu và Strategy IQ. Chưa có hồ sơ thì mời thiết lập */
 function Me() {
+  useLang();
   const { ready, profile } = useProgress();
   const { history } = useGame();
   const holes = recentHoles(history);
@@ -93,9 +100,9 @@ function Me() {
   if (!profile)
     return (
       <View style={{ gap: 10 }}>
-        <Text style={st.heading}>Sẵn sàng cải thiện cuộc chơi?</Text>
+        <Text style={st.heading}>{tr('Sẵn sàng cải thiện cuộc chơi?')}</Text>
         <Pressable onPress={() => router.push('/setup')} accessibilityRole="button" style={({ pressed }) => [st.invite, pressed && { opacity: 0.85 }]}>
-          <Text style={st.inviteText}>Thiết lập hồ sơ golfer để có bài tập hợp với bạn</Text>
+          <Text style={st.inviteText}>{tr('Thiết lập hồ sơ golfer để có bài tập hợp với bạn')}</Text>
           <Ionicons name="chevron-forward" size={20} color={colors.green} />
         </Pressable>
       </View>
@@ -103,11 +110,11 @@ function Me() {
   const { handicap, goal } = profile;
   const left = handicap !== null && goal !== null ? Math.round((handicap - goal) * 10) / 10 : null;
   return (
-    <Pressable onPress={() => router.push('/setup')} accessibilityRole="button" accessibilityHint="Mở để sửa hồ sơ" style={({ pressed }) => pressed && { opacity: 0.85 }}>
+    <Pressable onPress={() => router.push('/setup')} accessibilityRole="button" accessibilityHint={tr('Mở để sửa hồ sơ')} style={({ pressed }) => pressed && { opacity: 0.85 }}>
       <View style={st.stats}>
         <Stat label="Handicap" value={handicap === null ? null : hcpText(handicap)} note={profile.track === 'expert' ? trackLabel('expert') : LEVELS[profile.level].label} />
-        <Stat label="Mục tiêu" value={goal === null ? null : hcpText(goal)} note={left === null ? 'Đặt mục tiêu' : left > 0 ? `Còn ${hcpText(left)} gậy` : 'Đã tới mục tiêu'} />
-        <Stat label="Strategy IQ" value={holes.length ? String(totalsOf(holes, parOf).iq) : null} note={holes.length ? `${holes.length} hố gần nhất` : 'Chưa chơi hố nào'} gold />
+        <Stat label={tr('Mục tiêu')} value={goal === null ? null : hcpText(goal)} note={left === null ? tr('Đặt mục tiêu') : left > 0 ? tr('Còn {0} gậy', hcpText(left)) : tr('Đã tới mục tiêu')} />
+        <Stat label="Strategy IQ" value={holes.length ? String(totalsOf(holes, parOf).iq) : null} note={holes.length ? tr('{0} hố gần nhất', holes.length) : tr('Chưa chơi hố nào')} gold />
       </View>
     </Pressable>
   );
@@ -124,6 +131,7 @@ function Stat({ label, value, note, gold = false }: { label: string; value: stri
 }
 
 function LessonTile() {
+  useLang();
   const { last, lessonProgress, profile, scores, done, lastItem } = useProgress();
   const next = nextLesson(last, lessonProgress, profile, todayDrill(profile, scores).drill, lessons.length);
   const lesson = getLesson(next.lesson) ?? lessons[0];
@@ -132,12 +140,12 @@ function LessonTile() {
   // Đã qua Newbie thì mở bài kế tiếp của cấp độ đang theo
   const step = track === 'newbie' ? undefined : nextSteps(items, track, done, {}, lastItem).find((s) => s.kind === 'study');
   const item = step && items.find((i) => i.id === step.id);
-  if (step && item) return <Tile image={skillPhoto(item.skill)} title={step.key === 'reading' ? 'Học tiếp' : 'Bài học kế tiếp'} text={`${itemLabel(item)}: ${item.title}`} onPress={() => openStep(step)} />;
+  if (step && item) return <Tile image={skillPhoto(item.skill)} title={step.key === 'reading' ? tr('Học tiếp') : tr('Bài học kế tiếp')} text={`${itemLabel(item)}: ${item.title}`} onPress={() => openStep(step)} />;
   return (
     <Tile
       image={lessonPhoto(lesson.id)}
-      title={next.started ? 'Học tiếp' : 'Bắt đầu học'}
-      text={`Buổi ${lesson.id} · ${niceTitle(lesson.title)}`}
+      title={next.started ? tr('Học tiếp') : tr('Bắt đầu học')}
+      text={tr('Buổi {0} · {1}', lesson.id, niceTitle(lesson.title))}
       onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(lesson.id), page: String(next.page) } })}
     />
   );
@@ -145,6 +153,7 @@ function LessonTile() {
 
 /** Vào thẳng một hố: chơi tiếp hố lẻ hoặc vòng đang dở, không có thì hố chưa chơi đầu tiên */
 function GameTile() {
+  useLang();
   const { going, round, mode, history, openHole, openNine } = useGame();
   const single = mode === 'single' && round && !round.done && round.shots.length > 0 ? round.hole : null;
   const played = new Set(Object.values(history).flatMap((r) => r.holes.map((h) => h.hole)));
@@ -153,8 +162,8 @@ function GameTile() {
   return (
     <Tile
       image={IMAGES[hole.id].mini}
-      title={single || going ? 'Chơi tiếp trên sân 2D' : 'Thử thách 2D'}
-      text={`${!single && going ? 'Vòng 9 hố, ' : ''}${hole.name}, par ${hole.par}`}
+      title={single || going ? tr('Chơi tiếp trên sân 2D') : tr('Thử thách 2D')}
+      text={`${!single && going ? tr('Vòng 9 hố, ') : ''}${hole.name}, par ${hole.par}`}
       onPress={() => {
         if (!single && going) openNine();
         else openHole(hole.id);
@@ -180,26 +189,28 @@ function Tile({ image, title, text, onPress }: { image: number; title: string; t
 
 /** Video và tin mới nhất; bản đầy đủ ở màn hình /news */
 function News() {
+  useLang();
   const { news, videos, results, scores, loading, failed, turn } = useLive();
-  const { featured, picks, latest } = useMemo(() => videoFront(videos, turn, TOP_VIDEOS), [videos, turn]);
+  const { country } = usePrefs();
+  const { featured, picks, latest } = useMemo(() => videoFront(videos, turn, TOP_VIDEOS, country), [videos, turn, country]);
   const shorts = useMemo(() => remixVideos(videos.items.filter((v) => v.short), turn).slice(0, 10), [videos, turn]);
-  const items = useMemo(() => remixNews(news.items, turn).slice(0, TOP_NEWS), [news, turn]);
+  const items = useMemo(() => remixNews(news.items, turn, (i) => isLocalNews(i, country)).slice(0, TOP_NEWS), [news, turn, country]);
   return (
     <View>
-      <SectionLink title="Golf hôm nay" link="Tất cả video và tin" onPress={() => openNews()} />
-      {failed && <Text style={st.muted}>Chưa kết nối được, đang xem bản đã lưu.</Text>}
-      {featured ? <NewsVideoCard item={featured} variant="hero" featured /> : <Text style={[st.muted, { marginBottom: 10 }]}>{loading ? 'Đang tải video…' : 'Chưa tải được video. Kéo xuống để thử lại.'}</Text>}
-      {picks.length > 0 && <Text style={st.section}>Tin tức và highlights</Text>}
+      <SectionLink title={tr('Golf hôm nay')} link={tr('Tất cả video và tin')} onPress={() => openNews()} />
+      {failed && <Text style={st.muted}>{tr('Chưa kết nối được, đang xem bản đã lưu.')}</Text>}
+      {featured ? <NewsVideoCard item={featured} variant="hero" featured /> : <Text style={[st.muted, { marginBottom: 10 }]}>{loading ? tr('Đang tải video…') : tr('Chưa tải được video. Kéo xuống để thử lại.')}</Text>}
+      {picks.length > 0 && <Text style={st.section}>{tr('Tin tức và highlights')}</Text>}
       {picks.map((v) => (
         <NewsVideoCard key={v.id} item={v} />
       ))}
-      {latest.length > 0 && <Text style={st.section}>Video mới nhất</Text>}
+      {latest.length > 0 && <Text style={st.section}>{tr('Video mới nhất')}</Text>}
       {latest.map((v) => (
         <NewsVideoCard key={v.id} item={v} />
       ))}
       {shorts.length > 0 && (
         <>
-          <SectionLink title="Video ngắn" link="Xem thêm video" onPress={() => openNews('video')} />
+          <SectionLink title={tr('Video ngắn')} link={tr('Xem thêm video')} onPress={() => openNews('video')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>
             {shorts.map((v) => (
               <NewsVideoCard key={v.id} item={v} variant="short" />
@@ -207,9 +218,9 @@ function News() {
           </ScrollView>
         </>
       )}
-      <SectionLink title="Bảng điểm" link="Xem đầy đủ" onPress={() => openNews('scores')} />
+      <SectionLink title={tr('Bảng điểm')} link={tr('Xem đầy đủ')} onPress={() => openNews('scores')} />
       <Scoreboard data={results} scores={scores} compact />
-      <SectionLink title="Tin tức" link="Xem thêm tin" onPress={() => openNews()} />
+      <SectionLink title={tr('Tin tức')} link={tr('Xem thêm tin')} onPress={() => openNews()} />
       {items.map((n) => (
         <NewsCard key={n.id} item={n} />
       ))}

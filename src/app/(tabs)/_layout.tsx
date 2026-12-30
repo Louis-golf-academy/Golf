@@ -4,6 +4,8 @@ import type { ComponentProps } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../lib/theme';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 const icon =
@@ -15,6 +17,7 @@ const icon =
   };
 
 export default function TabsLayout() {
+  useLang();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   return (
@@ -34,11 +37,11 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.sand },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Hôm nay', headerShown: false, tabBarIcon: icon('home') }} />
-      <Tabs.Screen name="learn" options={{ title: 'Học', headerShown: false, tabBarIcon: icon('book') }} />
-      <Tabs.Screen name="practice" options={{ title: 'Tập', headerTitle: 'Luyện tập', tabBarIcon: icon('barbell') }} />
-      <Tabs.Screen name="tactics" options={{ title: 'Chiến thuật', headerTitle: 'Chiến thuật trên sân', tabBarIcon: icon('flag') }} />
-      <Tabs.Screen name="progress" options={{ title: 'Tiến độ', tabBarIcon: icon('stats-chart') }} />
+      <Tabs.Screen name="index" options={{ title: tr('Hôm nay'), headerShown: false, tabBarIcon: icon('home') }} />
+      <Tabs.Screen name="learn" options={{ title: tr('Học'), headerShown: false, tabBarIcon: icon('book') }} />
+      <Tabs.Screen name="practice" options={{ title: tr('Tập'), headerTitle: tr('Luyện tập'), tabBarIcon: icon('barbell') }} />
+      <Tabs.Screen name="tactics" options={{ title: tr('Chiến thuật'), headerTitle: tr('Chiến thuật trên sân'), tabBarIcon: icon('flag') }} />
+      <Tabs.Screen name="progress" options={{ title: tr('Tiến độ'), tabBarIcon: icon('stats-chart') }} />
     </Tabs>
   );
 }

@@ -11,11 +11,14 @@ import { CourseView } from './CourseView';
 import { Button, ReliefChooser, Scorecard, ShotReport } from './ResultPanel';
 import { RoundStrip } from './RoundSummary';
 import { ShotPanel } from './ShotPanel';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
-const TRIAL = { soft: 'hơi sớm, bóng sẽ ngắn.', good: 'chuẩn, bóng đi đúng tầm.', over: 'hơi muộn, bóng dễ lệch.' };
+const TRIAL = { get soft() { return tr('hơi sớm, bóng sẽ ngắn.'); }, get good() { return tr('chuẩn, bóng đi đúng tầm.'); }, get over() { return tr('hơi muộn, bóng dễ lệch.'); } };
 
 /** Màn hình đánh một hố, dùng cho cả hố lẻ và vòng 9 hố */
 export function SimGame({ onBag, onLeave, onResult }: { onBag: () => void; onLeave: () => void; onResult: (id: string) => void }) {
+  useLang();
   const api = useGame();
   const { setOpen, round, ready } = api;
   useEffect(() => {
@@ -26,8 +29,8 @@ export function SimGame({ onBag, onLeave, onResult }: { onBag: () => void; onLea
   if (!round)
     return (
       <View style={{ padding: 16, gap: 14 }}>
-        <Text style={st.body}>Chưa chọn hố nào.</Text>
-        <Button text="Chọn hố ở tab Chiến thuật" onPress={onLeave} />
+        <Text style={st.body}>{tr('Chưa chọn hố nào.')}</Text>
+        <Button text={tr('Chọn hố ở tab Chiến thuật')} onPress={onLeave} />
       </View>
     );
   // Sang hố mới thì dựng lại màn hình từ đầu
@@ -35,6 +38,7 @@ export function SimGame({ onBag, onLeave, onResult }: { onBag: () => void; onLea
 }
 
 function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: NonNullable<SimApi['round']>; onBag: () => void; onLeave: () => void; onResult: (id: string) => void }) {
+  useLang();
   const { hole, world, unit, played, bag, tour, judged } = api;
   const { ball, strokes, shots, done, tee, relief } = round;
   const nine = api.mode === 'nine' ? tour : null;
@@ -95,7 +99,7 @@ function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: No
   );
 
   let panel;
-  if (flying) panel = <Text style={st.flying}>{played.choice.kind === 'putt' ? 'Bóng đang lăn…' : 'Bóng đang bay…'}</Text>;
+  if (flying) panel = <Text style={st.flying}>{played.choice.kind === 'putt' ? tr('Bóng đang lăn…') : tr('Bóng đang bay…')}</Text>;
   else if (waiting)
     panel = (
       <ShotPanel
@@ -133,13 +137,13 @@ function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: No
             {nine ? (
               <>
                 <RoundStrip holes={courseOf(round.hole).holes} results={nine.results} />
-                <Button quiet text={upNext ? 'Nghỉ, chơi tiếp sau' : 'Về tab Chiến thuật'} onPress={onLeave} />
+                <Button quiet text={upNext ? tr('Nghỉ, chơi tiếp sau') : tr('Về tab Chiến thuật')} onPress={onLeave} />
               </>
             ) : (
               <>
-                <Button text="Chơi lại, gió như cũ" onPress={() => api.restart(true)} />
-                <Button quiet text="Chơi lại với gió khác" onPress={() => api.restart(false)} />
-                <Button quiet text="Chọn hố khác" onPress={onLeave} />
+                <Button text={tr('Chơi lại, gió như cũ')} onPress={() => api.restart(true)} />
+                <Button quiet text={tr('Chơi lại với gió khác')} onPress={() => api.restart(false)} />
+                <Button quiet text={tr('Chọn hố khác')} onPress={onLeave} />
               </>
             )}
           </>
@@ -151,21 +155,21 @@ function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: No
       {(newcomer || trial !== null) && (
         <View style={st.trial}>
           <Text style={st.trialText} accessibilityLiveRegion="polite">
-            {trial === null ? 'Lần đầu chơi? Tập thanh lực trước, không tính gậy.' : trial === 'on' ? 'Giữ nút vàng, thả tay khi thanh chạm vạch.' : `Thả ở ${Math.round(trial * 100)}%: ${TRIAL[strikeOf(trial).quality]}`}
+            {trial === null ? tr('Lần đầu chơi? Tập thanh lực trước, không tính gậy.') : trial === 'on' ? tr('Giữ nút vàng, thả tay khi thanh chạm vạch.') : tr('Thả ở {0}%: {1}', Math.round(trial * 100), TRIAL[strikeOf(trial).quality])}
           </Text>
           <Pressable onPress={() => setTrial(trial === null ? 'on' : null)} style={st.trialButton} accessibilityRole="button">
-            <Text style={st.linkText}>{trial === null ? 'Tập thử' : 'Đánh thật'}</Text>
+            <Text style={st.linkText}>{trial === null ? tr('Tập thử') : tr('Đánh thật')}</Text>
           </Pressable>
         </View>
       )}
-      <HoldButton label={choice.kind === 'putt' ? 'Putt' : 'Đánh'} trial={trial !== null} onRelease={shoot} />
+      <HoldButton label={choice.kind === 'putt' ? 'Putt' : tr('Đánh')} trial={trial !== null} onRelease={shoot} />
     </View>
-  ) : played && landed && !relief ? <Button text={done ? 'Xem kết quả hố' : 'Đánh tiếp'} onPress={next} /> : !nine || !done || played ? null : !judged ? (
-    <Text style={st.wait}>Đang chấm Strategy IQ…</Text>
+  ) : played && landed && !relief ? <Button text={done ? tr('Xem kết quả hố') : tr('Đánh tiếp')} onPress={next} /> : !nine || !done || played ? null : !judged ? (
+    <Text style={st.wait}>{tr('Đang chấm Strategy IQ…')}</Text>
   ) : upNext ? (
-    <Button text={`Sang hố ${shortName(upNext)}`} onPress={api.nextHole} />
+    <Button text={tr('Sang hố {0}', shortName(upNext))} onPress={api.nextHole} />
   ) : (
-    <Button text="Xem kết quả vòng" onPress={() => onResult(nine.id)} />
+    <Button text={tr('Xem kết quả vòng')} onPress={() => onResult(nine.id)} />
   );
 
   return (
@@ -177,15 +181,15 @@ function Play({ api, round, onBag, onLeave, onResult }: { api: SimApi; round: No
           {waiting && (
             <View style={st.links}>
               <Pressable onPress={onBag} hitSlop={6} style={st.link} accessibilityRole="button">
-                <Text style={st.linkText}>Túi gậy</Text>
+                <Text style={st.linkText}>{tr('Túi gậy')}</Text>
               </Pressable>
               {shots.length > 0 && !nine && (
                 <Pressable onPress={() => api.restart(true)} hitSlop={6} style={st.link} accessibilityRole="button">
-                  <Text style={st.linkText}>Chơi lại từ đầu</Text>
+                  <Text style={st.linkText}>{tr('Chơi lại từ đầu')}</Text>
                 </Pressable>
               )}
               <Pressable onPress={onLeave} hitSlop={6} style={st.link} accessibilityRole="button">
-                <Text style={st.linkText}>{nine ? 'Nghỉ, chơi tiếp sau' : 'Đổi hố, tee'}</Text>
+                <Text style={st.linkText}>{nine ? tr('Nghỉ, chơi tiếp sau') : tr('Đổi hố, tee')}</Text>
               </Pressable>
             </View>
           )}

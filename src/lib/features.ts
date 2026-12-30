@@ -1,15 +1,17 @@
 // Tính năng dùng cho thống kê ở trang quản trị. usage_beat trong supabase/schema.sql chỉ nhận các tên này.
+import { tr } from '../i18n/core.ts';
+
 export const FEATURES = {
-  learn: 'Bài học',
-  videos: 'Video học tập',
-  reference: 'Tra cứu',
-  practice: 'Luyện tập',
-  tactics: 'Chiến thuật',
-  progress: 'Tiến độ',
-  news: 'Bản tin video',
-  tournaments: 'Giải đấu và bảng điểm',
-  friends: 'Bạn bè',
-  challenges: 'Thử thách',
+  get learn() { return tr('Bài học'); },
+  get videos() { return tr('Video học tập'); },
+  get reference() { return tr('Tra cứu'); },
+  get practice() { return tr('Luyện tập'); },
+  get tactics() { return tr('Chiến thuật'); },
+  get progress() { return tr('Tiến độ'); },
+  get news() { return tr('Bản tin video'); },
+  get tournaments() { return tr('Giải đấu và bảng điểm'); },
+  get friends() { return tr('Bạn bè'); },
+  get challenges() { return tr('Thử thách'); },
 } as const;
 export type FeatureKey = keyof typeof FEATURES;
 

@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { THUMBS } from '../../content/thumbs';
+import { thumbOf } from '../../content/thumbs';
 import type { Item } from '../../lib/academyRules.ts';
 import { thumbSvg, type ThumbSim } from '../../lib/simScene.ts';
 import { colors } from '../../lib/theme';
@@ -17,7 +17,7 @@ export function Thumb({ item }: { item: Pick<Item, 'type' | 'thumb'> }) {
     const svg = t && t.k !== 'icon' && t.k !== 'pic' ? thumbSvg(t) : null;
     return svg && `data:image/svg+xml;base64,${btoa(svg)}`;
   }, [t]);
-  const pic = t?.k === 'pic' ? THUMBS[t.n] : undefined;
+  const pic = t?.k === 'pic' ? thumbOf(t.n) : undefined;
   if (uri || pic) return <Image source={uri ? { uri } : pic} style={st.box} contentFit="cover" />;
   const icon = t?.k === 'icon' ? (t.n as IconName) : (FALLBACK[item.type] ?? 'golf');
   return (

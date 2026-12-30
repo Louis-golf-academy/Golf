@@ -6,9 +6,11 @@ import { explain, far, near, outcomeTitle, scoreName, SURFACE_LABEL } from '../.
 import type { Hole, Shot, Unit } from '../../sim/types.ts';
 import { PowerBar } from './HoldButton';
 import type { Played } from '../../sim/SimProvider.tsx';
+import { decimal, tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 export const iqColor = (iq: number) => (iq >= 70 ? colors.greenMid : iq >= 45 ? '#9A6206' : '#B3261E');
-const STRIKE = { soft: 'Đánh nhẹ', good: 'Chuẩn', over: 'Quá lực' };
+const STRIKE = { get soft() { return tr('Đánh nhẹ'); }, get good() { return tr('Chuẩn'); }, get over() { return tr('Quá lực'); } };
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export function Button({ text, onPress, quiet = false }: { text: string; onPress: () => void; quiet?: boolean }) {
@@ -21,12 +23,13 @@ export function Button({ text, onPress, quiet = false }: { text: string; onPress
 
 /** Giải thích cú vừa đánh: bóng đi thế nào, và quyết định tốt đến đâu */
 export function ShotReport({ played, unit }: { played: Played; unit: Unit }) {
+  useLang();
   const { world, from, choice, release, result, verdict } = played;
   if (!verdict)
     return (
       <View style={{ gap: 6 }}>
         <Text style={st.title}>{outcomeTitle(world, result, unit)}</Text>
-        <Text style={st.muted}>Đang phân tích quyết định…</Text>
+        <Text style={st.muted}>{tr('Đang phân tích quyết định…')}</Text>
       </View>
     );
   const x = explain(world, from, choice, result, verdict, unit, release);
@@ -41,7 +44,7 @@ export function ShotReport({ played, unit }: { played: Played; unit: Unit }) {
       </View>
       <View style={{ gap: 5 }}>
         <View style={st.between}>
-          <Text style={st.head}>Thanh lực</Text>
+          <Text style={st.head}>{tr('Thanh lực')}</Text>
           <Text style={st.strong}>{STRIKE[strikeOf(release).quality]} ({pct(release)})</Text>
         </View>
         <PowerBar at={release} />
@@ -51,21 +54,20 @@ export function ShotReport({ played, unit }: { played: Played; unit: Unit }) {
         <Text style={st.text}>{x.reason}</Text>
         {x.alternative && (
           <View style={st.better}>
-            <Text style={st.betterHead}>Nên thử</Text>
+            <Text style={st.betterHead}>{tr('Nên thử')}</Text>
             <Text style={st.text}>{x.alternative}</Text>
           </View>
         )}
       </View>
       {x.risks.length > 0 && (
         <View style={{ gap: 8 }}>
-          <Text style={st.head}>Rủi ro của lựa chọn</Text>
+          <Text style={st.head}>{tr('Rủi ro của lựa chọn')}</Text>
           {x.risks.map((r) => (
             <View key={r.label} style={{ gap: 3 }}>
               <View style={st.between}>
                 <Text style={st.text}>{r.label}</Text>
-                <Text style={st.muted}>
-                  bạn chọn <Text style={st.strong}>{pct(r.mine)}</Text>
-                  {x.alternative ? `, nên thử ${pct(r.best)}` : ''}
+                <Text style={st.muted}>{tr('bạn chọn ')}<Text style={st.strong}>{pct(r.mine)}</Text>
+                  {x.alternative ? tr(', nên thử {0}', pct(r.best)) : ''}
                 </Text>
               </View>
               <View style={st.bar}>
@@ -76,7 +78,7 @@ export function ShotReport({ played, unit }: { played: Played; unit: Unit }) {
         </View>
       )}
       <View style={{ gap: 2 }}>
-        <Text style={st.head}>Vì sao bóng tới đây</Text>
+        <Text style={st.head}>{tr('Vì sao bóng tới đây')}</Text>
         {x.parts.map((p) => (
           <View key={p.label} style={st.part}>
             <Text style={st.text}>{p.label}</Text>
@@ -90,18 +92,17 @@ export function ShotReport({ played, unit }: { played: Played; unit: Unit }) {
 }
 
 export function ReliefChooser({ options, suggested, hole, unit, onPick }: { options: Relief[]; suggested: Relief | null; hole: Hole; unit: Unit; onPick: (r: Relief) => void }) {
+  useLang();
   return (
     <View style={{ gap: 8 }}>
-      <Text style={st.head}>Chọn cách xử lý theo luật</Text>
+      <Text style={st.head}>{tr('Chọn cách xử lý theo luật')}</Text>
       {options.map((o) => (
         <Pressable key={o.id} onPress={() => onPick(o)} style={({ pressed }) => [st.relief, pressed && { backgroundColor: colors.greenSoft }]} accessibilityRole="button">
           <Text style={st.strong}>
             {o.label}
-            {options.length > 1 && o.id === suggested?.id ? <Text style={{ color: colors.greenMid }}> · có lợi nhất</Text> : null}
+            {options.length > 1 && o.id === suggested?.id ? <Text style={{ color: colors.greenMid }}>{tr(' · có lợi nhất')}</Text> : null}
           </Text>
-          <Text style={st.muted}>
-            {o.note}. Còn {far(dist(o.ball, hole.pin), unit)}, bóng nằm ở {SURFACE_LABEL[o.ball.surface].toLowerCase()}.
-          </Text>
+          <Text style={st.muted}>{tr('{0}. Còn {1}, bóng nằm ở {2}.', o.note, far(dist(o.ball, hole.pin), unit), SURFACE_LABEL[o.ball.surface].toLowerCase())}</Text>
         </Pressable>
       ))}
     </View>
@@ -109,6 +110,7 @@ export function ReliefChooser({ options, suggested, hole, unit, onPick }: { opti
 }
 
 export function Scorecard({ hole, strokes, shots, best, unit }: { hole: Hole; strokes: number; shots: Shot[]; best: number | null; unit: Unit }) {
+  useLang();
   const rated = shots.filter((s) => s.iq !== null);
   const iq = rated.length ? Math.round(rated.reduce((n, s) => n + s.iq!, 0) / rated.length) : null;
   const pure = shots.filter((s) => strikeOf(s.release).quality === 'good').length;
@@ -119,11 +121,7 @@ export function Scorecard({ hole, strokes, shots, best, unit }: { hole: Hole; st
       <View style={st.top}>
         <View style={{ flex: 1 }}>
           <Text style={st.score}>{scoreName(strokes, hole.par)}</Text>
-          <Text style={st.muted}>
-            {strokes} gậy, par {hole.par}
-            {penalties ? `, có ${penalties} gậy phạt` : ''}
-            {best !== null ? `. Tốt nhất của bạn: ${best}` : ''}
-          </Text>
+          <Text style={st.muted}>{tr('{0} gậy, par {1}{2}{3}', strokes, hole.par, penalties ? tr(', có {0} gậy phạt', penalties) : '', best !== null ? tr('. Tốt nhất của bạn: {0}', best) : '')}</Text>
         </View>
         {iq !== null && (
           <View style={{ alignItems: 'center' }}>
@@ -135,15 +133,12 @@ export function Scorecard({ hole, strokes, shots, best, unit }: { hole: Hole; st
       <View>
         {shots.map((s, i) => {
           const green = s.from.surface === 'green';
-          const club = s.choice.kind === 'full' ? s.club?.name : s.choice.kind === 'putt' ? 'Putt' : s.choice.kind === 'chip' ? 'Chip' : 'Pitch';
+          const club = s.choice.kind === 'full' ? tr(s.club?.name ?? '') : s.choice.kind === 'putt' ? 'Putt' : s.choice.kind === 'chip' ? 'Chip' : 'Pitch';
           const d = dist(s.from, hole.pin);
           return (
             <View key={i} style={st.shot}>
               <Text style={[st.strong, { width: 68 }]} numberOfLines={1}>{club}</Text>
-              <Text style={[st.muted, { flex: 1 }]}>
-                từ {green ? near(d, unit) : far(d, unit)} → {s.holed ? 'vào lỗ' : SURFACE_LABEL[s.end.surface]}
-                {s.penalty ? ' (+1)' : ''}
-              </Text>
+              <Text style={[st.muted, { flex: 1 }]}>{tr('từ {0} → {1}{2}', green ? near(d, unit) : far(d, unit), s.holed ? tr('vào lỗ') : SURFACE_LABEL[s.end.surface], s.penalty ? ' (+1)' : '')}</Text>
               <Text style={[st.strong, { color: s.iq === null ? colors.muted : iqColor(s.iq) }]}>{s.iq ?? '…'}</Text>
             </View>
           );
@@ -151,13 +146,11 @@ export function Scorecard({ hole, strokes, shots, best, unit }: { hole: Hole; st
       </View>
       <Text style={st.text}>
         {worst
-          ? `Quyết định mất điểm nhiều nhất là cú ${shots.indexOf(worst) + 1}, tốn thêm khoảng ${worst.loss!.toFixed(1).replace('.', ',')} gậy so với lựa chọn tốt nhất.`
-          : 'Không có quyết định nào làm mất nhiều điểm. Phần còn lại là độ lệch của từng cú đánh.'}
+          ? tr('Quyết định mất điểm nhiều nhất là cú {0}, tốn thêm khoảng {1} gậy so với lựa chọn tốt nhất.', shots.indexOf(worst) + 1, decimal(worst.loss!.toFixed(1)))
+          : tr('Không có quyết định nào làm mất nhiều điểm. Phần còn lại là độ lệch của từng cú đánh.')}
       </Text>
-      <Text style={st.text}>
-        Thả lực chuẩn {pure} trên {shots.length} cú. Strategy IQ chỉ chấm gậy, tầm và hướng, không chấm tay thả lực.
-      </Text>
-      <Text style={st.muted}>Điểm và Strategy IQ là chỉ số trong game, không thay handicap chính thức.</Text>
+      <Text style={st.text}>{tr('Thả lực chuẩn {0} trên {1} cú. Strategy IQ chỉ chấm gậy, tầm và hướng, không chấm tay thả lực.', pure, shots.length)}</Text>
+      <Text style={st.muted}>{tr('Điểm và Strategy IQ là chỉ số trong game, không thay handicap chính thức.')}</Text>
     </View>
   );
 }

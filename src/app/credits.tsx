@@ -2,14 +2,17 @@ import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { PHOTOS } from '../content/photos';
 import { openLink } from '../lib/openLink';
 import { colors } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 /** Giấy phép CC BY yêu cầu ghi tên tác giả, giấy phép và việc đã sửa ảnh */
 export default function Credits() {
+  useLang();
   return (
     <ScrollView contentContainerStyle={st.page}>
-      <Text style={st.text}>Ảnh chụp trong app do các tác giả dưới đây chia sẻ trên Flickr theo giấy phép Creative Commons Ghi công 2.0. Ảnh đã được cắt và nén. Ảnh xem trước của video thuộc về kênh đăng video.</Text>
+      <Text style={st.text}>{tr('Ảnh chụp trong app do các tác giả dưới đây chia sẻ trên Flickr theo giấy phép Creative Commons Ghi công 2.0. Ảnh đã được cắt và nén. Ảnh xem trước của video thuộc về kênh đăng video.')}</Text>
       <Pressable onPress={() => openLink('https://creativecommons.org/licenses/by/2.0/')} accessibilityRole="link" style={st.row}>
-        <Text style={st.link}>Xem giấy phép CC BY 2.0</Text>
+        <Text style={st.link}>{tr('Xem giấy phép CC BY 2.0')}</Text>
       </Pressable>
       {Object.entries(PHOTOS).map(([key, p]) => (
         <Pressable key={key} onPress={() => openLink(p.url)} accessibilityRole="link" style={st.row}>

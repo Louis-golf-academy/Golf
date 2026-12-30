@@ -4,9 +4,11 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { dec, STRIKES, type Protocol, type SessionData, type Shot, type Unit } from '../../lib/practiceRules.ts';
 import { colors, radius } from '../../lib/theme';
 import { Btn, Check, ErrorText, ui } from '../social/ui';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 type Props = { p: Protocol; data: SessionData; onChange: (d: SessionData) => void };
-const UNIT: Record<Unit, string> = { yd: 'yard', m: 'mét' };
+const UNIT: Record<Unit, string> = { yd: 'yard', get m() { return tr('mét'); } };
 const num = (t: string) => {
   const n = Number(t.trim().replace(',', '.'));
   return t.trim() && Number.isFinite(n) ? n : null;
@@ -22,6 +24,7 @@ export function Recorder(props: Props) {
 }
 
 function Marks({ p, data, onChange }: Props) {
+  useLang();
   const marks = p.sets.map((_, k) => data.marks?.[k] ?? []);
   const now = marks.findIndex((m, k) => m.length < p.sets[k].of);
   const put = (k: number, list: (0 | 1)[]) => onChange({ ...data, marks: marks.map((m, i) => (i === k ? list : m)) });
@@ -32,11 +35,9 @@ function Marks({ p, data, onChange }: Props) {
         <View key={s.label} style={[ui.card, k === now && st.now]}>
           <View style={st.between}>
             <Text style={ui.head}>{s.label}</Text>
-            <Text style={ui.strong}>
-              {marks[k].filter((m) => m === 1).length} đạt · {marks[k].length}/{s.of}
-            </Text>
+            <Text style={ui.strong}>{tr('{0} đạt · {1}/{2}', marks[k].filter((m) => m === 1).length, marks[k].length, s.of)}</Text>
           </View>
-          <View style={st.dots} accessibilityLabel={`${marks[k].length} trên ${s.of} lượt đã ghi`}>
+          <View style={st.dots} accessibilityLabel={tr('{0} trên {1} lượt đã ghi', marks[k].length, s.of)}>
             {Array.from({ length: s.of }, (_, i) => {
               const m = marks[k][i];
               return (
@@ -50,16 +51,16 @@ function Marks({ p, data, onChange }: Props) {
       ))}
       {now >= 0 ? (
         <View style={{ gap: 10 }}>
-          {p.sets.length > 1 && <Text style={[ui.strong, { textAlign: 'center' }]}>Đang ghi: {p.sets[now].label}</Text>}
+          {p.sets.length > 1 && <Text style={[ui.strong, { textAlign: 'center' }]}>{tr('Đang ghi: {0}', p.sets[now].label)}</Text>}
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            <Big text="Không đạt" icon="close" onPress={() => put(now, [...marks[now], 0])} />
-            <Big good text="Đạt" icon="checkmark" onPress={() => put(now, [...marks[now], 1])} />
+            <Big text={tr('Không đạt')} icon="close" onPress={() => put(now, [...marks[now], 0])} />
+            <Big good text={tr('Đạt')} icon="checkmark" onPress={() => put(now, [...marks[now], 1])} />
           </View>
         </View>
       ) : (
-        <Text style={[ui.strong, { textAlign: 'center' }]}>Đã ghi đủ. Bấm Hoàn thành để xem kết quả.</Text>
+        <Text style={[ui.strong, { textAlign: 'center' }]}>{tr('Đã ghi đủ. Bấm Hoàn thành để xem kết quả.')}</Text>
       )}
-      {lastSet >= 0 && <Btn small quiet icon="arrow-undo" text="Bỏ lượt vừa ghi" onPress={() => put(lastSet, marks[lastSet].slice(0, -1))} />}
+      {lastSet >= 0 && <Btn small quiet icon="arrow-undo" text={tr('Bỏ lượt vừa ghi')} onPress={() => put(lastSet, marks[lastSet].slice(0, -1))} />}
     </>
   );
 }
@@ -74,6 +75,7 @@ function Big({ text, icon, good = false, onPress }: { text: string; icon: 'check
 }
 
 function Measure({ p, data, onChange }: Props) {
+  useLang();
   const values = p.sets.map((_, k) => data.values?.[k] ?? []);
   const [text, setText] = useState('');
   const [bad, setBad] = useState(false);
@@ -105,19 +107,19 @@ function Measure({ p, data, onChange }: Props) {
       ))}
       {now >= 0 ? (
         <View style={[ui.card, { gap: 12 }]}>
-          <Input label={`${p.sets[now].label}, ${fixed ? 'bóng dừng cách hố (mét)' : `carry (${UNIT[unit]})`}`} value={text} onChange={setText} onDone={add} />
-          <ErrorText text={bad ? 'Nhập một số từ 0 đến 400.' : null} />
-          <Btn text="Ghi lượt này" onPress={add} disabled={!text.trim()} />
+          <Input label={`${p.sets[now].label}, ${fixed ? tr('bóng dừng cách hố (mét)') : `carry (${UNIT[unit]})`}`} value={text} onChange={setText} onDone={add} />
+          <ErrorText text={bad ? tr('Nhập một số từ 0 đến 400.') : null} />
+          <Btn text={tr('Ghi lượt này')} onPress={add} disabled={!text.trim()} />
         </View>
       ) : (
-        <Text style={[ui.strong, { textAlign: 'center' }]}>Đã ghi đủ. Bấm Hoàn thành để xem kết quả.</Text>
+        <Text style={[ui.strong, { textAlign: 'center' }]}>{tr('Đã ghi đủ. Bấm Hoàn thành để xem kết quả.')}</Text>
       )}
       {values.some((v) => v.length > 0) && (
         <Btn
           small
           quiet
           icon="arrow-undo"
-          text="Bỏ lượt vừa ghi"
+          text={tr('Bỏ lượt vừa ghi')}
           onPress={() => {
             const k = values.findLastIndex((v) => v.length > 0);
             put(k, values[k].slice(0, -1));
@@ -129,6 +131,7 @@ function Measure({ p, data, onChange }: Props) {
 }
 
 function Shots({ p, data, onChange }: Props) {
+  useLang();
   const shots = data.shots ?? [];
   const unit = data.unit ?? 'yd';
   const good = (k: number) => shots.filter((s) => s.set === k && s.valid !== false).length;
@@ -150,9 +153,9 @@ function Shots({ p, data, onChange }: Props) {
   const add = () => {
     const c = num(carry);
     const s = side.trim() ? num(side) : undefined;
-    if (c === null || c < 0 || c > 400) return setError('Nhập carry từ 0 đến 400.');
-    if (s === null || (s !== undefined && (s < 0 || s > 200))) return setError('Độ lệch cần từ 0 đến 200, để trống nếu không đo.');
-    if (skip && why.trim().length < 3) return setError('Ghi ngắn lý do không tính cú này.');
+    if (c === null || c < 0 || c > 400) return setError(tr('Nhập carry từ 0 đến 400.'));
+    if (s === null || (s !== undefined && (s < 0 || s > 200))) return setError(tr('Độ lệch cần từ 0 đến 200, để trống nếu không đo.'));
+    if (skip && why.trim().length < 3) return setError(tr('Ghi ngắn lý do không tính cú này.'));
     const shot: Shot = { set: now, carry: c, source: guess ? 'estimated' : 'measured', ...(s !== undefined && { side: left ? -s : s }), ...(strike && { strike }), ...(club.trim() && { club: club.trim().slice(0, 20) }), ...(skip && { valid: false, why: why.trim().slice(0, 80) }) };
     onChange({ ...data, unit, shots: [...shots, shot] });
     setCarry('');
@@ -170,37 +173,35 @@ function Shots({ p, data, onChange }: Props) {
         {p.sets.map((s, k) => (
           <Pressable key={s.label} onPress={() => setSet(k)} disabled={good(k) >= s.of} accessibilityRole="button" accessibilityState={{ selected: k === now }} style={[st.target, k === now && { backgroundColor: colors.green, borderColor: colors.green }]}>
             <Text style={[ui.strong, k === now && { color: '#fff' }]}>{s.label}</Text>
-            <Text style={[ui.muted, k === now && { color: '#D7EBDD' }]}>
-              {good(k)}/{s.of} cú
-            </Text>
+            <Text style={[ui.muted, k === now && { color: '#D7EBDD' }]}>{tr('{0}/{1} cú', good(k), s.of)}</Text>
           </Pressable>
         ))}
       </View>
       {now >= 0 ? (
         <View style={[ui.card, { gap: 14 }]}>
-          <Input label={`Carry (${UNIT[unit]}), tới chỗ bóng chạm đất đầu tiên`} value={carry} onChange={setCarry} onDone={add} />
+          <Input label={tr('Carry ({0}), tới chỗ bóng chạm đất đầu tiên', UNIT[unit])} value={carry} onChange={setCarry} onDone={add} />
           <View style={{ gap: 8 }}>
-            <Input label={`Lệch ngang (${UNIT[unit]}), không bắt buộc`} value={side} onChange={setSide} onDone={add} />
-            <Pick options={['Lệch trái', 'Lệch phải']} value={left ? 'Lệch trái' : 'Lệch phải'} onPick={(v) => setLeft(v === 'Lệch trái')} />
+            <Input label={tr('Lệch ngang ({0}), không bắt buộc', UNIT[unit])} value={side} onChange={setSide} onDone={add} />
+            <Pick options={[tr('Lệch trái'), tr('Lệch phải')]} value={left ? tr('Lệch trái') : tr('Lệch phải')} onPick={(v) => setLeft(v === tr('Lệch trái'))} />
           </View>
           <ErrorText text={error} />
-          <Btn text="Ghi cú này" onPress={add} disabled={!carry.trim()} />
-          <Btn small quiet icon={more ? 'chevron-up' : 'chevron-down'} text="Điểm chạm, gậy, cú không tính" onPress={() => setMore(!more)} />
+          <Btn text={tr('Ghi cú này')} onPress={add} disabled={!carry.trim()} />
+          <Btn small quiet icon={more ? 'chevron-up' : 'chevron-down'} text={tr('Điểm chạm, gậy, cú không tính')} onPress={() => setMore(!more)} />
           {more && (
             <>
               <View style={{ gap: 8 }}>
-                <Text style={ui.strong}>Điểm chạm bóng, không bắt buộc</Text>
-                <Pick options={[...STRIKES]} value={strike} onPick={(v) => setStrike(v === strike ? undefined : v)} />
+                <Text style={ui.strong}>{tr('Điểm chạm bóng, không bắt buộc')}</Text>
+                <Pick options={STRIKES.map((x) => tr(x))} value={strike && tr(strike)} onPick={(v) => { const raw = STRIKES.find((x) => tr(x) === v); setStrike(raw === strike ? undefined : raw); }} />
               </View>
-              <Input label="Gậy, không bắt buộc" value={club} onChange={setClub} words />
-              <Check on={guess} title="Carry này ước lượng bằng mắt" note="Vẫn được lưu, nhưng cả phiên sẽ không tính là đạt mức đo." onPress={() => setGuess(!guess)} />
-              <Check on={skip} title="Không tính cú này" onPress={() => setSkip(!skip)} />
-              {skip && <Input label="Lý do, ví dụ bóng hỏng hoặc bị người khác làm gián đoạn" value={why} onChange={setWhy} words />}
+              <Input label={tr('Gậy, không bắt buộc')} value={club} onChange={setClub} words />
+              <Check on={guess} title={tr('Carry này ước lượng bằng mắt')} note={tr('Vẫn được lưu, nhưng cả phiên sẽ không tính là đạt mức đo.')} onPress={() => setGuess(!guess)} />
+              <Check on={skip} title={tr('Không tính cú này')} onPress={() => setSkip(!skip)} />
+              {skip && <Input label={tr('Lý do, ví dụ bóng hỏng hoặc bị người khác làm gián đoạn')} value={why} onChange={setWhy} words />}
             </>
           )}
         </View>
       ) : (
-        <Text style={[ui.strong, { textAlign: 'center' }]}>Đã ghi đủ. Bấm Hoàn thành để xem kết quả.</Text>
+        <Text style={[ui.strong, { textAlign: 'center' }]}>{tr('Đã ghi đủ. Bấm Hoàn thành để xem kết quả.')}</Text>
       )}
       {shots.length > 0 && <ShotList p={p} data={data} onUndo={() => onChange({ ...data, shots: shots.slice(0, -1) })} />}
     </>
@@ -208,37 +209,39 @@ function Shots({ p, data, onChange }: Props) {
 }
 
 export function ShotList({ p, data, onUndo }: { p: Protocol; data: SessionData; onUndo?: () => void }) {
+  useLang();
   const u = data.unit ?? 'yd';
   return (
     <View style={ui.card}>
-      <Text style={ui.head}>Các cú đã ghi</Text>
+      <Text style={ui.head}>{tr('Các cú đã ghi')}</Text>
       {(data.shots ?? []).map((s, i) => (
         <Text key={i} style={[ui.text, s.valid === false && { color: colors.muted }]}>
           {i + 1}. {p.sets[s.set].label}: carry {dec(s.carry)} {u}
-          {s.side ? `, lệch ${s.side < 0 ? 'trái' : 'phải'} ${dec(Math.abs(s.side))}` : s.side === 0 ? ', thẳng' : ''}
-          {s.strike ? `, ${s.strike.toLowerCase()}` : ''}
+          {s.side ? tr(', lệch {0} {1}', s.side < 0 ? tr('trái') : tr('phải'), dec(Math.abs(s.side))) : s.side === 0 ? tr(', thẳng') : ''}
+          {s.strike ? `, ${tr(s.strike).toLowerCase()}` : ''}
           {s.club ? `, ${s.club}` : ''}
-          {s.source === 'estimated' ? ', ước lượng' : ''}
-          {s.valid === false ? `. Không tính: ${s.why}` : ''}
+          {s.source === 'estimated' ? tr(', ước lượng') : ''}
+          {s.valid === false ? tr('. Không tính: {0}', s.why) : ''}
         </Text>
       ))}
-      {onUndo && <Btn small quiet icon="arrow-undo" text="Bỏ cú vừa ghi" onPress={onUndo} />}
+      {onUndo && <Btn small quiet icon="arrow-undo" text={tr('Bỏ cú vừa ghi')} onPress={onUndo} />}
     </View>
   );
 }
 
 function Notes({ data, onChange }: Props) {
+  useLang();
   return (
     <View style={ui.card}>
-      <Text style={ui.head}>Kết luận của bạn</Text>
+      <Text style={ui.head}>{tr('Kết luận của bạn')}</Text>
       <TextInput
         value={data.notes ?? ''}
         onChangeText={(notes) => onChange({ ...data, notes })}
         multiline
         maxLength={3000}
-        placeholder="Ví dụ: hay mất gậy ở cú tee hố hẹp, tập bài hành lang 40 m trong 2 tuần, đo lại ngày 15/1"
+        placeholder={tr('Ví dụ: hay mất gậy ở cú tee hố hẹp, tập bài hành lang 40 m trong 2 tuần, đo lại ngày 15/1')}
         placeholderTextColor={colors.muted}
-        accessibilityLabel="Kết luận của bạn"
+        accessibilityLabel={tr('Kết luận của bạn')}
         style={[st.input, { minHeight: 180, textAlignVertical: 'top', paddingTop: 12 }]}
       />
     </View>
@@ -246,8 +249,9 @@ function Notes({ data, onChange }: Props) {
 }
 
 function UnitSwitch({ unit, locked, onChange }: { unit: Unit; locked: boolean; onChange: (u: Unit) => void }) {
-  if (locked) return <Text style={ui.muted}>Phiên này ghi bằng {UNIT[unit]}. App tự đổi sang đơn vị của bài khi chấm.</Text>;
-  return <Pick options={['Ghi bằng yard', 'Ghi bằng mét']} value={unit === 'yd' ? 'Ghi bằng yard' : 'Ghi bằng mét'} onPick={(v) => onChange(v === 'Ghi bằng yard' ? 'yd' : 'm')} />;
+  useLang();
+  if (locked) return <Text style={ui.muted}>{tr('Phiên này ghi bằng {0}. App tự đổi sang đơn vị của bài khi chấm.', UNIT[unit])}</Text>;
+  return <Pick options={[tr('Ghi bằng yard'), tr('Ghi bằng mét')]} value={unit === 'yd' ? tr('Ghi bằng yard') : tr('Ghi bằng mét')} onPick={(v) => onChange(v === tr('Ghi bằng yard') ? 'yd' : 'm')} />;
 }
 export function Pick({ options, value, onPick }: { options: string[]; value?: string; onPick: (v: string) => void }) {
   return (

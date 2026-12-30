@@ -16,6 +16,8 @@ import { CourseView } from './CourseView';
 import { HoldButton } from './HoldButton';
 import { Button, ReliefChooser } from './ResultPanel';
 import { ShotPanel } from './ShotPanel';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 type View_ = { config: ContestConfig; state: ContestState; version: number; status: string; output: Outcome | null };
 type Pending = { id: string; version: number; command: Command };
@@ -23,6 +25,7 @@ type Fly = { index: number; outcome: Extract<Outcome, { type: 'shot' }>; before:
 
 /** Lượt thi đấu 2D. Máy này chỉ gửi lựa chọn; máy chủ tính đường bóng và số gậy */
 export function Duel({ challenge, onDone }: { challenge: string; onDone: () => void }) {
+  useLang();
   const { unit } = useGame();
   const [now, setNow] = useState<View_ | null>(null);
   const [fly, setFly] = useState<Fly | null>(null);
@@ -95,8 +98,8 @@ export function Duel({ challenge, onDone }: { challenge: string; onDone: () => v
         {problem ? (
           <>
             <Text style={st.text}>{errorText(problem)}</Text>
-            <Button text="Thử lại" onPress={open} />
-            <Button quiet text="Về trang thử thách" onPress={onDone} />
+            <Button text={tr('Thử lại')} onPress={open} />
+            <Button quiet text={tr('Về trang thử thách')} onPress={onDone} />
           </>
         ) : (
           <ActivityIndicator size="large" color={colors.green} />
@@ -106,8 +109,8 @@ export function Duel({ challenge, onDone }: { challenge: string; onDone: () => v
   if (!fly && (now.status !== 'playing' && now.status !== 'accepted'))
     return (
       <View style={st.center}>
-        <Text style={st.text}>{problem ? errorText(problem) : 'Bạn đã chơi xong lượt này.'}</Text>
-        <Button text="Xem thử thách" onPress={onDone} />
+        <Text style={st.text}>{problem ? errorText(problem) : tr('Bạn đã chơi xong lượt này.')}</Text>
+        <Button text={tr('Xem thử thách')} onPress={onDone} />
       </View>
     );
   // Đang diễn cú vừa đánh thì vẽ theo trạng thái trước cú đó, kể cả khi hố đã xong
@@ -129,6 +132,7 @@ function Turn({ config, state, after, over, fly, unit, sending, problem, onRetry
   onNext: () => void;
   onDone: () => void;
 }) {
+  useLang();
   const index = state.done.length;
   const world = contestWorld(config, index);
   const { hole, bag } = world;
@@ -157,24 +161,22 @@ function Turn({ config, state, after, over, fly, unit, sending, problem, onRetry
   const side = spreadOf(world, ball.surface, choice).side;
 
   let panel;
-  if (fly && !down) panel = <Text style={st.flying}>{fly.outcome.choice.kind === 'putt' ? 'Bóng đang lăn…' : 'Bóng đang bay…'}</Text>;
+  if (fly && !down) panel = <Text style={st.flying}>{fly.outcome.choice.kind === 'putt' ? tr('Bóng đang lăn…') : tr('Bóng đang bay…')}</Text>;
   else if (fly && ended)
     panel = (
       <View style={{ gap: 6 }}>
-        <Text style={st.big}>{ended.pickup ? `Nhặt bóng ở ${ended.strokes} gậy` : scoreName(ended.strokes, hole.par)}</Text>
+        <Text style={st.big}>{ended.pickup ? tr('Nhặt bóng ở {0} gậy', ended.strokes) : scoreName(ended.strokes, hole.par)}</Text>
         <Text style={st.text}>
-          {ended.pickup ? `Đã chạm giới hạn ${capOf(hole)} gậy của hố par ${hole.par}.` : `${ended.strokes} gậy, par ${hole.par}, ${ended.putts} putt${ended.penalties ? `, ${ended.penalties} gậy phạt` : ''}.`}
+          {ended.pickup ? tr('Đã chạm giới hạn {0} gậy của hố par {1}.', capOf(hole), hole.par) : tr('{0} gậy, par {1}, {2} putt{3}.', ended.strokes, hole.par, ended.putts, ended.penalties ? tr(', {0} gậy phạt', ended.penalties) : '')}
         </Text>
-        <Text style={st.muted}>
-          Tổng của bạn sau {after.done.length} hố: {total} gậy. Điểm của bạn bè hiện khi mọi người chơi xong.
-        </Text>
+        <Text style={st.muted}>{tr('Tổng của bạn sau {0} hố: {1} gậy. Điểm của bạn bè hiện khi mọi người chơi xong.', after.done.length, total)}</Text>
       </View>
     );
   else if (fly)
     panel = (
       <View style={{ gap: 4 }}>
         <Text style={st.title}>{outcomeTitle(world, fly.outcome.result, unit)}</Text>
-        <Text style={st.muted}>{after.relief ? 'Mất 1 gậy phạt. Chọn cách xử lý ở bước tiếp theo.' : `Bóng nằm ở ${SURFACE_LABEL[after.ball.surface].toLowerCase()}, còn ${near(Math.hypot(after.ball.x - hole.pin.x, after.ball.y - hole.pin.y), unit)} tới cờ.`}</Text>
+        <Text style={st.muted}>{after.relief ? tr('Mất 1 gậy phạt. Chọn cách xử lý ở bước tiếp theo.') : tr('Bóng nằm ở {0}, còn {1} tới cờ.', SURFACE_LABEL[after.ball.surface].toLowerCase(), near(Math.hypot(after.ball.x - hole.pin.x, after.ball.y - hole.pin.y), unit))}</Text>
       </View>
     );
   else if (state.relief) panel = <ReliefChooser options={state.relief} suggested={null} hole={hole} unit={unit} onPick={(r) => onSend({ type: 'drop', relief: r.id })} />;
@@ -187,13 +189,13 @@ function Turn({ config, state, after, over, fly, unit, sending, problem, onRetry
   if (problem === 'NETWORK')
     cta = (
       <View style={{ gap: 8 }}>
-        <Text style={st.text}>Mất mạng khi gửi cú đánh. Lựa chọn của bạn vẫn được giữ và chỉ tính một lần.</Text>
-        <Button text={sending ? 'Đang gửi lại…' : 'Gửi lại'} onPress={onRetry} />
+        <Text style={st.text}>{tr('Mất mạng khi gửi cú đánh. Lựa chọn của bạn vẫn được giữ và chỉ tính một lần.')}</Text>
+        <Button text={sending ? tr('Đang gửi lại…') : tr('Gửi lại')} onPress={onRetry} />
       </View>
     );
-  else if (sending) cta = <Text style={st.flying}>Đang gửi cú đánh…</Text>;
-  else if (waiting) cta = config.bar ? <HoldButton label={choice.kind === 'putt' ? 'Putt' : 'Đánh'} onRelease={(release) => onSend({ type: 'shot', choice, release })} /> : <Button text={choice.kind === 'putt' ? 'Putt' : 'Đánh'} onPress={() => onSend({ type: 'shot', choice, release: 0.8 })} />;
-  else if (fly && down) cta = over ? <Button text="Xem thử thách" onPress={onDone} /> : <Button text={ended ? `Sang ${contestHole(config, after.done.length).name.replace('Long Biên', 'hố')}` : 'Đánh tiếp'} onPress={onNext} />;
+  else if (sending) cta = <Text style={st.flying}>{tr('Đang gửi cú đánh…')}</Text>;
+  else if (waiting) cta = config.bar ? <HoldButton label={choice.kind === 'putt' ? 'Putt' : tr('Đánh')} onRelease={(release) => onSend({ type: 'shot', choice, release })} /> : <Button text={choice.kind === 'putt' ? 'Putt' : tr('Đánh')} onPress={() => onSend({ type: 'shot', choice, release: 0.8 })} />;
+  else if (fly && down) cta = over ? <Button text={tr('Xem thử thách')} onPress={onDone} /> : <Button text={ended ? tr('Sang {0}', contestHole(config, after.done.length).name.replace(tr('Long Biên'), tr('hố'))) : tr('Đánh tiếp')} onPress={onNext} />;
 
   return (
     <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
@@ -215,9 +217,7 @@ function Turn({ config, state, after, over, fly, unit, sending, problem, onRetry
       />
       <View style={[st.panel, wide ? { width: Math.min(420, width * 0.46), borderTopLeftRadius: 0, borderTopRightRadius: 0 } : { maxHeight: '62%', marginTop: -14 }]}>
         <ScrollView style={wide ? { flex: 1 } : { flexGrow: 0 }} contentContainerStyle={{ padding: 14, paddingBottom: 8, gap: 10 }}>
-          <Text style={st.muted}>
-            Hố {index + 1}/{config.holes.length} · tối đa {capOf(hole)} gậy · túi gậy chuẩn
-          </Text>
+          <Text style={st.muted}>{tr('Hố {0}/{1} · tối đa {2} gậy · túi gậy chuẩn', index + 1, config.holes.length, capOf(hole))}</Text>
           {!!problem && problem !== 'NETWORK' && <Text style={[st.text, { color: '#A33' }]}>{errorText(problem)}</Text>}
           {panel}
         </ScrollView>

@@ -10,8 +10,11 @@ import { saveXlsx } from '../lib/saveFile';
 import { rpc } from '../lib/socialApi';
 import { colors, radius } from '../lib/theme';
 import { usageWorkbook } from '../lib/usageExport';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 export default function Admin() {
+  useLang();
   const [rows, setRows] = useState<AccountRow[] | null>(null);
   const [error, setError] = useState<'denied' | 'failed' | null>(null);
   const [busy, setBusy] = useState(true);
@@ -70,7 +73,7 @@ export default function Admin() {
   if (error === 'denied')
     return (
       <View style={st.center}>
-        <Text style={st.lead}>Chỉ tài khoản quản trị xem được trang này.</Text>
+        <Text style={st.lead}>{tr('Chỉ tài khoản quản trị xem được trang này.')}</Text>
       </View>
     );
   if (!rows)
@@ -80,9 +83,9 @@ export default function Admin() {
           <ActivityIndicator color={colors.green} size="large" />
         ) : (
           <>
-            <Text style={st.lead}>Chưa tải được danh sách. Hãy kiểm tra mạng rồi thử lại.</Text>
+            <Text style={st.lead}>{tr('Chưa tải được danh sách. Hãy kiểm tra mạng rồi thử lại.')}</Text>
             <Pressable onPress={reload} style={st.button} accessibilityRole="button">
-              <Text style={st.buttonText}>Thử lại</Text>
+              <Text style={st.buttonText}>{tr('Thử lại')}</Text>
             </Pressable>
           </>
         )}
@@ -100,58 +103,54 @@ export default function Admin() {
       ListHeaderComponent={
         <View style={{ gap: 10 }}>
           <View style={st.head}>
-            <Text style={st.count}>Tổng quan</Text>
+            <Text style={st.count}>{tr('Tổng quan')}</Text>
             <Pressable onPress={reload} disabled={busy} style={[st.button, busy && { opacity: 0.6 }]} accessibilityRole="button">
-              <Text style={st.buttonText}>{busy ? 'Đang tải…' : 'Tải lại'}</Text>
+              <Text style={st.buttonText}>{busy ? tr('Đang tải…') : tr('Tải lại')}</Text>
             </Pressable>
           </View>
           {error === 'failed' && (
-            <Text style={st.error} accessibilityRole="alert">
-              Chưa tải lại được. Đây là danh sách cũ.
-            </Text>
+            <Text style={st.error} accessibilityRole="alert">{tr('Chưa tải lại được. Đây là danh sách cũ.')}</Text>
           )}
           <View style={[st.card, st.summary]}>
             <View style={st.stat}>
-              <Text style={st.meta}>Tổng số user</Text>
+              <Text style={st.meta}>{tr('Tổng số user')}</Text>
               <Text style={st.big}>{sum.users}</Text>
-              <Text style={st.meta}>{sum.active} người đã có số liệu</Text>
+              <Text style={st.meta}>{tr('{0} người đã có số liệu', sum.active)}</Text>
             </View>
             <View style={st.stat}>
-              <Text style={st.meta}>Giờ dùng trung bình</Text>
-              <Text style={st.big}>{sum.average ?? 'Chưa có'}</Text>
-              <Text style={st.meta}>mỗi người có số liệu</Text>
+              <Text style={st.meta}>{tr('Giờ dùng trung bình')}</Text>
+              <Text style={st.big}>{sum.average ?? tr('Chưa có')}</Text>
+              <Text style={st.meta}>{tr('mỗi người có số liệu')}</Text>
             </View>
             <View style={{ width: '100%' }}>
-              <Text style={st.meta}>Tính năng hay dùng nhất</Text>
-              <Text style={st.big}>{sum.top?.name ?? 'Chưa có'}</Text>
-              {!!sum.top && <Text style={st.meta}>Tổng {featureText(sum.top.seconds)} của mọi người</Text>}
+              <Text style={st.meta}>{tr('Tính năng hay dùng nhất')}</Text>
+              <Text style={st.big}>{sum.top?.name ?? tr('Chưa có')}</Text>
+              {!!sum.top && <Text style={st.meta}>{tr('Tổng {0} của mọi người', featureText(sum.top.seconds))}</Text>}
             </View>
             <Pressable onPress={() => setAll(!all)} style={st.more} accessibilityRole="button" accessibilityState={{ expanded: all }} aria-expanded={all}>
-              <Text style={st.moreText}>Thời gian từng tính năng, tất cả user</Text>
+              <Text style={st.moreText}>{tr('Thời gian từng tính năng, tất cả user')}</Text>
               <Ionicons name={all ? 'chevron-up' : 'chevron-down'} size={18} color={colors.green} />
             </Pressable>
             {all && <Features list={sum.features} />}
           </View>
           <Pressable onPress={exportExcel} disabled={saving === 'busy'} style={[st.button, st.export, saving === 'busy' && { opacity: 0.6 }]} accessibilityRole="button">
             <Ionicons name="download-outline" size={20} color="#fff" />
-            <Text style={st.buttonText}>{saving === 'busy' ? 'Đang tạo file…' : 'Xuất Excel chi tiết sử dụng'}</Text>
+            <Text style={st.buttonText}>{saving === 'busy' ? tr('Đang tạo file…') : tr('Xuất Excel chi tiết sử dụng')}</Text>
           </Pressable>
           {saving === 'failed' && (
-            <Text style={st.error} accessibilityRole="alert">
-              Chưa xuất được file. Hãy kiểm tra mạng rồi thử lại.
-            </Text>
+            <Text style={st.error} accessibilityRole="alert">{tr('Chưa xuất được file. Hãy kiểm tra mạng rồi thử lại.')}</Text>
           )}
           {!!members && (
             <Pressable onPress={() => router.push('/admin-content')} style={[st.button, st.export]} accessibilityRole="button">
               <Ionicons name="shield-checkmark-outline" size={20} color="#fff" />
-              <Text style={st.buttonText}>Duyệt giáo trình</Text>
+              <Text style={st.buttonText}>{tr('Duyệt giáo trình')}</Text>
             </Pressable>
           )}
-          <TextInput style={st.search} value={q} onChangeText={setQ} placeholder="Tìm tên hoặc email…" placeholderTextColor={colors.muted} autoCapitalize="none" accessibilityLabel="Tìm tài khoản" />
-          <Text style={st.meta}>Bấm vào tài khoản để xem chi tiết. Mới đăng ký xếp trước, theo giờ Việt Nam. Rời app quá 30 phút rồi mở lại được tính là phiên mới.</Text>
+          <TextInput style={st.search} value={q} onChangeText={setQ} placeholder={tr('Tìm tên hoặc email…')} placeholderTextColor={colors.muted} autoCapitalize="none" accessibilityLabel={tr('Tìm tài khoản')} />
+          <Text style={st.meta}>{tr('Bấm vào tài khoản để xem chi tiết. Mới đăng ký xếp trước, theo giờ Việt Nam. Rời app quá 30 phút rồi mở lại được tính là phiên mới.')}</Text>
         </View>
       }
-      ListEmptyComponent={<Text style={st.lead}>Không tìm thấy tài khoản phù hợp.</Text>}
+      ListEmptyComponent={<Text style={st.lead}>{tr('Không tìm thấy tài khoản phù hợp.')}</Text>}
       renderItem={({ item }) => <AccountCard item={item} until={members ? (members[item.id] ?? null) : undefined} onMember={setMember} />}
     />
   );
@@ -173,6 +172,7 @@ function Features({ list }: { list: FeatureTime[] }) {
 
 /** Thu gọn sẵn để danh sách dài vẫn dễ lướt, bấm vào mới hiện email và số liệu */
 function AccountCard({ item, until, onMember }: { item: AccountRow; until?: string | null; onMember: (id: string, until: string | null) => void }) {
+  useLang();
   const [open, setOpen] = useState(false);
   const { title, login } = accountLabel(item);
   const usage = usageStats(item);
@@ -183,9 +183,7 @@ function AccountCard({ item, until, onMember }: { item: AccountRow; until?: stri
       <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} style={st.top}>
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={st.name}>{title}</Text>
-          <Text style={st.meta}>
-            Đăng ký {vnDateTime(item.created_at)} · {methodLabel(item)}
-          </Text>
+          <Text style={st.meta}>{tr('Đăng ký {0} · {1}', vnDateTime(item.created_at), methodLabel(item))}</Text>
         </View>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.muted} />
       </Pressable>
@@ -194,10 +192,10 @@ function AccountCard({ item, until, onMember }: { item: AccountRow; until?: stri
           {!!login && <Text style={st.login}>{login}</Text>}
           {until !== undefined && (
             <View style={{ gap: 8 }}>
-              <Text style={st.login}>{active ? `Thành viên đến ${vnDateTime(until!)}` : until ? `Hết hạn thành viên từ ${vnDateTime(until)}` : 'Chưa là thành viên'}</Text>
+              <Text style={st.login}>{active ? tr('Thành viên đến {0}', vnDateTime(until!)) : until ? tr('Hết hạn thành viên từ {0}', vnDateTime(until)) : tr('Chưa là thành viên')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                <Btn small quiet text={active ? 'Gia hạn 30 ngày' : 'Mở 30 ngày'} onPress={() => onMember(item.id, new Date((active ? new Date(until!).getTime() : Date.now()) + 30 * 86_400_000).toISOString())} />
-                {active && <Btn small quiet danger text="Gỡ thành viên" onPress={() => confirmDestructive('Gỡ thành viên?', `${title} sẽ không mở được bài dành cho thành viên. Kết quả tập vẫn còn.`, 'Gỡ', () => onMember(item.id, null))} />}
+                <Btn small quiet text={active ? tr('Gia hạn 30 ngày') : tr('Mở 30 ngày')} onPress={() => onMember(item.id, new Date((active ? new Date(until!).getTime() : Date.now()) + 30 * 86_400_000).toISOString())} />
+                {active && <Btn small quiet danger text={tr('Gỡ thành viên')} onPress={() => confirmDestructive(tr('Gỡ thành viên?'), tr('{0} sẽ không mở được bài dành cho thành viên. Kết quả tập vẫn còn.', title), tr('Gỡ'), () => onMember(item.id, null))} />}
               </View>
             </View>
           )}
@@ -212,11 +210,11 @@ function AccountCard({ item, until, onMember }: { item: AccountRow; until?: stri
                   </View>
                 ))}
               </View>
-              <Text style={[st.moreText, { marginTop: 4 }]}>Thời gian từng tính năng</Text>
+              <Text style={[st.moreText, { marginTop: 4 }]}>{tr('Thời gian từng tính năng')}</Text>
               <Features list={usage.features} />
             </>
           ) : (
-            <Text style={st.meta}>Chưa có dữ liệu sử dụng</Text>
+            <Text style={st.meta}>{tr('Chưa có dữ liệu sử dụng')}</Text>
           )}
         </View>
       )}

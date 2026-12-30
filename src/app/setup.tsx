@@ -12,19 +12,22 @@ import { LEVELS } from '../sim/config.ts';
 import { useGame } from '../sim/SimProvider';
 import { far } from '../sim/text.ts';
 import type { Level } from '../sim/types.ts';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 const LEVEL_NOTE: Record<Level, string> = {
-  beginner: 'Chưa chơi đủ 18 hố hoặc mới cầm gậy',
-  b100: 'Đang trên 100 gậy, muốn xuống dưới 100',
-  b90: 'Khoảng 90 đến 100 gậy, muốn xuống dưới 90',
-  b80: 'Khoảng 80 đến 90 gậy, muốn xuống dưới 80',
+  get beginner() { return tr('Chưa chơi đủ 18 hố hoặc mới cầm gậy'); },
+  get b100() { return tr('Đang trên 100 gậy, muốn xuống dưới 100'); },
+  get b90() { return tr('Khoảng 90 đến 100 gậy, muốn xuống dưới 90'); },
+  get b80() { return tr('Khoảng 80 đến 90 gậy, muốn xuống dưới 80'); },
 };
-const EXPERT_NOTE = 'Thường xuyên dưới 80 gậy, học theo từng vấn đề';
+const expertNote = () => tr('Thường xuyên dưới 80 gậy, học theo từng vấn đề');
 const MINUTES = ['15', '30', '45', '60'];
-const STEPS = ['Bạn đang ở trình độ nào?', 'Bạn muốn cải thiện điều gì?', 'Túi gậy của bạn'];
+const steps = () => [tr('Bạn đang ở trình độ nào?'), tr('Bạn muốn cải thiện điều gì?'), tr('Túi gậy của bạn')];
 const SAMPLE = ['D', '7I', 'PW'];
 
 export default function Setup() {
+  useLang();
   const { ready } = useProgress();
   const game = useGame();
   // Đợi đọc xong dữ liệu đã lưu để điền sẵn
@@ -33,6 +36,7 @@ export default function Setup() {
 }
 
 function Form() {
+  useLang();
   const insets = useSafeAreaInsets();
   const { profile, setProfile } = useProgress();
   const game = useGame();
@@ -51,7 +55,7 @@ function Form() {
 
   const now = parseHandicap(handicap);
   const target = parseHandicap(goal);
-  const goalError = target === undefined ? 'Nhập số từ 0 đến 54' : now != null && target !== null && target >= now ? 'Mục tiêu cần thấp hơn handicap hiện tại' : null;
+  const goalError = target === undefined ? tr('Nhập số từ 0 đến 54') : now != null && target !== null && target >= now ? tr('Mục tiêu cần thấp hơn handicap hiện tại') : null;
   const canNext = step === 0 ? level !== null && now !== undefined : step === 1 ? focus !== null && !goalError : true;
 
   const choose = (k: Level, pro: boolean) => {
@@ -74,26 +78,26 @@ function Form() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: 'Hồ sơ golfer' }} />
+      <Stack.Screen options={{ title: tr('Hồ sơ golfer') }} />
       <ScrollView contentContainerStyle={st.page} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 6 }}>
-          {STEPS.map((s, i) => (
+          {steps().map((s, i) => (
             <View key={s} style={[st.step, i <= step && { backgroundColor: colors.gold }]} />
           ))}
         </View>
-        <Text style={st.count}>Bước {step + 1} trong 3</Text>
-        <Text style={st.title}>{STEPS[step]}</Text>
+        <Text style={st.count}>{tr('Bước {0} trong 3', step + 1)}</Text>
+        <Text style={st.title}>{steps()[step]}</Text>
         {step === 0 && (
           <>
             {(Object.keys(LEVELS) as Level[]).map((k) => (
               <Option key={k} title={LEVELS[k].label} note={LEVEL_NOTE[k]} on={level === k && !expert} onPress={() => choose(k, false)} />
             ))}
-            <Option title="Expert" note={EXPERT_NOTE} on={expert} onPress={() => choose('b80', true)} />
-            <Number label="Handicap hiện tại, để trống nếu chưa có" value={handicap} onChange={setHandicap} error={now === undefined ? 'Nhập số từ 0 đến 54' : null} />
+            <Option title="Expert" note={expertNote()} on={expert} onPress={() => choose('b80', true)} />
+            <Number label={tr('Handicap hiện tại, để trống nếu chưa có')} value={handicap} onChange={setHandicap} error={now === undefined ? tr('Nhập số từ 0 đến 54') : null} />
             {now != null && (
               <>
-                <Pick options={['Handicap Index WHS', 'Tôi tự ước lượng']} value={source === 'whs' ? 'Handicap Index WHS' : source === 'estimate' ? 'Tôi tự ước lượng' : undefined} onPick={(v) => setSource(v === 'Tôi tự ước lượng' ? 'estimate' : 'whs')} />
-                {!!hint && hint !== chosen && <Text style={st.note}>Theo handicap này, cấp độ hợp với bạn là {trackLabel(hint)}. Bạn vẫn chọn được cấp khác.</Text>}
+                <Pick options={['Handicap Index WHS', tr('Tôi tự ước lượng')]} value={source === 'whs' ? 'Handicap Index WHS' : source === 'estimate' ? tr('Tôi tự ước lượng') : undefined} onPick={(v) => setSource(v === tr('Tôi tự ước lượng') ? 'estimate' : 'whs')} />
+                {!!hint && hint !== chosen && <Text style={st.note}>{tr('Theo handicap này, cấp độ hợp với bạn là {0}. Bạn vẫn chọn được cấp khác.', trackLabel(hint))}</Text>}
               </>
             )}
           </>
@@ -103,26 +107,26 @@ function Form() {
             {FOCUSES.map((f) => (
               <Option key={f.key} title={f.label} note={f.note} on={focus === f.key} onPress={() => setFocus(f.key)} />
             ))}
-            <Number label="Handicap mục tiêu, để trống nếu chưa đặt" value={goal} onChange={setGoal} error={goalError} />
-            <Text style={st.label}>Tay thuận, không bắt buộc</Text>
-            <Pick options={['Tay phải', 'Tay trái']} value={hand === 'left' ? 'Tay trái' : hand === 'right' ? 'Tay phải' : undefined} onPick={(v) => setHand(v === 'Tay trái' ? 'left' : 'right')} />
-            <Text style={st.label}>Số phút tập mỗi buổi, không bắt buộc</Text>
+            <Number label={tr('Handicap mục tiêu, để trống nếu chưa đặt')} value={goal} onChange={setGoal} error={goalError} />
+            <Text style={st.label}>{tr('Tay thuận, không bắt buộc')}</Text>
+            <Pick options={[tr('Tay phải'), tr('Tay trái')]} value={hand === 'left' ? tr('Tay trái') : hand === 'right' ? tr('Tay phải') : undefined} onPick={(v) => setHand(v === tr('Tay trái') ? 'left' : 'right')} />
+            <Text style={st.label}>{tr('Số phút tập mỗi buổi, không bắt buộc')}</Text>
             <Pick options={MINUTES} value={minutes ? String(minutes) : undefined} onPick={(v) => setMinutes(+v)} />
           </>
         )}
         {step === 2 && level && (
           <>
-            {edited && <Option title="Giữ túi gậy đang có" note="Dùng khoảng cách bạn đã nhập trước đây" on={bag === 'keep'} onPress={() => setBag('keep')} />}
+            {edited && <Option title={tr('Giữ túi gậy đang có')} note={tr('Dùng khoảng cách bạn đã nhập trước đây')} on={bag === 'keep'} onPress={() => setBag('keep')} />}
             <Option
-              title={`Dùng túi mẫu mức ${LEVELS[level].label}`}
-              note={`${defaultBag(level)
+              title={tr('Dùng túi mẫu mức {0}', LEVELS[level].label)}
+              note={tr('{0}. Sửa lại lúc nào cũng được', defaultBag(level)
                 .filter((c) => SAMPLE.includes(c.id))
                 .map((c) => `${c.name} ${far(c.carry, game.unit)}`)
-                .join(', ')}. Sửa lại lúc nào cũng được`}
+                .join(', '))}
               on={bag === 'sample'}
               onPress={() => setBag('sample')}
             />
-            <Option title="Nhập khoảng cách từng gậy" note="Mở túi gậy sau khi lưu hồ sơ" on={bag === 'own'} onPress={() => setBag('own')} />
+            <Option title={tr('Nhập khoảng cách từng gậy')} note={tr('Mở túi gậy sau khi lưu hồ sơ')} on={bag === 'own'} onPress={() => setBag('own')} />
           </>
         )}
       </ScrollView>
@@ -130,11 +134,11 @@ function Form() {
         <View style={st.footerRow}>
           {step > 0 && (
             <Pressable onPress={() => setStep(step - 1)} accessibilityRole="button" style={[st.button, st.quiet]}>
-              <Text style={[st.buttonText, { color: colors.green }]}>Quay lại</Text>
+              <Text style={[st.buttonText, { color: colors.green }]}>{tr('Quay lại')}</Text>
             </Pressable>
           )}
           <Pressable onPress={step < 2 ? () => setStep(step + 1) : finish} disabled={!canNext} accessibilityRole="button" style={[st.button, { flex: 2 }, !canNext && { opacity: 0.45 }]}>
-            <Text style={st.buttonText}>{step < 2 ? 'Tiếp tục' : 'Lưu hồ sơ'}</Text>
+            <Text style={st.buttonText}>{step < 2 ? tr('Tiếp tục') : tr('Lưu hồ sơ')}</Text>
           </Pressable>
         </View>
       </View>

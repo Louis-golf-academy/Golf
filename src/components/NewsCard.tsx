@@ -2,14 +2,20 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { timeAgo, type NewsItem } from '../content/live';
+import { foreignLabel, isLocalNews, timeAgo, type NewsItem } from '../content/live';
 import { openLink } from '../lib/openLink';
+import { usePrefs } from '../lib/prefs';
 import { colors, radius } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
 export function NewsCard({ item, lead = false }: { item: NewsItem; lead?: boolean }) {
+  useLang();
+  const { country } = usePrefs();
+  const local = isLocalNews(item, country);
   const [broken, setBroken] = useState(false);
   const image = broken ? undefined : item.image;
-  const meta = [item.source, item.publishedAt && timeAgo(item.publishedAt), item.lang === 'en' && 'Tiếng Anh'].filter(Boolean).join(' · ');
+  const meta = [item.source, item.publishedAt && timeAgo(item.publishedAt), foreignLabel(item.lang)].filter(Boolean).join(' · ');
 
   return (
     <Pressable accessibilityRole="link" onPress={() => openLink(item.url)} style={({ pressed }) => [st.card, lead && st.lead, pressed && { opacity: 0.85 }]}>
@@ -18,12 +24,12 @@ export function NewsCard({ item, lead = false }: { item: NewsItem; lead?: boolea
       ) : (
         !lead && (
           <View style={[st.thumb, st.placeholder]}>
-            <Ionicons name={item.region === 'vn' ? 'golf' : 'globe-outline'} size={26} color={colors.greenMid} />
+            <Ionicons name={local ? 'golf' : 'globe-outline'} size={26} color={colors.greenMid} />
           </View>
         )
       )}
       <View style={lead ? st.leadBody : { flex: 1, gap: 4 }}>
-        <Text style={st.region}>{item.region === 'vn' ? 'TRONG NƯỚC' : 'QUỐC TẾ'}</Text>
+        <Text style={st.region}>{local ? tr('TRONG NƯỚC') : tr('QUỐC TẾ')}</Text>
         <Text style={lead ? st.leadTitle : st.title} numberOfLines={lead ? 4 : 3}>
           {item.title}
         </Text>

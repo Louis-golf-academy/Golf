@@ -8,10 +8,13 @@ import { authMessage, passwordError } from '../lib/authRules';
 import { confirmDestructive } from '../lib/confirm';
 import { useSocial } from '../lib/social';
 import { colors, radius } from '../lib/theme';
+import { tr } from '../i18n/core.ts';
+import { useLang } from '../i18n/useLang';
 
-const METHOD = { password: 'Tên tài khoản và mật khẩu', google: 'Google', apple: 'Apple' };
+const METHOD = { get password() { return tr('Tên tài khoản và mật khẩu'); }, google: 'Google', apple: 'Apple' };
 
 export default function Account() {
+  useLang();
   const { user } = useAuth();
   const isAdmin = useIsAdmin(user?.id);
   const { off } = useSocial();
@@ -41,30 +44,33 @@ export default function Account() {
       await changePassword(password);
       setPassword('');
       setRepeat('');
-    }, 'Đã đổi mật khẩu.');
+    }, tr('Đã đổi mật khẩu.'));
   };
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 12 }}>
       <View style={st.card}>
         <Text style={st.name}>{user.name}</Text>
-        <Text style={st.sub}>Đăng nhập bằng: {METHOD[user.method]}</Text>
-        <Text style={st.sub}>Tiến độ học được lưu vào tài khoản khi có mạng.</Text>
+        <Text style={st.sub}>{tr('Đăng nhập bằng: {0}', METHOD[user.method])}</Text>
+        <Text style={st.sub}>{tr('Tiến độ học được lưu vào tài khoản khi có mạng.')}</Text>
       </View>
 
+      <Pressable onPress={() => router.push('/locale')} style={[st.button, st.outline]} accessibilityRole="button">
+        <Text style={[st.buttonText, { color: colors.green }]}>{tr('Quốc gia và ngôn ngữ')}</Text>
+      </Pressable>
       {isAdmin && (
         <Pressable onPress={() => router.push('/admin')} style={st.button} accessibilityRole="button">
-          <Text style={st.buttonText}>Xem tài khoản đăng ký</Text>
+          <Text style={st.buttonText}>{tr('Xem tài khoản đăng ký')}</Text>
         </Pressable>
       )}
       {isAdmin && !off && (
         <Pressable onPress={() => router.push('/reports')} style={[st.button, st.outline]} accessibilityRole="button">
-          <Text style={[st.buttonText, { color: colors.green }]}>Báo cáo từ người dùng</Text>
+          <Text style={[st.buttonText, { color: colors.green }]}>{tr('Báo cáo từ người dùng')}</Text>
         </Pressable>
       )}
       {!off && (
         <Pressable onPress={() => router.push('/social-profile')} style={[st.button, st.outline]} accessibilityRole="button">
-          <Text style={[st.buttonText, { color: colors.green }]}>Hồ sơ bạn bè và riêng tư</Text>
+          <Text style={[st.buttonText, { color: colors.green }]}>{tr('Hồ sơ bạn bè và riêng tư')}</Text>
         </Pressable>
       )}
 
@@ -76,25 +82,25 @@ export default function Account() {
 
       {user.method === 'password' && (
         <View style={st.card}>
-          <Text style={st.title}>Đổi mật khẩu</Text>
-          <Field label="Mật khẩu mới" secret value={password} onChangeText={setPassword} autoComplete="new-password" textContentType="newPassword" />
-          <Field label="Nhập lại mật khẩu mới" secret value={repeat} onChangeText={setRepeat} autoComplete="new-password" textContentType="newPassword" />
+          <Text style={st.title}>{tr('Đổi mật khẩu')}</Text>
+          <Field label={tr('Mật khẩu mới')} secret value={password} onChangeText={setPassword} autoComplete="new-password" textContentType="newPassword" />
+          <Field label={tr('Nhập lại mật khẩu mới')} secret value={repeat} onChangeText={setRepeat} autoComplete="new-password" textContentType="newPassword" />
           <Pressable onPress={savePassword} disabled={busy} style={[st.button, busy && { opacity: 0.7 }]} accessibilityRole="button">
-            <Text style={st.buttonText}>Lưu mật khẩu mới</Text>
+            <Text style={st.buttonText}>{tr('Lưu mật khẩu mới')}</Text>
           </Pressable>
         </View>
       )}
 
       <Pressable onPress={() => run(signOut)} disabled={busy} style={[st.button, st.outline]} accessibilityRole="button">
-        <Text style={[st.buttonText, { color: colors.green }]}>Đăng xuất</Text>
+        <Text style={[st.buttonText, { color: colors.green }]}>{tr('Đăng xuất')}</Text>
       </Pressable>
       <Pressable
         disabled={busy}
-        onPress={() => confirmDestructive('Xóa tài khoản', 'Xóa vĩnh viễn tài khoản, tiến độ học, danh sách bạn và bài đã chia sẻ? Không thể khôi phục.', 'Xóa', () => run(deleteAccount))}
+        onPress={() => confirmDestructive(tr('Xóa tài khoản'), tr('Xóa vĩnh viễn tài khoản, tiến độ học, danh sách bạn và bài đã chia sẻ? Không thể khôi phục.'), tr('Xóa'), () => run(deleteAccount))}
         style={{ alignSelf: 'center', padding: 14 }}
         accessibilityRole="button"
       >
-        <Text style={{ color: '#A33', fontWeight: '600' }}>Xóa tài khoản</Text>
+        <Text style={{ color: '#A33', fontWeight: '600' }}>{tr('Xóa tài khoản')}</Text>
       </Pressable>
     </ScrollView>
   );

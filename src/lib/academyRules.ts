@@ -3,7 +3,9 @@ import { practiceResult, trackLabel, type Protocol, type Result, type SessionDat
 import type { Measured } from './ability.ts';
 import type { Mark } from './progressState.ts';
 import type { ThumbSim } from './simScene.ts';
+import { withTexts, type Texts } from './l10nTexts.ts';
 import { plain } from './text.ts';
+import { tr } from '../i18n/core.ts';
 
 export type ItemType = 'session' | 'workshop' | 'mechanism' | 'expert' | 'diagnostic' | 'tip' | 'case' | 'drill';
 export type Item = {
@@ -21,46 +23,64 @@ export type Item = {
   pages: number;
   protocol: Protocol | null;
   thumb?: ThumbSim | null;
+  /** Đang dùng ngôn ngữ khác nhưng mục này chưa có bản dịch được duyệt, hoặc bản gốc vừa đổi */
+  source?: boolean;
   /** Chỉ có ở trang duyệt */
   live?: number | null;
   suggested?: string[];
 };
 export type Catalog = { admin: boolean; membersOnly: boolean; until: string | null; items: Item[] };
+/** Chữ đã dịch của danh mục, theo mã mục. sv là bản gốc mà bản dịch làm theo */
+export type Overlay = Record<string, { sv: number; texts: Texts }>;
+/** Mục có bản dịch khớp đúng bản gốc thì dùng trọn bản dịch; không thì giữ trọn bản gốc, không trộn hai ngôn ngữ trong một mục */
+export const localize = (items: Item[], over: Overlay | null): Item[] =>
+  items.map((i) => {
+    const o = over?.[i.id];
+    if (!o || o.sv !== i.v) return { ...i, source: true };
+    const { title, summary, protocol } = withTexts({ title: i.title, summary: i.summary, protocol: i.protocol }, o.texts);
+    return { ...i, title, summary, protocol };
+  });
+
 export type CaseOption = { v: 'good' | 'ok' | 'bad'; text: string; why: string };
 
 export const SKILL_NAMES: { key: string; label: string }[] = [
-  { key: 'setup', label: 'Setup và grip' },
+  { key: 'setup', get label() { return tr('Setup và grip'); } },
   { key: 'swing', label: 'Swing' },
-  { key: 'iron', label: 'Gậy sắt' },
-  { key: 'wood', label: 'Gỗ và hybrid' },
+  { key: 'iron', get label() { return tr('Gậy sắt'); } },
+  { key: 'wood', get label() { return tr('Gỗ và hybrid'); } },
   { key: 'driver', label: 'Driver' },
-  { key: 'approach', label: 'Approach và wedge' },
+  { key: 'approach', get label() { return tr('Approach và wedge'); } },
   { key: 'short', label: 'Short game' },
   { key: 'putt', label: 'Putting' },
-  { key: 'tactics', label: 'Chiến thuật và luật' },
-  { key: 'data', label: 'Dữ liệu và cách tập' },
+  { key: 'tactics', get label() { return tr('Chiến thuật và luật'); } },
+  { key: 'data', get label() { return tr('Dữ liệu và cách tập'); } },
 ];
 export const skillLabel = (k: string) => SKILL_NAMES.find((s) => s.key === k)?.label ?? k;
 /** Buổi Newbie dùng để lấy ảnh cho từng kỹ năng */
 export const SKILL_LESSON: Record<string, number> = { setup: 2, swing: 3, iron: 6, wood: 8, driver: 9, approach: 5, short: 10, putt: 11, tactics: 12, data: 1 };
 
 export const TYPE_NAMES: Record<ItemType, string> = {
-  session: 'Bài học',
-  workshop: 'Xưởng thực hành',
-  mechanism: 'Chuyên luận',
-  expert: 'Chuyên đề Expert',
-  diagnostic: 'Sửa lỗi',
+  get session() { return tr('Bài học'); },
+  get workshop() { return tr('Xưởng thực hành'); },
+  get mechanism() { return tr('Chuyên luận'); },
+  get expert() { return tr('Chuyên đề Expert'); },
+  get diagnostic() { return tr('Sửa lỗi'); },
   tip: 'Tip',
-  case: 'Tình huống',
-  drill: 'Bài tập',
+  get case() { return tr('Tình huống'); },
+  get drill() { return tr('Bài tập'); },
 };
 /** Mã ngắn để người dùng nhắc lại với HLV, ví dụ "Buổi 3" thay cho B90-03 */
 export const itemLabel = (i: Pick<Item, 'id' | 'type' | 'levels'>) => {
   const n = Number(/(\d+)$/.exec(i.id)?.[1] ?? 0);
-  if (i.type === 'session') return `${trackLabel(i.levels[0])} · Buổi ${n}`;
-  if (i.type === 'drill') return `${trackLabel(i.levels[0])} · Bài tập`;
-  if (i.type === 'workshop') return `${trackLabel(i.levels[0])} · Xưởng buổi ${n}`;
-  return `${TYPE_NAMES[i.type]} ${n}`;
+  if (i.type === 'session') return tr('{0} · Buổi {1}', trackLabel(i.levels[0]), n);
+  if (i.type === 'drill') return tr('{0} · Bài tập', trackLabel(i.levels[0]));
+  if (i.type === 'workshop') return tr('{0} · Xưởng buổi {1}', trackLabel(i.levels[0]), n);
+  // Viết trọn câu cho từng loại, vì tiếng Anh dùng số ít khi có số đi kèm
+  if (i.type === 'mechanism') return tr('Chuyên luận {0}', n);
+  if (i.type === 'expert') return tr('Chuyên đề Expert {0}', n);
+  if (i.type === 'diagnostic') return tr('Sửa lỗi {0}', n);
+  if (i.type === 'case') return tr('Tình huống {0}', n);
+  return `Tip ${n}`;
 };
 
 export type Filter = { types: ItemType[] | null; level: string; skill: string; q: string; saved: boolean };
@@ -173,17 +193,17 @@ export function nextSteps(items: Item[], track: Track, done: Record<string, bool
   const out: Step[] = [];
   const list = byNewest(sessions);
   const open = list.find((s) => s.status === 'in_progress');
-  if (open) out.push({ key: 'open', kind: 'session', id: open.id, title: open.title, reason: 'Phiên này đang ghi dở' });
+  if (open) out.push({ key: 'open', kind: 'session', id: open.id, title: open.title, reason: tr('Phiên này đang ghi dở') });
   const byId = new Map(items.map((i) => [i.id, i]));
   const reading = last && byId.get(last.id);
-  if (reading && !reading.locked && itemProgress(reading, done) < 1) out.push({ key: 'reading', kind: 'study', id: reading.id, page: last.page, title: reading.title, reason: `Bạn đang đọc dở, đã xong ${Math.round(itemProgress(reading, done) * 100)}%` });
+  if (reading && !reading.locked && itemProgress(reading, done) < 1) out.push({ key: 'reading', kind: 'study', id: reading.id, page: last.page, title: reading.title, reason: tr('Bạn đang đọc dở, đã xong {0}%', Math.round(itemProgress(reading, done) * 100)) });
   const lesson = items.find((i) => (i.type === 'session' || i.type === 'expert') && i.levels[0] === track && !i.locked && i !== reading && itemProgress(i, done) < 1);
   // Lần gần nhất của từng bài: chưa đạt thì nên tập lại
   const latest = [...new Map([...list].reverse().filter((s) => s.status === 'completed').map((s) => [s.drill, s])).values()];
   const failed = latest.find((s) => s.result?.verdict === 'fail' && byId.has(s.drill));
-  if (failed) out.push({ key: 'failed', kind: 'exercise', id: failed.drill, title: failed.title, reason: `Lần trước được ${failed.result!.hit}/${failed.result!.n}, chưa đạt mức của bài` });
-  if (lesson) out.push({ key: 'lesson', kind: 'study', id: lesson.id, title: lesson.title, reason: `Bài chưa học kế tiếp của ${trackLabel(track)}` });
+  if (failed) out.push({ key: 'failed', kind: 'exercise', id: failed.drill, title: failed.title, reason: tr('Lần trước được {0}/{1}, chưa đạt mức của bài', failed.result!.hit, failed.result!.n) });
+  if (lesson) out.push({ key: 'lesson', kind: 'study', id: lesson.id, title: lesson.title, reason: tr('Bài chưa học kế tiếp của {0}', trackLabel(track)) });
   const drill = items.find((i) => i.type === 'drill' && i.levels[0] === track && !i.locked && !latest.some((s) => s.drill === i.id) && i.protocol?.mode !== 'log' && open?.drill !== i.id);
-  if (drill) out.push({ key: 'drill', kind: 'exercise', id: drill.id, title: drill.title, reason: `Chưa có kết quả nào cho bài này ở cấp độ ${trackLabel(track)}` });
+  if (drill) out.push({ key: 'drill', kind: 'exercise', id: drill.id, title: drill.title, reason: tr('Chưa có kết quả nào cho bài này ở cấp độ {0}', trackLabel(track)) });
   return out.slice(0, 3);
 }

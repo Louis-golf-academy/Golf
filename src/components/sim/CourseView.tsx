@@ -5,6 +5,8 @@ import { terrainOf } from '../../sim/terrain.ts';
 import { far, near, SURFACE_LABEL, toUnit, windSide, windText } from '../../sim/text.ts';
 import type { Ball, Choice, Pt, Unit } from '../../sim/types.ts';
 import { HoleMap } from './HoleMap';
+import { tr } from '../../i18n/core.ts';
+import { useLang } from '../../i18n/useLang';
 
 /** Bản đồ hố đang đánh với khoảng cách, gió và nút xem cả hố. Dùng chung cho chơi một mình và thi đấu */
 export function CourseView({ world, unit, ball, choice, stroke, waiting, played, trail, start, whole, still, onWhole, onAim, onLanded }: {
@@ -26,6 +28,7 @@ export function CourseView({ world, unit, ball, choice, stroke, waiting, played,
   onAim: (deg: number) => void;
   onLanded: () => void;
 }) {
+  useLang();
   const { hole } = world;
   const here = played ? played.from : ball;
 
@@ -66,17 +69,14 @@ export function CourseView({ world, unit, ball, choice, stroke, waiting, played,
         <View style={st.pill}>
           <Text style={st.pillBig}>{onGreen ? near(left, unit) : far(left, unit)}</Text>
           <Text style={st.pillText}>
-            {hole.name.replace('Long Biên ', 'Hố ')} · par {hole.par}
+            {hole.name.replace(tr('Long Biên '), tr('Hố '))} · par {hole.par}
           </Text>
-          <Text style={st.pillText}>
-            Cú {stroke} · {SURFACE_LABEL[here.surface]}
-            {!onGreen && rise ? ` · cờ ${rise > 0 ? 'cao' : 'thấp'} hơn ${Math.abs(rise)} ${unit}` : ''}
-          </Text>
+          <Text style={st.pillText}>{tr('Cú {0} · {1}{2}', stroke, SURFACE_LABEL[here.surface], !onGreen && rise ? tr(' · cờ {0} hơn {1} {2}', rise > 0 ? 'cao' : tr('thấp'), Math.abs(rise), unit) : '')}</Text>
         </View>
-        <View style={[st.pill, st.wind]} accessibilityLabel={`Gió ${windText(world.wind, unit)}, ${windSide(world.wind, choice.aim)}`}>
+        <View style={[st.pill, st.wind]} accessibilityLabel={tr('Gió {0}, {1}', windText(world.wind, unit), windSide(world.wind, choice.aim))}>
           <Text style={[st.windArrow, { transform: [{ rotate: `${world.wind.to}deg` }] }]}>↑</Text>
           <View>
-            <Text style={st.pillText}>Gió</Text>
+            <Text style={st.pillText}>{tr('Gió')}</Text>
             <Text style={st.windText}>{windText(world.wind, unit)}</Text>
           </View>
         </View>
@@ -86,11 +86,11 @@ export function CourseView({ world, unit, ball, choice, stroke, waiting, played,
           {choice.kind === 'full' && (
             <View style={st.legend} pointerEvents="none">
               <View style={st.legendSpot} />
-              <Text style={st.legendText}>Vùng dễ rơi</Text>
+              <Text style={st.legendText}>{tr('Vùng dễ rơi')}</Text>
             </View>
           )}
           <Pressable onPress={onWhole} style={st.zoom} accessibilityRole="button">
-            <Text style={st.zoomText}>{whole ? 'Xem gần' : 'Xem cả hố'}</Text>
+            <Text style={st.zoomText}>{whole ? tr('Xem gần') : tr('Xem cả hố')}</Text>
           </Pressable>
         </>
       )}
