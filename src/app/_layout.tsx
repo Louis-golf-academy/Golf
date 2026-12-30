@@ -132,6 +132,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="drill/[id]" options={{ title: tr('Tự luyện') }} />
         <Stack.Screen name="credits" options={{ title: tr('Nguồn ảnh') }} />
         <Stack.Screen name="videos" options={{ title: tr('Video học tập') }} />
+        <Stack.Screen name="lesson-video/[id]" options={{ title: tr('Video học tập') }} />
         <Stack.Screen name="news" options={{ title: tr('Golf hôm nay') }} />
         <Stack.Screen name="watch/[id]" options={{ title: tr('Golf hôm nay') }} />
         <Stack.Screen name="tournaments" options={{ title: tr('Lịch giải golf') }} />

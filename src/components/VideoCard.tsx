@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { videoSource } from '../content';
@@ -23,11 +24,13 @@ export function VideoCard({ title, note, url, meta, lesson = 1, row = false }: P
   const image = id && !broken ? thumbnail(id, row ? 'mq' : 'hq') : lessonPhoto(lesson);
   return (
     <Pressable
-      accessibilityRole="link"
+      accessibilityRole={id ? 'button' : 'link'}
       accessibilityLabel={tr('Xem video: {0}', title)}
       onPress={() => {
         markWatched(url);
-        openLink(url);
+        // Vài link là trang web của USGA hoặc Titleist, không có mã YouTube để phát trong app
+        if (id) router.push({ pathname: '/lesson-video/[id]', params: { id, title, note } });
+        else openLink(url);
       }}
       style={({ pressed }) => [st.card, row && st.row, pressed && { opacity: 0.85 }]}
     >

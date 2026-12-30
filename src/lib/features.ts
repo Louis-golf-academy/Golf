@@ -17,7 +17,7 @@ export type FeatureKey = keyof typeof FEATURES;
 
 const SCREENS: Record<FeatureKey, string[]> = {
   learn: ['learn', 'lesson', 'library', 'study'],
-  videos: ['videos'],
+  videos: ['videos', 'lesson-video'],
   reference: ['reference', 'ref'],
   practice: ['practice', 'drill', 'exercise', 'session'],
   tactics: ['tactics', 'simulation', 'golf-bag', 'round'],
