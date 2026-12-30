@@ -105,6 +105,9 @@ function HomeButton() {
   );
 }
 
+/** Chưa đăng nhập thì về trang này. Bỏ trống thì thư viện tự chọn trang đầu theo bảng chữ cái, tức là trang ngôn ngữ */
+const OUT = { name: 'sign-in' };
+
 function Screens({ signedIn }: { signedIn: boolean }) {
   useLang();
   useAlertTaps();
@@ -112,7 +115,8 @@ function Screens({ signedIn }: { signedIn: boolean }) {
   return (
     <Stack
       screenOptions={({ navigation }) => ({
-        headerLeft: navigation.canGoBack() ? undefined : HomeButton,
+        // Phải là <HomeButton />: truyền thẳng HomeButton thì thư viện gọi nó như hàm thường, hook bên trong làm app Android văng khi mở trang khác
+        headerLeft: navigation.canGoBack() ? undefined : () => <HomeButton />,
         headerStyle: { backgroundColor: colors.green },
         headerTintColor: '#fff',
         headerTitleStyle: { fontWeight: '700' },
@@ -121,7 +125,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
       })}
     >
       {/* Chưa cấu hình Supabase thì mở tự do, xem HUONG_DAN.md */}
-      <Stack.Protected guard={signedIn || !authEnabled}>
+      <Stack.Protected guard={signedIn || !authEnabled} redirectTo={OUT}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="lesson/[id]" options={{ title: '' }} />
         <Stack.Screen name="setup" options={{ title: tr('Hồ sơ golfer') }} />
@@ -140,9 +144,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="reference" options={{ title: tr('Tra cứu') }} />
         <Stack.Screen name="ref/[key]" options={{ title: tr('Tra cứu') }} />
       </Stack.Protected>
-      {/* Mở được cả khi chưa đăng nhập */}
-      <Stack.Screen name="locale" options={{ title: tr('Quốc gia và ngôn ngữ') }} />
-      <Stack.Protected guard={signedIn}>
+      <Stack.Protected guard={signedIn} redirectTo={OUT}>
         <Stack.Screen name="library" options={{ title: tr('Kho bài học') }} />
         <Stack.Screen name="study/[id]" options={{ title: '' }} />
         <Stack.Screen name="exercise/[id]" options={{ title: tr('Bài tập') }} />
@@ -173,6 +175,8 @@ function Screens({ signedIn }: { signedIn: boolean }) {
       <Stack.Protected guard={authEnabled && !signedIn}>
         <Stack.Screen name="sign-in" options={{ headerShown: false, title: tr('Đăng nhập') }} />
       </Stack.Protected>
+      {/* Mở được cả khi chưa đăng nhập */}
+      <Stack.Screen name="locale" options={{ title: tr('Quốc gia và ngôn ngữ') }} />
     </Stack>
   );
 }

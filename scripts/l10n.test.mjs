@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
@@ -242,4 +242,12 @@ test('lịch giải và kết quả nhập tay: mọi câu tiếng Việt đều
   walk(json('content/live/results.json'));
   for (const t of tournaments) if (/[\u0102\u0103\u0110\u0111\u01A0\u01A1\u01AF\u01B0\u1EA0-\u1EF9]/.test(t.name) && !en[t.name]) missing.push(t.name);
   assert.deepEqual(missing, []);
+});
+
+test('Thành phần trên thanh tiêu đề được truyền dạng hàm trả về thẻ, không truyền thẳng', () => {
+  // Thư viện gọi headerLeft như hàm thường. Truyền thẳng thành phần có hook thì app Android văng khi sang trang khác
+  const files = readdirSync('src/app', { recursive: true }).filter((f) => f.endsWith('.tsx'));
+  for (const f of files)
+    for (const m of readFileSync(`src/app/${f}`, 'utf8').matchAll(/\b(?:headerLeft|headerRight|headerTitle|headerBackground|header):([^\n]*)/g))
+      assert.doesNotMatch(m[1].replace(/<[A-Z]\w*/g, ''), /(?:^|[?:]\s*)\s*[A-Z]\w*\s*[,}\n]?$/, `${f}: ${m[0]}`);
 });
