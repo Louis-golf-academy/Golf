@@ -257,7 +257,7 @@ function flight(s: FlightSim): Scene {
 
 function putt(s: PuttSim): Scene {
   const h = 330;
-  const u = s.u ?? 'm';
+  const u = s.u ?? 'yd';
   const rad = (p: { ang?: number }) => ((p.ang ?? 0) * Math.PI) / 180;
   const past = Math.max(1, s.dist * 0.24, (s.ring ?? 0) * 1.05, ...s.putts.map((p) => Math.max((p.over ?? 0) * 1.15, -Math.cos(rad(p)) * (p.from ?? s.dist))));
   const wide = Math.max(...s.putts.map((p) => Math.abs(Math.sin(rad(p))) * (p.from ?? s.dist)));

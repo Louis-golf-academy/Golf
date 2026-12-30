@@ -79,7 +79,7 @@ export default function Exercise() {
         {!d.source && <SourceNote id={d.id} version={d.v} />}
       </ScrollView>
       <Footer>
-        {open ? <Btn text={tr('Tập tiếp phiên đang dở')} onPress={() => go(open.id)} /> : <Btn icon={d.locked ? 'lock-closed' : undefined} disabled={d.locked} text={d.locked ? tr('Dành cho thành viên') : p.mode === 'log' ? tr('Bắt đầu ghi') : tr('Bắt đầu tập')} onPress={() => go(start(d, p.mode === 'shots' || p.unit === 'm' ? (p.unit as Unit) : unit === 'm' ? 'm' : 'yd'))} />}
+        {open ? <Btn text={tr('Tập tiếp phiên đang dở')} onPress={() => go(open.id)} /> : <Btn icon={d.locked ? 'lock-closed' : undefined} disabled={d.locked} text={d.locked ? tr('Dành cho thành viên') : p.mode === 'log' ? tr('Bắt đầu ghi') : tr('Bắt đầu tập')} onPress={() => go(start(d, p.mode === 'shots' || (p.mode === 'measure' && p.base) || p.unit === 'm' ? (p.unit as Unit) : unit === 'm' ? 'm' : 'yd'))} />}
       </Footer>
     </View>
   );

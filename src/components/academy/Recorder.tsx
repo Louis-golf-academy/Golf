@@ -81,9 +81,10 @@ function Measure({ p, data, onChange }: Props) {
   const [bad, setBad] = useState(false);
   const now = values.findIndex((v, k) => v.length < p.sets[k].of);
   const unit = data.unit ?? 'yd';
-  // Bài đo khoảng còn lại ghi bằng mét, không đổi theo đơn vị của carry
-  const fixed = p.unit === 'm';
-  const put = (k: number, list: number[]) => onChange({ ...data, ...(fixed && { unit: 'm' }), values: values.map((v, i) => (i === k ? list : v)) });
+  // Bài đo khoảng còn lại tới hố luôn ghi bằng đơn vị của bài, không đổi theo đơn vị của carry
+  const own = p.unit as Unit;
+  const fixed = !!p.base || own === 'm';
+  const put = (k: number, list: number[]) => onChange({ ...data, ...(fixed && { unit: own }), values: values.map((v, i) => (i === k ? list : v)) });
   const add = () => {
     const n = num(text);
     if (n === null || n < 0 || n > 400) return setBad(true);
@@ -107,7 +108,7 @@ function Measure({ p, data, onChange }: Props) {
       ))}
       {now >= 0 ? (
         <View style={[ui.card, { gap: 12 }]}>
-          <Input label={`${p.sets[now].label}, ${fixed ? tr('bóng dừng cách hố (mét)') : `carry (${UNIT[unit]})`}`} value={text} onChange={setText} onDone={add} />
+          <Input label={`${p.sets[now].label}, ${fixed ? tr('bóng dừng cách hố ({0})', UNIT[own]) : `carry (${UNIT[unit]})`}`} value={text} onChange={setText} onDone={add} />
           <ErrorText text={bad ? tr('Nhập một số từ 0 đến 400.') : null} />
           <Btn text={tr('Ghi lượt này')} onPress={add} disabled={!text.trim()} />
         </View>
@@ -239,7 +240,7 @@ function Notes({ data, onChange }: Props) {
         onChangeText={(notes) => onChange({ ...data, notes })}
         multiline
         maxLength={3000}
-        placeholder={tr('Ví dụ: hay mất gậy ở cú tee hố hẹp, tập bài hành lang 40 m trong 2 tuần, đo lại ngày 15/1')}
+        placeholder={tr('Ví dụ: hay mất gậy ở cú tee hố hẹp, tập bài hành lang 40 yard trong 2 tuần, đo lại ngày 15/1')}
         placeholderTextColor={colors.muted}
         accessibilityLabel={tr('Kết luận của bạn')}
         style={[st.input, { minHeight: 180, textAlignVertical: 'top', paddingTop: 12 }]}
