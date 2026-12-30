@@ -25,15 +25,21 @@ try:
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
     print(adb("install", "-r", apk).decode()); adb("logcat", "-c")
     adb("shell", "am", "start", "-W", "-n", f"{P}/.MainActivity"); time.sleep(12); shot("0-mo-app")
-    for i, link in enumerate(["golflouis://lesson/1", "golflouis://videos"]):
-        adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", link, P); time.sleep(5); shot(f"{i}-1-truoc")
-        tap(find(CARD, scroll=True)); time.sleep(3)
-        find("Mở trên YouTube|Open in YouTube"); time.sleep(12); shot(f"{i}-2-dang-xem")
-        t = " ".join(top()); print(link, "đang mở:", t)
-        x = screen(); print(re.findall(r'(?:text|content-desc)="([^"]+)"', x))
-        if P not in t or "CustomTab" in t or "WebView" not in x: raise SystemExit("Video không nằm trong app")
-        adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(3); find(CARD); shot(f"{i}-3-quay-lai")
-    print("OK")
+    bad = []
+    for i, link in enumerate(["golflouis://news", "golflouis://lesson/1", "golflouis://videos"]):
+        try:
+            adb("logcat", "-c")
+            adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", link, P); time.sleep(6); shot(f"{i}-1-truoc")
+            tap(find(CARD, scroll=True)); time.sleep(3); shot(f"{i}-2a"); time.sleep(12); shot(f"{i}-2b")
+            t = " ".join(top()); print("==", link, "đang mở:", t); x = screen()
+            if P not in t or "CustomTab" in t or "WebView" not in x: raise Exception("Video không nằm trong app")
+            adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(3); find(CARD); print("OK", link)
+        except (Exception, SystemExit) as e:
+            bad.append(link); print("HỎNG", link, e)
+            l = adb("logcat", "-d").decode("utf-8", "replace").splitlines()
+            k = [n for n, v in enumerate(l) if re.search(r"Fatal signal|FATAL|has died|chromium|RenderProcess|AndroidRuntime|F DEBUG|WebView|ReactNative", v)]
+            print("\n".join("LOG " + l[n][:260] for n in k[:110]))
+    if bad: raise SystemExit(f"Hỏng: {bad}")
 finally:
     log = adb("logcat", "-d").decode("utf-8", "replace"); (out / "logcat.txt").write_text(log)
     print("\n".join(l for l in log.splitlines() if re.search(r"FATAL|E AndroidRuntime", l))[-3000:])
