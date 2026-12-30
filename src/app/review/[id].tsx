@@ -1,0 +1,192 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { PageView } from '../../components/PageView';
+import { Pick } from '../../components/academy/Recorder';
+import { Btn, ErrorText, LoadPage, ui } from '../../components/social/ui';
+import { useAcademy, type FullItem } from '../../lib/academy';
+import { itemLabel, SKILL_LESSON, skillLabel, type CaseOption } from '../../lib/academyRules.ts';
+import { setAt, textFields } from '../../lib/contentText.ts';
+import { needText, trackLabel, type Protocol } from '../../lib/practiceRules.ts';
+import { useAction, useLoad } from '../../lib/social';
+import { rpc } from '../../lib/socialApi';
+import { dateText } from '../../lib/socialRules.ts';
+import { colors } from '../../lib/theme';
+
+const VERDICTS: { v: CaseOption['v']; label: string }[] = [
+  { v: 'good', label: 'Nên chọn' },
+  { v: 'ok', label: 'Cũng hợp lý' },
+  { v: 'bad', label: 'Không nên' },
+];
+const MADE: Record<string, string> = { options: 'câu hỏi và các phương án', rel: 'bài liên quan', protocol: 'cách ghi và mức đạt của bài tập' };
+
+export default function Review() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const load = useCallback(() => rpc<FullItem & { live: number | null }>('academy_item', { p_id: id, p_review: true }), [id]);
+  const from = useLoad(load);
+  const { refresh } = useAcademy();
+  const { busy, error, run } = useAction();
+  const [draft, setDraft] = useState<FullItem | null>(null);
+  const [reason, setReason] = useState('');
+  const [taking, setTaking] = useState(false);
+  const again = async () => {
+    await from.reload();
+    refresh();
+  };
+  const save = () =>
+    run(async () => {
+      await rpc('admin_content_save', { p_id: id, p_version: draft!.v, p_title: draft!.title, p_summary: draft!.summary, p_body: draft!.body });
+      setDraft(null);
+      await again();
+    });
+  const approve = (v: number) =>
+    run(async () => {
+      await rpc('admin_content_approve', { p_items: [{ id, v }] });
+      await again();
+    });
+  const withdraw = () =>
+    run(async () => {
+      await rpc('admin_content_withdraw', { p_id: id, p_reason: reason });
+      setTaking(false);
+      setReason('');
+      await again();
+    });
+
+  const footer = !from.data ? undefined : draft ? (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <Btn quiet text="Bỏ sửa" onPress={() => setDraft(null)} />
+      <View style={{ flex: 1 }}>
+        <Btn text="Lưu bản sửa" disabled={busy} onPress={save} />
+      </View>
+    </View>
+  ) : (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <Btn quiet icon="create-outline" text="Sửa chữ" onPress={() => setDraft(from.data)} />
+      <View style={{ flex: 1 }}>{from.data.live === from.data.v ? <Btn text="Xong" onPress={() => router.back()} /> : <Btn icon="checkmark" text="Duyệt" disabled={busy} onPress={() => approve(from.data!.v)} />}</View>
+    </View>
+  );
+
+  return (
+    <>
+      <Stack.Screen options={{ title: id }} />
+      <LoadPage from={from} footer={footer}>
+        {(d) => (
+          <>
+            <ErrorText text={error} />
+            <View style={ui.card}>
+              <Text style={ui.muted}>
+                {itemLabel(d)} · {d.levels.map(trackLabel).join(', ')} · {skillLabel(d.skill)}
+              </Text>
+              <Text style={ui.strong}>{d.live === d.v ? 'Đang dùng cho học viên' : d.live === null ? 'Chưa duyệt, học viên chưa thấy' : 'Bản sửa này chưa duyệt. Học viên vẫn thấy bản cũ'}</Text>
+              {!!d.suggested?.length && <Text style={ui.text}>Phần Claude soạn thêm, không có trong giáo trình gốc: {d.suggested.map((s) => MADE[s] ?? s).join(', ')}.</Text>}
+            </View>
+            {draft ? <Editor item={draft} onChange={setDraft} /> : <Preview item={d} />}
+            {!draft && d.live !== null && !taking && <Btn small quiet danger text="Gỡ khỏi app" onPress={() => setTaking(true)} />}
+            {taking && (
+              <View style={ui.card}>
+                <Text style={ui.strong}>Lý do gỡ</Text>
+                <TextInput value={reason} onChangeText={setReason} style={st.input} accessibilityLabel="Lý do gỡ" placeholder="Ví dụ: hình minh họa sai" placeholderTextColor={colors.muted} />
+                <Btn small quiet danger text="Gỡ khỏi app" disabled={busy || reason.trim().length < 3} onPress={withdraw} />
+                <Btn small quiet text="Thôi" onPress={() => setTaking(false)} />
+              </View>
+            )}
+            {!!d.log?.length && (
+              <View style={ui.card}>
+                <Text style={ui.head}>Lịch sử duyệt</Text>
+                {d.log.map((l, i) => (
+                  <Text key={i} style={ui.text}>
+                    {dateText(l.at)}: {l.action === 'approve' ? 'duyệt' : 'gỡ'} bản {l.v}
+                    {l.reason ? `. ${l.reason}` : ''}
+                  </Text>
+                ))}
+              </View>
+            )}
+          </>
+        )}
+      </LoadPage>
+    </>
+  );
+}
+
+function Preview({ item }: { item: FullItem }) {
+  const { case: c, protocol: p, pages = [] } = item.body;
+  return (
+    <>
+      <Text style={ui.big}>{item.title}</Text>
+      {!!item.summary && <Text style={ui.text}>{item.summary}</Text>}
+      {c && (
+        <View style={ui.card}>
+          <Text style={ui.head}>{c.q}</Text>
+          {c.options.map((o) => (
+            <View key={o.text}>
+              <Text style={[ui.strong, { color: o.v === 'good' ? colors.greenMid : o.v === 'bad' ? '#B3261E' : '#8A5200' }]}>{VERDICTS.find((v) => v.v === o.v)!.label}</Text>
+              <Text style={ui.text}>{o.text}</Text>
+              <Text style={ui.muted}>{o.why}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+      {p && <Rules p={p} />}
+      {pages.map((pg, i) => (
+        <PageView key={i} page={pg} showTitle={pages.length > 1} lesson={SKILL_LESSON[item.skill]} />
+      ))}
+      {item.rel.length > 0 && <Text style={ui.muted}>Bài liên quan: {item.rel.join(', ')}</Text>}
+    </>
+  );
+}
+
+function Rules({ p }: { p: Protocol }) {
+  return (
+    <View style={ui.card}>
+      <Text style={ui.head}>{needText(p)}</Text>
+      <Text style={ui.muted}>{[`${p.minutes} phút`, p.gear, p.place].join(' · ')}</Text>
+      {p.sets.map((s) => (
+        <Text key={s.label} style={ui.text}>
+          {s.label}: {s.of} lượt
+        </Text>
+      ))}
+      {p.how.map((h, i) => (
+        <Text key={i} style={ui.text}>
+          {i + 1}. {h}
+        </Text>
+      ))}
+      {/* Chỗ hai phần của giáo trình ghi khác nhau, chỉ người duyệt cần thấy */}
+      {!!p.note && (
+        <View style={{ backgroundColor: colors.warn, borderRadius: 10, padding: 12 }}>
+          <Text style={ui.strong}>Cần bạn chốt</Text>
+          <Text style={ui.text}>{p.note}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Editor({ item, onChange }: { item: FullItem; onChange: (i: FullItem) => void }) {
+  const p = item.body.protocol;
+  const put = (path: (string | number)[], v: unknown) => onChange({ ...item, body: setAt(item.body, path, v) });
+  return (
+    <View style={{ gap: 12 }}>
+      <Box label="Tên mục" value={item.title} onChange={(title) => onChange({ ...item, title })} />
+      <Box label={item.type === 'case' ? 'Tình huống' : 'Tóm tắt'} value={item.summary} onChange={(summary) => onChange({ ...item, summary })} />
+      {p?.need !== undefined && <Box label={`Mức đạt, trên ${p.sets.reduce((n, s) => n + s.of, 0)} lượt`} value={String(p.need)} onChange={(t) => put(['protocol', 'need'], Math.min(Number(t.replace(/\D/g, '')) || 0, p.sets.reduce((n, s) => n + s.of, 0)))} />}
+      {item.body.case?.options.map((o, i) => (
+        <View key={i} style={{ gap: 6 }}>
+          <Text style={ui.strong}>Xếp loại phương án {i + 1}</Text>
+          <Pick options={VERDICTS.map((v) => v.label)} value={VERDICTS.find((v) => v.v === o.v)!.label} onPick={(l) => put(['case', 'options', i, 'v'], VERDICTS.find((v) => v.label === l)!.v)} />
+        </View>
+      ))}
+      {textFields(item.body).map((f) => (
+        <Box key={f.path.join('.')} label={f.path[0] === 'protocol' && f.path[1] === 'note' ? 'Ghi chú cho người duyệt' : f.path[1] === 'options' ? `Phương án ${Number(f.path[2]) + 1}${f.path[3] === 'why' ? ', giải thích' : ''}` : f.label} value={f.value} onChange={(t) => put(f.path, t)} />
+      ))}
+    </View>
+  );
+}
+function Box({ label, value, onChange }: { label: string; value: string; onChange: (t: string) => void }) {
+  return (
+    <View style={{ gap: 4 }}>
+      <Text style={ui.muted}>{label}</Text>
+      <TextInput value={value} onChangeText={onChange} multiline accessibilityLabel={label} style={[st.input, value.length > 60 && { minHeight: 48 + 23 * Math.ceil(value.length / 42) }]} />
+    </View>
+  );
+}
+const st = StyleSheet.create({ input: { minHeight: 48, borderWidth: 1, borderColor: '#B9C2BB', borderRadius: 10, backgroundColor: '#fff', padding: 12, fontSize: 16, lineHeight: 23, color: colors.ink, textAlignVertical: 'top' } });

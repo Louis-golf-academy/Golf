@@ -2,6 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SessionRow } from '../../components/academy/parts';
+import { PracticeHistory, PracticeLibrary } from '../../components/academy/PracticeLibrary';
 import { Chips } from '../../components/Chips';
 import { DrillRow } from '../../components/DrillRow';
 import { ProgressBar } from '../../components/ProgressBar';
@@ -9,11 +11,13 @@ import { TodayCard } from '../../components/TodayCard';
 import { getPractice, lessons, niceTitle } from '../../content';
 import { SKILLS } from '../../content/drills';
 import { PASS_SCORE } from '../../content/quizzes';
+import { useAcademy } from '../../lib/academy';
+import { byNewest } from '../../lib/academyRules.ts';
 import { GOALS, goalDrills, kpiStatus, practiceDrills } from '../../lib/coach';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
 
-type Mode = 'skill' | 'goal' | 'course';
+type Mode = 'library' | 'skill' | 'goal' | 'course' | 'history';
 const MODES: { key: Mode; label: string }[] = [
   { key: 'skill', label: 'Kỹ năng' },
   { key: 'goal', label: 'Mục tiêu' },
@@ -22,17 +26,32 @@ const MODES: { key: Mode; label: string }[] = [
 
 export default function Practice() {
   const { profile } = useProgress();
-  const [mode, setMode] = useState<Mode>('skill');
+  const { off, items, sessions } = useAcademy();
+  const library = !off && items.some((i) => i.type === 'drill');
+  const open = byNewest(sessions).filter((s) => s.status === 'in_progress');
+  const [picked, setMode] = useState<Mode | null>(null);
+  const mode = picked ?? (library ? 'library' : 'skill');
+  const modes = library ? [{ key: 'library' as Mode, label: 'Thư viện' }, { key: 'history' as Mode, label: 'Lịch sử' }, { ...MODES[0], label: 'Bài nhanh' }, ...MODES.slice(1)] : MODES;
   const [chosen, setGoal] = useState<(typeof GOALS)[number]['key'] | null>(null);
   const goal = chosen ?? (profile && profile.level !== 'beginner' ? profile.level : 'b100');
 
   return (
     <ScrollView contentContainerStyle={st.page}>
+      {open.length > 0 && (
+        <>
+          <Text style={st.section}>Đang ghi dở</Text>
+          {open.slice(0, 3).map((s) => (
+            <SessionRow key={s.id} s={s} />
+          ))}
+        </>
+      )}
       <Text style={st.section}>Bài hôm nay</Text>
       <TodayCard />
       <View style={{ marginTop: 14 }}>
-        <Chips options={MODES} value={mode} onChange={setMode} />
+        <Chips options={modes} value={mode} onChange={setMode} />
       </View>
+      {mode === 'library' && <PracticeLibrary />}
+      {mode === 'history' && <PracticeHistory />}
       {mode === 'skill' &&
         SKILLS.map((s) => (
           <View key={s.key}>

@@ -2,7 +2,9 @@ import { Stack, router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pick } from '../components/academy/Recorder';
 import { FOCUSES, hcpText, parseHandicap, type Focus } from '../lib/coach';
+import { trackByHandicap, trackLabel } from '../lib/practiceRules.ts';
 import { useProgress } from '../lib/progress';
 import { colors, radius } from '../lib/theme';
 import { defaultBag } from '../sim/bag.ts';
@@ -17,6 +19,8 @@ const LEVEL_NOTE: Record<Level, string> = {
   b90: 'Khoảng 90 đến 100 gậy, muốn xuống dưới 90',
   b80: 'Khoảng 80 đến 90 gậy, muốn xuống dưới 80',
 };
+const EXPERT_NOTE = 'Thường xuyên dưới 80 gậy, học theo từng vấn đề';
+const MINUTES = ['15', '30', '45', '60'];
 const STEPS = ['Bạn đang ở trình độ nào?', 'Bạn muốn cải thiện điều gì?', 'Túi gậy của bạn'];
 const SAMPLE = ['D', '7I', 'PW'];
 
@@ -34,6 +38,11 @@ function Form() {
   const game = useGame();
   const [step, setStep] = useState(0);
   const [level, setLevel] = useState<Level | null>(profile?.level ?? null);
+  // Expert học lộ trình riêng, còn phần mô phỏng dùng mức Break 80
+  const [expert, setExpert] = useState(profile?.track === 'expert');
+  const [source, setSource] = useState(profile?.source);
+  const [hand, setHand] = useState(profile?.hand);
+  const [minutes, setMinutes] = useState(profile?.minutes);
   const [focus, setFocus] = useState<Focus | null>(profile?.focus ?? null);
   const [handicap, setHandicap] = useState(profile?.handicap != null ? hcpText(profile.handicap) : '');
   const [goal, setGoal] = useState(profile?.goal != null ? hcpText(profile.goal) : '');
@@ -45,11 +54,19 @@ function Form() {
   const goalError = target === undefined ? 'Nhập số từ 0 đến 54' : now != null && target !== null && target >= now ? 'Mục tiêu cần thấp hơn handicap hiện tại' : null;
   const canNext = step === 0 ? level !== null && now !== undefined : step === 1 ? focus !== null && !goalError : true;
 
+  const choose = (k: Level, pro: boolean) => {
+    setLevel(k);
+    setExpert(pro);
+  };
+  const chosen = expert ? 'expert' : level === 'beginner' ? 'newbie' : level;
+  const hint = trackByHandicap(now ?? null);
+
   const finish = () => {
     if (!level || !focus || now === undefined || target === undefined) return;
     game.setLevel(level);
     if (bag === 'sample') game.patch({ bag: defaultBag(level) });
-    setProfile({ level, handicap: now, goal: target, focus });
+    const track = expert ? 'expert' : level === 'beginner' ? 'newbie' : level;
+    setProfile({ level, handicap: now, goal: target, focus, track, ...(now !== null && source && { source }), ...(hand && { hand }), ...(minutes && { minutes }) });
     if (bag === 'own') router.replace('/golf-bag');
     else if (router.canGoBack()) router.back();
     else router.replace('/');
@@ -69,9 +86,16 @@ function Form() {
         {step === 0 && (
           <>
             {(Object.keys(LEVELS) as Level[]).map((k) => (
-              <Option key={k} title={LEVELS[k].label} note={LEVEL_NOTE[k]} on={level === k} onPress={() => setLevel(k)} />
+              <Option key={k} title={LEVELS[k].label} note={LEVEL_NOTE[k]} on={level === k && !expert} onPress={() => choose(k, false)} />
             ))}
+            <Option title="Expert" note={EXPERT_NOTE} on={expert} onPress={() => choose('b80', true)} />
             <Number label="Handicap hiện tại, để trống nếu chưa có" value={handicap} onChange={setHandicap} error={now === undefined ? 'Nhập số từ 0 đến 54' : null} />
+            {now != null && (
+              <>
+                <Pick options={['Handicap Index WHS', 'Tôi tự ước lượng']} value={source === 'whs' ? 'Handicap Index WHS' : source === 'estimate' ? 'Tôi tự ước lượng' : undefined} onPick={(v) => setSource(v === 'Tôi tự ước lượng' ? 'estimate' : 'whs')} />
+                {!!hint && hint !== chosen && <Text style={st.note}>Theo handicap này, cấp độ hợp với bạn là {trackLabel(hint)}. Bạn vẫn chọn được cấp khác.</Text>}
+              </>
+            )}
           </>
         )}
         {step === 1 && (
@@ -80,6 +104,10 @@ function Form() {
               <Option key={f.key} title={f.label} note={f.note} on={focus === f.key} onPress={() => setFocus(f.key)} />
             ))}
             <Number label="Handicap mục tiêu, để trống nếu chưa đặt" value={goal} onChange={setGoal} error={goalError} />
+            <Text style={st.label}>Tay thuận, không bắt buộc</Text>
+            <Pick options={['Tay phải', 'Tay trái']} value={hand === 'left' ? 'Tay trái' : hand === 'right' ? 'Tay phải' : undefined} onPick={(v) => setHand(v === 'Tay trái' ? 'left' : 'right')} />
+            <Text style={st.label}>Số phút tập mỗi buổi, không bắt buộc</Text>
+            <Pick options={MINUTES} value={minutes ? String(minutes) : undefined} onPick={(v) => setMinutes(+v)} />
           </>
         )}
         {step === 2 && level && (

@@ -14,10 +14,10 @@ export const FEATURES = {
 export type FeatureKey = keyof typeof FEATURES;
 
 const SCREENS: Record<FeatureKey, string[]> = {
-  learn: ['learn', 'lesson'],
+  learn: ['learn', 'lesson', 'library', 'study'],
   videos: ['videos'],
   reference: ['reference', 'ref'],
-  practice: ['practice', 'drill'],
+  practice: ['practice', 'drill', 'exercise', 'session'],
   tactics: ['tactics', 'simulation', 'golf-bag', 'round'],
   progress: ['progress', 'setup'],
   news: ['news', 'watch'],

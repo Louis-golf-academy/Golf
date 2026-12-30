@@ -150,14 +150,14 @@ end $$;
 /* Tìm trong toàn văn, không phân biệt dấu. Mục đang khóa vẫn ra tên nhưng không có đoạn trích */
 create or replace function public.academy_search(p_query text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare me uuid := private.aca_me(); words text[] := (regexp_split_to_array(btrim(private.plain(left(coalesce(p_query, ''), 80))), '\s+'))[1:6];
+declare me uuid := private.aca_me(); terms text[] := (regexp_split_to_array(btrim(private.plain(left(coalesce(p_query, ''), 80))), '\s+'))[1:6];
 begin
-  if length(array_to_string(words, '')) < 2 then return '[]'; end if;
+  if length(array_to_string(terms, '')) < 2 then return '[]'; end if;
   return (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'text', x.snip) order by x.ord), '[]') from (
     select r.id, i.ord, case when private.aca_open(me, r.levels) then
-      substr(r.words, greatest(1, strpos(split_part(r.plain, chr(10), 2), words[1]) + strpos(r.plain, chr(10)) - 50), 130) end as snip
+      substr(r.words, greatest(1, strpos(split_part(r.plain, chr(10), 2), terms[1]) + strpos(r.plain, chr(10)) - 50), 130) end as snip
     from private.content_items i join private.content_revisions r on r.id = i.id and r.version = i.live
-    where not exists (select 1 from unnest(words) w where strpos(split_part(r.plain, chr(10), 1), w) = 0 and strpos(split_part(r.plain, chr(10), 2), w) = 0)
+    where not exists (select 1 from unnest(terms) w where strpos(split_part(r.plain, chr(10), 1), w) = 0 and strpos(split_part(r.plain, chr(10), 2), w) = 0)
     order by i.ord limit 100) x);
 end $$;
 

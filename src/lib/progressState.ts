@@ -14,7 +14,7 @@ export type ProgressState = {
   done: Record<string, boolean>;
   notes: Record<number, Notes>;
   last?: { lesson: number; page: number };
-  quiz: Record<number, { best: number; total: number; date: string }>;
+  quiz: Record<number, { best: number; total: number; date: string; /** Lần làm đầu và lần gần nhất; kết quả cũ không có */ first?: number; last?: number }>;
   kpi: Record<number, { status: KpiStatus; logs: KpiLog[] }>; // ghi bằng bản app cũ; bản mới dùng scores và checks
   drills: Record<string, boolean>; // "lesson-index"
   watched: Record<string, boolean>; // url
@@ -23,8 +23,14 @@ export type ProgressState = {
   scores: Record<string, Score[]>; // kết quả theo mã bài tập, mới nhất trước
   checks: Record<string, boolean>; // mục KPI tự tích
   profile: Profile | null;
+  marks: Record<string, Mark>; // tip và bài đã lưu, theo mã mục
+  picks: Record<string, Pick>; // lựa chọn ở từng tình huống
+  lastItem?: { id: string; page: number; at: string }; // bài giáo trình 5 cấp độ đang đọc
 };
-export const emptyProgress: ProgressState = { done: {}, notes: {}, quiz: {}, kpi: {}, drills: {}, watched: {}, saved: {}, rounds: {}, scores: {}, checks: {}, profile: null };
+/** Lần bấm mới nhất thắng, nên bỏ lưu ở máy này không bị máy khác lưu lại */
+export type Mark = { on: boolean; at: string };
+export type Pick = { first: number; last: number; n: number; at: string };
+export const emptyProgress: ProgressState = { done: {}, notes: {}, quiz: {}, kpi: {}, drills: {}, watched: {}, saved: {}, rounds: {}, scores: {}, checks: {}, profile: null, marks: {}, picks: {} };
 
 const KEEP_SCORES = 50;
 /** Gộp các lần ghi của một bài, bỏ trùng theo thời điểm */
@@ -35,6 +41,12 @@ const RANK: KpiStatus[] = ['none', 'trying', 'passed'];
 const either = (a: Record<string, boolean>, b: Record<string, boolean>) => {
   const out = { ...b };
   for (const k in a) out[k] = a[k] || !!b[k];
+  return out;
+};
+
+const newer = <T extends { at: string }>(a: Record<string, T>, b: Record<string, T>) => {
+  const out = { ...b };
+  for (const k in a) if (!b[k] || a[k].at >= b[k].at) out[k] = a[k];
   return out;
 };
 
@@ -56,5 +68,6 @@ export function mergeProgress(local: ProgressState, remote: ProgressState): Prog
   const scores = { ...remote.scores };
   for (const k in local.scores) scores[k] = mergeScores(local.scores[k], scores[k] ?? []);
   const profile = (local.profile?.at ?? '') >= (remote.profile?.at ?? '') ? local.profile : remote.profile;
-  return { scores, checks: either(local.checks, remote.checks), profile, done: either(local.done, remote.done), drills: either(local.drills, remote.drills), watched: either(local.watched, remote.watched), saved: { ...remote.saved, ...local.saved }, rounds: mergeRounds(local.rounds, remote.rounds), quiz, notes, kpi, last: local.last ?? remote.last };
+  const lastItem = (local.lastItem?.at ?? '') >= (remote.lastItem?.at ?? '') ? local.lastItem : remote.lastItem;
+  return { marks: newer(local.marks, remote.marks), picks: newer(local.picks, remote.picks), lastItem, scores, checks: either(local.checks, remote.checks), profile, done: either(local.done, remote.done), drills: either(local.drills, remote.drills), watched: either(local.watched, remote.watched), saved: { ...remote.saved, ...local.saved }, rounds: mergeRounds(local.rounds, remote.rounds), quiz, notes, kpi, last: local.last ?? remote.last };
 }

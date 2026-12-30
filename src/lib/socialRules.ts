@@ -62,6 +62,9 @@ const ERRORS: Record<string, string> = {
   CHALLENGE_CLOSED: 'Thử thách đã đóng hoặc đã hết hạn.',
   ALREADY_STARTED: 'Đã có người bắt đầu chơi nên không hủy được nữa.',
   NEED_TWO: 'Cần ít nhất hai người nhận lời mới bắt đầu được.',
+  MEMBERS: 'Bài này dành cho thành viên. Hãy liên hệ học viện để mở.',
+  ADMIN: 'Chỉ tài khoản quản trị làm được việc này.',
+  CONFLICT: 'Phiên tập này đã được ghi tiếp trên máy khác.',
   STALE: 'Lượt này đã được chơi tiếp trên máy khác.',
 };
 export const errorText = (code: string) => ERRORS[code] ?? ERRORS.NETWORK;

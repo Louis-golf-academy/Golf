@@ -4,16 +4,24 @@ import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LearnHome } from '../../components/academy/LearnHome';
 import { ProgressBar } from '../../components/ProgressBar';
 import { PHASES, lessons, niceTitle, videos } from '../../content';
 import { lessonPhoto } from '../../content/photos';
+import { useAcademy } from '../../lib/academy';
 import { nextLesson, todayDrill } from '../../lib/coach';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
 
 export default function Learn() {
+  const { off } = useAcademy();
+  return off ? <Classic /> : <LearnHome newbie={<Newbie />} />;
+}
+
+/** Tab Học khi máy chủ chưa có giáo trình 5 cấp độ */
+function Classic() {
   const insets = useSafeAreaInsets();
-  const { totalProgress, lessonProgress, last, quiz, profile, scores, watched } = useProgress();
+  const { totalProgress, lessonProgress, last, profile, scores, watched } = useProgress();
   const next = nextLesson(last, lessonProgress, profile, todayDrill(profile, scores).drill, lessons.length);
   const upNext = lessons.find((l) => l.id === next.lesson) ?? lessons[0];
 
@@ -47,6 +55,20 @@ export default function Learn() {
         <Shortcut icon="search" title="Tra cứu" note="Setup, từ điển, nhật ký" onPress={() => router.push('/reference')} />
       </View>
 
+      <Newbie />
+      <Text style={st.footer}>Tài liệu đào tạo nội bộ · Không phải giáo trình cấp chứng chỉ PGA.</Text>
+      <Pressable onPress={() => router.push('/credits')} accessibilityRole="link" style={st.credits}>
+        <Text style={st.creditsText}>Nguồn ảnh</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+/** 12 buổi nền tảng, có sẵn trong app */
+function Newbie() {
+  const { lessonProgress, quiz } = useProgress();
+  return (
+    <>
       {PHASES.map((ph) => (
         <View key={ph.label} style={st.body}>
           <Text style={st.phase}>{ph.label.toUpperCase()}</Text>
@@ -80,11 +102,7 @@ export default function Learn() {
             })}
         </View>
       ))}
-      <Text style={st.footer}>Tài liệu đào tạo nội bộ · Không phải giáo trình cấp chứng chỉ PGA.</Text>
-      <Pressable onPress={() => router.push('/credits')} accessibilityRole="link" style={st.credits}>
-        <Text style={st.creditsText}>Nguồn ảnh</Text>
-      </Pressable>
-    </ScrollView>
+    </>
   );
 }
 

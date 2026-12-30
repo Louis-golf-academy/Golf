@@ -65,7 +65,8 @@ function BlockView({ b, first, lesson }: { b: Block; first: boolean; lesson?: nu
         </View>
       );
     case 'img': {
-      const src = redrawn[b.src]?.src ?? images[b.src];
+      // Giáo trình 5 cấp độ gửi hình kèm trong bài
+      const src = b.src.startsWith('data:') ? { uri: b.src } : (redrawn[b.src]?.src ?? images[b.src]);
       if (!src) return null;
       return (
         <View style={s.figure}>

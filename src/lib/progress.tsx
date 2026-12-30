@@ -22,6 +22,11 @@ type Ctx = State & {
   markWatched: (url: string, value?: boolean) => void;
   toggleSaved: (video: SavedVideo) => void;
   addRound: (round: RoundResult) => void;
+  toggleMark: (id: string) => void;
+  savePick: (id: string, choice: number) => void;
+  /** Trang của giáo trình 5 cấp độ, ví dụ "B90-03:2" */
+  readItem: (id: string, page: number) => void;
+  setLastItem: (id: string, page: number) => void;
   lessonProgress: (lesson: number) => number;
   totalProgress: number;
   reset: () => void;
@@ -133,8 +138,8 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
   const saveQuiz = useCallback((lesson: number, score: number, total: number) => {
     setState((s) => {
       const prev = s.quiz[lesson];
-      if (prev && prev.best >= score) return s;
-      return { ...s, quiz: { ...s.quiz, [lesson]: { best: score, total, date: new Date().toISOString() } } };
+      const best = prev && prev.best >= score ? prev : { best: score, total, date: new Date().toISOString() };
+      return { ...s, quiz: { ...s.quiz, [lesson]: { ...best, first: prev ? (prev.first ?? prev.best) : score, last: score } } };
     });
   }, [setState]);
   const addScore = useCallback((drill: string, hit: number, of: number) => {
@@ -164,6 +169,18 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
   const addRound = useCallback((round: RoundResult) => {
     setState((s) => (s.rounds[round.id] ? s : { ...s, rounds: mergeRounds({ [round.id]: round }, s.rounds) }));
   }, [setState]);
+  const toggleMark = useCallback((id: string) => {
+    setState((s) => ({ ...s, marks: { ...s.marks, [id]: { on: !s.marks[id]?.on, at: new Date().toISOString() } } }));
+  }, [setState]);
+  const savePick = useCallback((id: string, choice: number) => {
+    setState((s) => ({ ...s, picks: { ...s.picks, [id]: { first: s.picks[id]?.first ?? choice, last: choice, n: (s.picks[id]?.n ?? 0) + 1, at: new Date().toISOString() } } }));
+  }, [setState]);
+  const readItem = useCallback((id: string, page: number) => {
+    setState((s) => (s.done[`${id}:${page}`] ? s : { ...s, done: { ...s.done, [`${id}:${page}`]: true } }));
+  }, [setState]);
+  const setLastItem = useCallback((id: string, page: number) => {
+    setState((s) => (s.lastItem?.id === id && s.lastItem.page === page ? s : { ...s, lastItem: { id, page, at: new Date().toISOString() } }));
+  }, [setState]);
   // Hồ sơ golfer không phải tiến độ nên giữ lại
   const reset = useCallback(() => setSaved((s) => ({ state: { ...empty, profile: s.state.profile }, pending: 'reset' })), []);
 
@@ -173,7 +190,7 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
       if (!l) return 0;
       return l.pages.filter((_, i) => state.done[pageKey(id, i)]).length / l.pages.length;
     };
-    const doneCount = Object.values(state.done).filter(Boolean).length;
+    const doneCount = Object.keys(state.done).filter((k) => state.done[k] && !k.includes(':')).length;
     return {
       ...state,
       ready,
@@ -189,11 +206,15 @@ export function ProgressProvider({ userId, children }: { userId: string | null; 
       markWatched,
       toggleSaved,
       addRound,
+      toggleMark,
+      savePick,
+      readItem,
+      setLastItem,
       reset,
       lessonProgress,
       totalProgress: doneCount / totalPages,
     };
-  }, [state, ready, toggleDone, setNotes, setLast, saveQuiz, addScore, toggleCheck, setProfile, toggleDrill, resetDrills, markWatched, toggleSaved, addRound, reset]);
+  }, [state, ready, toggleDone, setNotes, setLast, saveQuiz, addScore, toggleCheck, setProfile, toggleDrill, resetDrills, markWatched, toggleSaved, addRound, toggleMark, savePick, readItem, setLastItem, reset]);
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

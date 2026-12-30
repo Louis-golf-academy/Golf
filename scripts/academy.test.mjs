@@ -5,6 +5,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { STUB } from './social/db.mjs';
+import { applyReply, editSession, filterItems, mergeSessions, newSession, nextSteps } from '../src/lib/academyRules.ts';
+import { setAt, textFields } from '../src/lib/contentText.ts';
+import { emptyProgress, mergeProgress } from '../src/lib/progressState.ts';
 import { breakTarget, convert, practiceResult, trackByHandicap } from '../src/lib/practiceRules.ts';
 
 const read = (f) => readFile(new URL(`../supabase/${f}`, import.meta.url), 'utf8');
@@ -185,6 +188,58 @@ test('AT-01 cấp độ gợi ý theo handicap; AT-09 vòng 18 hố', () => {
   const r = (date, total, holes = 18) => ({ course: 'x', date, holes, total });
   assert.equal(breakTarget([r('2026-01-01', 80), r('2026-02-01', 99), r('2026-03-01', 104), r('2026-04-01', 98), r('2026-05-01', 45, 9)], 99).reached, true);
   assert.equal(breakTarget([r('2026-01-01', 80), r('2026-02-01', 100), r('2026-03-01', 104), r('2026-04-01', 98)], 99).reached, false);
+});
+
+const drill = { id: 'DR-B90-03-01', v: 1, title: 'Approach', skill: 'approach', protocol: APPROACH };
+test('AT-07 trên máy: mất mạng giữ nháp, ghi tiếp trong lúc gửi, xung đột thì tách thành hai phiên', () => {
+  const a = editSession(newSession('s1', drill, 'yd'), { unit: 'yd', shots: shots([[100]]) });
+  assert.equal(a.pending, true);
+  assert.deepEqual(applyReply({ s1: a }, a, { code: 'NETWORK' }, () => 'x'), { s1: a });
+  const ok = { ...a, rev: 1, pending: undefined };
+  assert.equal(applyReply({ s1: a }, a, { ok }, () => 'x').s1.pending, undefined);
+  const b = editSession(a, { unit: 'yd', shots: shots([[100, 101]]) });
+  const mid = applyReply({ s1: b }, a, { ok }, () => 'x').s1;
+  assert.equal(mid.data.shots.length, 2);
+  assert.deepEqual([mid.rev, mid.pending], [1, true]);
+  const two = applyReply({ s1: b }, b, { code: 'CONFLICT' }, () => 's2');
+  assert.deepEqual(Object.keys(two), ['s2']);
+  assert.deepEqual([two.s2.rev, two.s2.split, two.s2.data.shots.length], [0, true, 2]);
+  assert.deepEqual(Object.keys(mergeSessions(two, [ok])).sort(), ['s1', 's2']);
+  assert.equal(applyReply({ s1: b }, b, { code: 'MEMBERS' }, () => 'x').s1.error, 'MEMBERS');
+  assert.equal(editSession(a, { shots: shots(good) }, 'completed').result.verdict, 'pass');
+});
+
+test('AT-10 gợi ý kèm lý do, không đoán khi thiếu dữ liệu', () => {
+  const cat = items.map((i) => ({ clubs: [], v: 1, locked: false, pages: i.body.pages?.length ?? 0, protocol: i.body.protocol ?? null, ...i }));
+  const first = nextSteps(cat, 'b90', {}, {});
+  assert.deepEqual(first.map((s) => s.key), ['lesson', 'drill']);
+  assert.match(first[1].reason, /Chưa có kết quả nào/);
+  const failed = { ...editSession(newSession('f', drill, 'yd'), { shots: shots(good.map((l) => l.map((c) => c * 0.7))) }, 'completed') };
+  const open = newSession('o', drill, 'yd', '2030-01-01T00:00:00Z');
+  const s = nextSteps(cat, 'b90', { 'B90-03:0': true }, { f: failed, o: open });
+  assert.deepEqual(s.map((x) => x.key), ['open', 'failed']);
+  assert.match(s[1].reason, /0\/18/);
+  assert.equal(nextSteps(cat.map((i) => ({ ...i, locked: true })), 'b90', {}, {}).length, 0, 'không gợi ý mục đang khóa');
+});
+
+test('Lọc kho bài, lưu tip và gộp hai máy', () => {
+  const cat = items.map((i) => ({ clubs: [], ...i }));
+  const f = { types: null, level: 'all', skill: 'all', q: '', saved: false };
+  assert.deepEqual(filterItems(cat, { ...f, q: 'khoang cach' }, {}).map((i) => i.id), ['B90-03']);
+  assert.deepEqual(filterItems(cat, { ...f, saved: true }, { 'N-90': { on: true, at: '1' }, 'B90-03': { on: false, at: '2' } }).map((i) => i.id), ['N-90']);
+  const at = (on, at) => ({ ...emptyProgress, marks: { T001: { on, at } }, done: { 'B90-03:1': true } });
+  assert.equal(mergeProgress(at(false, '2'), at(true, '1')).marks.T001.on, false);
+  assert.equal(mergeProgress(at(false, '1'), at(true, '2')).marks.T001.on, true);
+  assert.equal(mergeProgress(at(false, '1'), emptyProgress).done['B90-03:1'], true);
+});
+
+test('Ô sửa chữ của trang duyệt không đụng tới hình và mã', () => {
+  const body = { pages: [{ kicker: 'A', title: 'B', blocks: [{ t: 'p', text: 'C' }, { t: 'img', src: 'data:x', caption: 'D' }, { t: 'table', rows: [['E']] }] }], case: { q: 'F', options: [{ v: 'good', text: 'G', why: 'H' }] } };
+  assert.deepEqual(textFields(body).map((x) => x.value), ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
+  const next = setAt(body, ['pages', 0, 'blocks', 0, 'text'], 'mới');
+  assert.equal(next.pages[0].blocks[0].text, 'mới');
+  assert.equal(body.pages[0].blocks[0].text, 'C');
+  assert.ok(Array.isArray(next.pages));
 });
 
 // File nội dung thật là riêng tư, chỉ kiểm khi có trên máy: ACADEMY_CONTENT=duong/dan/content.json

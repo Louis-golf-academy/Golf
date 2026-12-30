@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const LEVELS = [1, 2, 3];
 
 /** Hình trong bài: bấm để mở toàn màn hình, phóng 1x/2x/3x và kéo để xem chi tiết */
-export function ZoomImage({ source, ar, caption }: { source: number; ar: number; caption?: string }) {
+export function ZoomImage({ source, ar, caption }: { source: number | { uri: string }; ar: number; caption?: string }) {
   const [open, setOpen] = useState(false);
   const [level, setLevel] = useState(1);
   const { width } = useWindowDimensions();

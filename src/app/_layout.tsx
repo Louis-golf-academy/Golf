@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AcademyProvider } from '../lib/academy';
 import { useAlertTaps } from '../lib/alerts';
 import { useAppUpdate } from '../lib/appUpdate';
 import { AuthProvider, authEnabled, useAuth } from '../lib/auth';
@@ -53,7 +54,9 @@ function App() {
       <LiveProvider>
         <Game>
           <SocialProvider signedIn={!!user}>
-            <Screens signedIn={!!user} />
+            <AcademyProvider key={user?.id ?? 'none'} userId={user?.id ?? null}>
+              <Screens signedIn={!!user} />
+            </AcademyProvider>
           </SocialProvider>
         </Game>
       </LiveProvider>
@@ -127,6 +130,12 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="ref/[key]" options={{ title: 'Tra cứu' }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="library" options={{ title: 'Kho bài học' }} />
+        <Stack.Screen name="study/[id]" options={{ title: '' }} />
+        <Stack.Screen name="exercise/[id]" options={{ title: 'Bài tập' }} />
+        <Stack.Screen name="session/[id]" options={{ title: 'Phiên tập' }} />
+        <Stack.Screen name="admin-content" options={{ title: 'Duyệt giáo trình' }} />
+        <Stack.Screen name="review/[id]" options={{ title: 'Duyệt nội dung' }} />
         <Stack.Screen name="account" options={{ title: 'Tài khoản' }} />
         <Stack.Screen name="admin" options={{ title: 'Tài khoản đăng ký' }} />
         <Stack.Screen name="reports" options={{ title: 'Báo cáo từ người dùng' }} />

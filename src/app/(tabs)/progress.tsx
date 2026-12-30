@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AbilityCard } from '../../components/AbilityCard';
+import { PathCard } from '../../components/academy/PathCard';
 import { ProgressBar } from '../../components/ProgressBar';
 import { lessons, niceTitle, pageKey, pageLabel, videos } from '../../content';
 import { PASS_SCORE } from '../../content/quizzes';
+import { useAcademy } from '../../lib/academy';
 import { confirmDestructive } from '../../lib/confirm';
 import { kpiStatus } from '../../lib/coach';
 import { useProgress } from '../../lib/progress';
@@ -14,6 +16,11 @@ import { colors, radius } from '../../lib/theme';
 export default function ProgressScreen() {
   const { done, notes, totalProgress, reset, quiz, kpi, scores, checks, watched } = useProgress();
   const { off } = useSocial();
+  const academy = useAcademy();
+  const resetAll = () => {
+    reset();
+    if (!academy.off) academy.clearSessions().catch(() => {});
+  };
   const quizPassed = lessons.filter((l) => (quiz[l.id]?.best ?? 0) >= PASS_SCORE).length;
   const kpiPassed = lessons.filter((l) => kpiStatus(l.id, { kpi, scores, checks }) === 'passed').length;
   const seen = videos.filter((v) => watched[v.url]).length;
@@ -21,7 +28,7 @@ export default function ProgressScreen() {
 
   const trained = Object.values(scores).reduce((n, list) => n + list.length, 0);
 
-  const confirmReset = () => confirmDestructive('Xóa tiến độ', 'Xóa toàn bộ tiến độ, ghi chú, kết quả luyện tập và kết quả ở tab Chiến thuật?', 'Xóa', reset);
+  const confirmReset = () => confirmDestructive('Xóa tiến độ', 'Xóa toàn bộ tiến độ, ghi chú, kết quả luyện tập và kết quả ở tab Chiến thuật?', 'Xóa', resetAll);
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, width: '100%', maxWidth: 860, alignSelf: 'center' }}>
@@ -39,6 +46,7 @@ export default function ProgressScreen() {
         </View>
       </View>
 
+      {!academy.off && <PathCard />}
       {!off && (
         <View style={[ui.card, { marginBottom: 14 }]}>
           <Text style={st.head}>Cùng bạn bè</Text>

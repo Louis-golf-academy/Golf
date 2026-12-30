@@ -1,9 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Btn } from '../components/social/ui';
 import { accountLabel, methodLabel, searchAccounts, featureText, usageStats, usageSummary, vnDateTime, type FeatureTime, type AccountRow } from '../lib/accountList';
 import { fetchAccounts, fetchSessions } from '../lib/admin';
+import { confirmDestructive } from '../lib/confirm';
 import { saveXlsx } from '../lib/saveFile';
+import { rpc } from '../lib/socialApi';
 import { colors, radius } from '../lib/theme';
 import { usageWorkbook } from '../lib/usageExport';
 
@@ -32,6 +36,17 @@ export default function Admin() {
     setBusy(true);
     load();
   };
+
+  // undefined: máy chủ chưa có phần giáo trình 5 cấp độ thì ẩn mục thành viên
+  const [members, setMembers] = useState<Record<string, string>>();
+  const loadMembers = useCallback(() => {
+    rpc<{ members: Record<string, string> }>('admin_academy_members').then((r) => setMembers(r.members)).catch(() => {});
+  }, []);
+  useEffect(loadMembers, [loadMembers]);
+  const setMember = (id: string, until: string | null) =>
+    rpc('admin_member_set', { p_user: id, p_until: until })
+      .then(loadMembers)
+      .catch(() => setError('failed'));
 
   const [saving, setSaving] = useState<'busy' | 'failed' | null>(null);
   const exportExcel = async () => {
@@ -126,12 +141,18 @@ export default function Admin() {
               Chưa xuất được file. Hãy kiểm tra mạng rồi thử lại.
             </Text>
           )}
+          {!!members && (
+            <Pressable onPress={() => router.push('/admin-content')} style={[st.button, st.export]} accessibilityRole="button">
+              <Ionicons name="shield-checkmark-outline" size={20} color="#fff" />
+              <Text style={st.buttonText}>Duyệt giáo trình</Text>
+            </Pressable>
+          )}
           <TextInput style={st.search} value={q} onChangeText={setQ} placeholder="Tìm tên hoặc email…" placeholderTextColor={colors.muted} autoCapitalize="none" accessibilityLabel="Tìm tài khoản" />
           <Text style={st.meta}>Bấm vào tài khoản để xem chi tiết. Mới đăng ký xếp trước, theo giờ Việt Nam. Rời app quá 30 phút rồi mở lại được tính là phiên mới.</Text>
         </View>
       }
       ListEmptyComponent={<Text style={st.lead}>Không tìm thấy tài khoản phù hợp.</Text>}
-      renderItem={({ item }) => <AccountCard item={item} />}
+      renderItem={({ item }) => <AccountCard item={item} until={members ? (members[item.id] ?? null) : undefined} onMember={setMember} />}
     />
   );
 }
@@ -151,10 +172,12 @@ function Features({ list }: { list: FeatureTime[] }) {
 }
 
 /** Thu gọn sẵn để danh sách dài vẫn dễ lướt, bấm vào mới hiện email và số liệu */
-function AccountCard({ item }: { item: AccountRow }) {
+function AccountCard({ item, until, onMember }: { item: AccountRow; until?: string | null; onMember: (id: string, until: string | null) => void }) {
   const [open, setOpen] = useState(false);
   const { title, login } = accountLabel(item);
   const usage = usageStats(item);
+  const [now] = useState(() => Date.now());
+  const active = !!until && new Date(until).getTime() > now;
   return (
     <View style={st.card}>
       <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} style={st.top}>
@@ -169,6 +192,15 @@ function AccountCard({ item }: { item: AccountRow }) {
       {open && (
         <View style={st.detail}>
           {!!login && <Text style={st.login}>{login}</Text>}
+          {until !== undefined && (
+            <View style={{ gap: 8 }}>
+              <Text style={st.login}>{active ? `Thành viên đến ${vnDateTime(until!)}` : until ? `Hết hạn thành viên từ ${vnDateTime(until)}` : 'Chưa là thành viên'}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <Btn small quiet text={active ? 'Gia hạn 30 ngày' : 'Mở 30 ngày'} onPress={() => onMember(item.id, new Date((active ? new Date(until!).getTime() : Date.now()) + 30 * 86_400_000).toISOString())} />
+                {active && <Btn small quiet danger text="Gỡ thành viên" onPress={() => confirmDestructive('Gỡ thành viên?', `${title} sẽ không mở được bài dành cho thành viên. Kết quả tập vẫn còn.`, 'Gỡ', () => onMember(item.id, null))} />}
+              </View>
+            </View>
+          )}
           {usage ? (
             <>
               <View style={st.stats}>

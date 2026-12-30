@@ -1,10 +1,19 @@
 // Hồ sơ golfer và cách chọn bài tập trong ngày (test: npm run test:coach).
 import { DRILLS, drillOf, lessonChecks, lessonDrills, type Drill } from '../content/drills.ts';
 import type { Level } from '../sim/types.ts';
+import type { Track } from './practiceRules.ts';
 import type { KpiStatus, ProgressState, Score } from './progressState.ts';
 
 export type Focus = 'score' | 'steady' | 'distance' | 'short';
-export type Profile = { level: Level; handicap: number | null; goal: number | null; focus: Focus; /** Lúc sửa gần nhất, để gộp hai máy */ at: string };
+export type Profile = {
+  /** Cấp độ học đang theo. `level` là trình độ của phần mô phỏng, không có mức Expert */
+  track?: Track;
+  /** Handicap lấy từ đâu; ước lượng thì ghi rõ khi hiện */
+  source?: 'whs' | 'estimate';
+  hand?: 'right' | 'left';
+  /** Số phút tập mỗi buổi */
+  minutes?: number;
+} & { level: Level; handicap: number | null; goal: number | null; focus: Focus; /** Lúc sửa gần nhất, để gộp hai máy */ at: string };
 
 export const FOCUSES: { key: Focus; label: string; note: string }[] = [
   { key: 'score', label: 'Giảm điểm số', note: 'Bớt putt thừa và giữ bóng trong sân' },
