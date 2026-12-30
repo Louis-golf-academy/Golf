@@ -33,11 +33,13 @@ const DEFS =
   '<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A454D"/><stop offset="1" stop-color="#11161A"/></linearGradient></defs>';
 const doc = (h: number, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W * 2}" height="${h * 2}" viewBox="0 0 ${W} ${h}">${DEFS}${body}</svg>`;
 const rect = (x: number, y: number, w: number, h: number, fill: string, extra = '') => `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(Math.max(0, w))}" height="${n1(Math.max(0, h))}" fill="${fill}" ${extra}/>`;
-const oval = (x: number, y: number, rx: number, ry: number, fill: string, extra = '') => `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="${n1(rx)}" ry="${n1(ry)}" fill="${fill}" ${extra}/>`;
+const oval = (x: number, y: number, rx: number, ry: number, fill: string, extra = '') => `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="${n1(rx <= 6 ? rx * bold : rx)}" ry="${n1(rx <= 6 ? ry * bold : ry)}" fill="${fill}" ${extra}/>`;
+// Ảnh nhỏ trong danh sách vẽ cùng cảnh nhưng nét, cờ và bóng to hơn để còn nhìn ra
+let bold = 1;
 const poly = (p: [number, number][]) => p.map(([x, y], i) => `${i ? 'L' : 'M'}${n1(x)} ${n1(y)}`).join('');
-const line = (p: [number, number][], stroke: string, w = 3, dash = '') => `<path d="${poly(p)}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`;
+const line = (p: [number, number][], stroke: string, w = 3, dash = '') => `<path d="${poly(p)}" fill="none" stroke="${stroke}" stroke-width="${n1(w * bold)}" stroke-linecap="round" stroke-linejoin="round" ${dash && bold === 1 ? `stroke-dasharray="${dash}"` : ''}/>`;
 const tree = (x: number, y: number, r: number) => oval(x + r * 0.25, y + r * 0.3, r, r * 0.9, '#0b2a18', 'opacity="0.28"') + oval(x, y, r, r, '#2E6E3A') + oval(x - r * 0.25, y - r * 0.25, r * 0.6, r * 0.6, '#418C4D');
-const flag = (x: number, y: number, h: number) => `<path d="M${n1(x)} ${n1(y)}V${n1(y - h)}" stroke="#fff" stroke-width="2.4"/><path d="M${n1(x + 1)} ${n1(y - h)}l${n1(h * 0.5)} ${n1(h * 0.18)}l${n1(-h * 0.5)} ${n1(h * 0.18)}z" fill="#E5432F"/>` + oval(x, y, 3.4, 1.8, '#12301F');
+const flag = (x: number, y: number, tall: number, h = tall * (bold > 1 ? 2.3 : 1)) => `<path d="M${n1(x)} ${n1(y)}V${n1(y - h)}" stroke="#fff" stroke-width="${n1(2.4 * bold)}"/><path d="M${n1(x + 1)} ${n1(y - h)}l${n1(h * 0.5)} ${n1(h * 0.18)}l${n1(-h * 0.5)} ${n1(h * 0.18)}z" fill="#E5432F"/>` + oval(x, y, 3.4, 1.8, '#12301F');
 /** Số giả ngẫu nhiên cố định theo hạt giống, để mỗi lần mở hình vẫn giống nhau */
 export function randoms(seed: number) {
   let a = (seed * 2654435761) >>> 0 || 1;
@@ -469,4 +471,25 @@ export function quietScene(s: Sim): Sim | null {
   if (s.k !== 'hole' || !(s.haz?.length || s.green)) return null;
   const from = s.shots?.[0]?.a;
   return { ...s, shots: undefined, zone: undefined, dots: undefined, ball: from };
+}
+
+/** Ảnh nhỏ của một mục: hình mô phỏng rút gọn, ảnh golfer cắt sẵn (content/thumbs.ts) hoặc biểu tượng theo chủ đề */
+export type ThumbSim = Sim | { k: 'icon'; n: string } | { k: 'pic'; n: string };
+const GROUND: Partial<Record<Sim['k'], [string, string]>> = { hole: ['#3F8447', '#3F8447'], putt: ['#3F8447', '#3F8447'], flight: ['#BFE0F4', '#2F7A3F'], face: ['#4F9A50', '#2F7A3F'], strike: ['#EAF2E6', '#EAF2E6'], low: ['#BFE0F4', '#8A5E34'] };
+/** Cảnh vẽ vuông, không chữ, cho danh sách. Loại không vẽ được trả null */
+export function thumbSvg(s: Sim): string | null {
+  bold = 3;
+  try {
+    const c = draw(s);
+    const g = GROUND[s.k];
+    if (!c || !g) return null;
+    const x0 = s.k === 'low' ? 60 : s.k === 'strike' ? 44 : s.k === 'face' ? 60 : 0;
+    const side = Math.max(W - 2 * x0, s.k === 'hole' || s.k === 'putt' ? c.h : 0);
+    const [x, y] = [(W - side) / 2, (c.h - side) / 2];
+    const body = c.svg.slice(c.svg.indexOf('</defs>') + 7, -6);
+    const sand = s.k === 'low' && s.cases[0].sand;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="${n1(x)} ${n1(y)} ${side} ${side}">${DEFS}${rect(x, y, side, side / 2, g[0])}${rect(x, y + side / 2, side, side / 2, sand ? '#DDBF7E' : g[1])}${body}</svg>`;
+  } finally {
+    bold = 1;
+  }
 }

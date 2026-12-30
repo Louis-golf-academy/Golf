@@ -128,7 +128,7 @@ begin
     'items', (select coalesce(jsonb_agg(jsonb_build_object(
         'id', r.id, 'v', r.version, 'type', r.type, 'levels', r.levels, 'skill', r.skill, 'clubs', r.clubs, 'title', r.title, 'summary', r.summary,
         'parent', r.parent, 'rel', r.rel, 'locked', not private.aca_open(me, r.levels),
-        'pages', coalesce(jsonb_array_length(r.body -> 'pages'), 0), 'protocol', r.body -> 'protocol')
+        'pages', coalesce(jsonb_array_length(r.body -> 'pages'), 0), 'protocol', r.body -> 'protocol', 'thumb', r.body -> 'guide' -> 'thumb')
         || case when p_review then jsonb_build_object('live', i.live, 'suggested', r.suggested) else '{}' end order by i.ord), '[]')
       from private.content_items i join private.content_revisions r on r.id = i.id and r.version = case when p_review then i.head else i.live end));
 end $$;
@@ -167,13 +167,15 @@ end $$;
 create or replace function private.aca_text(p_body jsonb) returns text
 language sql immutable set search_path = '' as $$
   select coalesce(string_agg(x #>> '{}', ' '), '') from (
-    select jsonb_path_query(p_body, 'strict $.pages[*].blocks[*].text', silent => true) x
-    union all select jsonb_path_query(p_body, 'strict $.pages[*].title', silent => true)
-    union all select jsonb_path_query(p_body, 'strict $.case.q', silent => true)
-    union all select jsonb_path_query(p_body, 'strict $.case.options[*].text', silent => true)
-    union all select jsonb_path_query(p_body, 'strict $.protocol.how[*]', silent => true)
-    union all select jsonb_path_query(p_body, 'strict $.guide.see', silent => true)
-    union all select jsonb_path_query(p_body, 'strict $.guide.plain', silent => true)) t $$;
+    select jsonb_path_query(p_body, 'lax $.pages[*].blocks[*].text', silent => true) x
+    union all select jsonb_path_query(p_body, 'lax $.pages[*].title', silent => true)
+    union all select jsonb_path_query(p_body, 'lax $.case.q', silent => true)
+    union all select jsonb_path_query(p_body, 'lax $.case.options[*].text', silent => true)
+    union all select jsonb_path_query(p_body, 'lax $.protocol.how[*]', silent => true)
+    union all select jsonb_path_query(p_body, 'lax $.guide.see', silent => true)
+    union all select jsonb_path_query(p_body, 'lax $.guide.plain', silent => true)
+    union all select jsonb_path_query(p_body, 'lax $.pages[*].guide.see', silent => true)
+    union all select jsonb_path_query(p_body, 'lax $.pages[*].guide.plain', silent => true)) t $$;
 
 /* Ghi bản mới nếu khác bản mới nhất. Không bao giờ tự duyệt */
 create or replace function private.aca_put(p_by uuid, x jsonb, p_ord int) returns boolean

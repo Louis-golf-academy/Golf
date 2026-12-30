@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { Fragment, useCallback, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { PageView } from '../../components/PageView';
 import { GuideView, GuideVideos } from '../../components/academy/GuideView';
@@ -130,7 +130,11 @@ function Preview({ item }: { item: FullItem }) {
       {p && <Rules p={p} />}
       {!!guide && <GuideView guide={guide} />}
       {pages.map((pg, i) => (
-        <PageView key={i} page={pg} showTitle={pages.length > 1} lesson={SKILL_LESSON[item.skill]} />
+        <Fragment key={i}>
+          {!!pg.guide && <GuideView guide={pg.guide} />}
+          <PageView page={pg} showTitle={pages.length > 1} lesson={SKILL_LESSON[item.skill]} />
+          {!!pg.guide && <GuideVideos videos={pg.guide.videos} lesson={SKILL_LESSON[item.skill]} />}
+        </Fragment>
       ))}
       {!!guide && <GuideVideos videos={guide.videos} lesson={SKILL_LESSON[item.skill]} />}
       {item.rel.length > 0 && <Text style={ui.muted}>Bài liên quan: {item.rel.join(', ')}</Text>}

@@ -58,6 +58,8 @@ function Reader({ item, first }: { item: FullItem; first: number }) {
   const last = page >= pages.length - 1;
   const isCase = !!item.body.case;
   const guide = item.body.guide;
+  // Mỗi bài con có hình, lời diễn giải và video của riêng nó
+  const own = page > 0 ? pages[page]?.guide : undefined;
   const saved = !!marks[item.id]?.on;
 
   useEffect(() => {
@@ -107,15 +109,17 @@ function Reader({ item, first }: { item: FullItem; first: number }) {
         {isCase && !answered && !!guide && <SceneBefore guide={guide} />}
         {isCase && <CaseCard id={item.id} situation={item.summary} q={item.body.case!.q} options={item.body.case!.options} onAnswer={setAnswered} />}
         {page === 0 && !!guide && (!isCase || answered) && <GuideView guide={guide} />}
+        {!!own && <GuideView key={page} guide={own} />}
         {/* Lời giải chỉ hiện sau khi đã tự chọn */}
         {(!isCase || answered) && pages[page] && <PageView page={pages[page]} showTitle={pages.length > 1 && pages[page].title !== item.title} lesson={SKILL_LESSON[item.skill]} />}
         {(!isCase || answered) && page === 0 && !!guide && <GuideVideos videos={guide.videos} lesson={SKILL_LESSON[item.skill]} />}
+        {!!own && <GuideVideos videos={own.videos} lesson={SKILL_LESSON[item.skill]} />}
         {(!isCase || answered) && last && (
           <>
             {!!workshop && (
               <View>
                 <Section title="Xưởng thực hành" />
-                <ItemRow item={workshop} photo={false} />
+                <ItemRow item={workshop} />
               </View>
             )}
             {drills.length > 0 && (

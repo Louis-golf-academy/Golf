@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
-import type { Guide } from '../../lib/academy';
+import type { Guide, PageGuide } from '../../lib/academy';
 import { quietScene } from '../../lib/simScene.ts';
 import { colors, radius } from '../../lib/theme';
 import { Section, ui } from '../social/ui';
@@ -8,16 +8,21 @@ import { VideoCard } from '../VideoCard';
 import { SimFigure } from './SimFigure';
 
 /** Hình mô phỏng, câu chỉ chỗ cần nhìn và lời diễn giải dễ hiểu của một mục */
-export function GuideView({ guide }: { guide: Guide }) {
+export function GuideView({ guide }: { guide: PageGuide }) {
   return (
     <View style={{ gap: 10 }}>
-      <SimFigure sim={guide.sim} label={guide.see} />
-      <View style={st.row}>
-        <Ionicons name="eye-outline" size={20} color={colors.greenMid} style={{ marginTop: 2 }} />
-        <Text style={[ui.text, { flex: 1 }]}>{guide.see}</Text>
-      </View>
+      {!!guide.sim && <SimFigure sim={guide.sim} label={guide.see ?? 'Hình mô phỏng'} />}
+      {!!guide.see && (
+        <View style={st.row}>
+          <Ionicons name="eye-outline" size={20} color={colors.greenMid} style={{ marginTop: 2 }} />
+          <Text style={[ui.text, { flex: 1 }]}>{guide.see}</Text>
+        </View>
+      )}
       <View style={st.plain}>
-        <Text style={ui.gold}>NÓI DỄ HIỂU</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+          <Ionicons name="bulb" size={18} color="#FFD75A" />
+          <Text style={ui.gold}>NÓI DỄ HIỂU</Text>
+        </View>
         <Text style={st.text}>{guide.plain}</Text>
       </View>
     </View>

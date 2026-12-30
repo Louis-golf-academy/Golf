@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { STUB } from './social/db.mjs';
 import { applyReply, editSession, filterItems, mergeSessions, newSession, nextSteps } from '../src/lib/academyRules.ts';
-import { buildScene, flightOf, quietScene } from '../src/lib/simScene.ts';
+import { buildScene, flightOf, quietScene, thumbSvg } from '../src/lib/simScene.ts';
 import { setAt, textFields } from '../src/lib/contentText.ts';
 import { emptyProgress, mergeProgress } from '../src/lib/progressState.ts';
 import { breakTarget, convert, practiceResult, trackByHandicap } from '../src/lib/practiceRules.ts';
@@ -268,6 +268,14 @@ test('Hình mô phỏng: dựng được cảnh, đúng chiều cong và không 
   assert.ok(!q.shots && !q.dots && !q.zone && q.haz.length === 1);
   assert.deepEqual(q.ball, [0, 0]);
   assert.equal(quietScene(SIMS[1]), null);
+  // Ảnh nhỏ: vuông, không chữ, và không làm đổi nét vẽ của hình lớn
+  const before = JSON.stringify(SIMS.map(buildScene));
+  for (const s of SIMS) {
+    const t = thumbSvg(s);
+    if (!buildScene(s)) assert.equal(t, null);
+    else assert.ok(/^<svg [^>]*viewBox="[-\d.]+ [-\d.]+ (\d+) \1">/.test(t) && !/NaN|Infinity|undefined/.test(t), s.k);
+  }
+  assert.equal(JSON.stringify(SIMS.map(buildScene)), before);
   assert.deepEqual(textFields({ guide: { sim: { k: 'steps', items: ['x'], cases: [{ label: 'y' }] }, see: 'a', plain: 'b', videos: [] } }).map((f) => f.value), ['a', 'b']);
 });
 
@@ -281,13 +289,29 @@ test('AT-03 AT-04 file giáo trình thật', { skip: !file || !existsSync(file) 
   for (const i of list) for (const r of i.rel) assert.ok(ids.has(r) || /^N-(0[1-9]|1[0-2])$/.test(r), `${i.id} -> ${r}`);
   for (const s of list.filter((i) => i.type === 'session')) assert.ok(list.some((d) => d.type === 'drill' && d.parent === s.id), `${s.id} chưa có bài tập`);
   for (const c of list.filter((i) => i.type === 'case')) assert.ok(c.body.case.options.length >= 2 && c.body.case.options.length <= 4 && c.body.case.options.some((o) => o.v === 'good') && c.body.case.options.every((o) => o.why), c.id);
-  const [motion, figs] = ['motion', 'figures'].map((f) => readFileSync(new URL(`../src/content/${f}.ts`, import.meta.url), 'utf8'));
+  const [motion, figs, thumbs] = ['motion', 'figures', 'thumbs'].map((f) => readFileSync(new URL(`../src/content/${f}.ts`, import.meta.url), 'utf8'));
+  const glyphs = JSON.parse(readFileSync(new URL('../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/Ionicons.json', import.meta.url), 'utf8'));
   for (const { id, body: { guide: g, pages = [] } } of list) {
     assert.ok(g?.see && g.plain, `${id} chưa có diễn giải`);
     sceneOk(g.sim, id);
     if (g.sim.k === 'fig') assert.ok(motion.includes(`${g.sim.src}:`) || figs.includes(g.sim.src), `${id}: không có hình ${g.sim.src}`);
     assert.ok(g.videos.length || pages.some((p) => p.blocks.some((b) => b.t === 'video')), `${id} chưa có video`);
-    for (const v of g.videos) assert.match(v.url, /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
+    // Ảnh nhỏ trong danh sách
+    if (g.thumb.k === 'icon') assert.ok(g.thumb.n in glyphs, `${id}: không có biểu tượng ${g.thumb.n}`);
+    else if (g.thumb.k === 'pic') assert.ok(thumbs.includes(`  ${g.thumb.n}: require`), `${id}: không có ảnh nhỏ ${g.thumb.n}`);
+    else if (g.thumb.k !== 'fig') assert.ok(thumbSvg(g.thumb) && !/NaN|Infinity|undefined/.test(thumbSvg(g.thumb)), `${id}: ảnh nhỏ`);
+    // Từng bài con cũng phải có hình, diễn giải và video
+    pages.slice(1).forEach((p, i) => {
+      const has = (t) => p.blocks.some((b) => b.t === t);
+      assert.ok(p.guide?.sim || has('img'), `${id} phần ${i + 2} chưa có hình`);
+      assert.ok(p.guide?.videos.length || has('video'), `${id} phần ${i + 2} chưa có video`);
+      if (p.guide?.sim) {
+        sceneOk(p.guide.sim, `${id} phần ${i + 2}`);
+        assert.ok(p.guide.see, `${id} phần ${i + 2}`);
+        if (p.guide.sim.k === 'fig') assert.ok(motion.includes(`${p.guide.sim.src}:`) || figs.includes(p.guide.sim.src), id);
+      }
+    });
+    for (const v of [...g.videos, ...pages.flatMap((p) => p.guide?.videos ?? [])]) assert.match(v.url, /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
   }
   for (let n = 0; n < list.length; n += 20) await B('admin_content_import', { p_items: list.slice(n, n + 20), p_from: n });
   assert.equal((await A('academy_catalog')).items.filter((i) => i.type === 'tip').length, 0, 'nạp xong vẫn là bản nháp');
@@ -295,6 +319,12 @@ test('AT-03 AT-04 file giáo trình thật', { skip: !file || !existsSync(file) 
   const t = Date.now();
   const cat = await A('academy_catalog');
   assert.ok(JSON.stringify(cat).length < 400_000, `${JSON.stringify(cat).length}`);
+  assert.ok(cat.items.filter((i) => i.thumb).length > list.length - 5);
   assert.ok((await A('academy_search', { p_query: 'gate putting' })).length > 1);
+  // Tìm được cả chữ trong phần sau của bài, sau hình và video
+  for (const s of list.filter((i) => i.type === 'session').slice(0, 3)) {
+    const last = s.body.pages.at(-1).guide.plain.split(' ').slice(0, 6).join(' ');
+    assert.ok((await A('academy_search', { p_query: last })).some((r) => r.id === s.id), `${s.id}: ${last}`);
+  }
   assert.ok(Date.now() - t < 2000);
 });

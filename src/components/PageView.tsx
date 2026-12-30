@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import type { Block, Page } from '../content';
 import { redrawn } from '../content/figures';
@@ -19,6 +20,19 @@ export function PageView({ page, showTitle = true, lesson }: { page: Page; showT
     </View>
   );
 }
+
+/** Biểu tượng theo loại hộp, để lướt qua là biết hộp nói về gì */
+const ICONS: [RegExp, 'warning' | 'barbell' | 'checkbox' | 'key' | 'hand-left' | 'help-circle' | 'speedometer' | 'eye' | 'bulb'][] = [
+  [/AN TOÀN|CẢNH BÁO/, 'warning'],
+  [/TỰ KIỂM|KIỂM TRA|ĐẠT/, 'checkbox'],
+  [/CÂU HỎI|TÌNH HUỐNG/, 'help-circle'],
+  [/BÀI TẬP|TẬP/, 'barbell'],
+  [/GIỚI HẠN/, 'hand-left'],
+  [/ĐIỂM CẦN NẮM|GHI NHỚ/, 'key'],
+  [/KPI/, 'speedometer'],
+  [/QUAN SÁT|NHÌN/, 'eye'],
+];
+const calloutIcon = (label: string) => ICONS.find(([re]) => re.test(label.toLocaleUpperCase('vi')))?.[1] ?? 'bulb';
 
 function LinkedText({ text, links, style }: { text: string; links?: { text: string; url: string }[]; style: any }) {
   if (!links?.length) return <Text style={style}>{text}</Text>;
@@ -78,7 +92,12 @@ function BlockView({ b, first, lesson }: { b: Block; first: boolean; lesson?: nu
     case 'callout':
       return (
         <View style={[s.callout, /AN TOÀN/.test(b.label) && { backgroundColor: colors.warn, borderLeftColor: colors.gold }]}>
-          {!!b.label && <Text style={s.calloutLabel}>{b.label}</Text>}
+          {!!b.label && (
+            <View style={s.calloutHead}>
+              <Ionicons name={calloutIcon(b.label)} size={18} color={colors.greenMid} />
+              <Text style={[s.calloutLabel, { flex: 1 }]}>{b.label}</Text>
+            </View>
+          )}
           <Text style={s.calloutText}>{b.text}</Text>
         </View>
       );
@@ -137,7 +156,8 @@ export const s = StyleSheet.create({
   figure: { backgroundColor: colors.card, borderRadius: radius, padding: 10, marginVertical: 10, borderWidth: 1, borderColor: colors.line },
   caption: { fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 8 },
   callout: { backgroundColor: colors.greenSoft, borderLeftWidth: 4, borderLeftColor: colors.greenMid, padding: 14, borderRadius: 10, marginVertical: 10 },
-  calloutLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 1, color: colors.green, marginBottom: 4 },
+  calloutHead: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 4 },
+  calloutLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 1, color: colors.green },
   calloutText: { fontSize: 15, lineHeight: 22, color: colors.ink },
   table: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, overflow: 'hidden', marginVertical: 10, backgroundColor: colors.card },
   tr: { flexDirection: 'row', gap: 8, paddingHorizontal: 10, paddingVertical: 8 },

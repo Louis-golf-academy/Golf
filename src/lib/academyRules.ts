@@ -2,6 +2,7 @@
 import { practiceResult, trackLabel, type Protocol, type Result, type SessionData, type Track } from './practiceRules.ts';
 import type { Measured } from './ability.ts';
 import type { Mark } from './progressState.ts';
+import type { ThumbSim } from './simScene.ts';
 import { plain } from './text.ts';
 
 export type ItemType = 'session' | 'workshop' | 'mechanism' | 'expert' | 'diagnostic' | 'tip' | 'case' | 'drill';
@@ -19,6 +20,7 @@ export type Item = {
   locked: boolean;
   pages: number;
   protocol: Protocol | null;
+  thumb?: ThumbSim | null;
   /** Chỉ có ở trang duyệt */
   live?: number | null;
   suggested?: string[];
