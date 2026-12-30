@@ -9,6 +9,8 @@ import time
 from pathlib import Path
 
 PACKAGE = "com.louisgolf.foundations"
+GOOGLE = "Tiếp tục với Google|Continue with Google"
+CRASH = "App vừa gặp lỗi|Something went wrong. Your saved"
 apk, out = sys.argv[1], Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 
@@ -27,11 +29,12 @@ def shot(name):
 
 
 def wait_for(text, seconds=90):
+    """text là mẫu tìm kiếm: máy đặt tiếng Anh thì app tự hiện tiếng Anh"""
     end = time.time() + seconds
     xml = ""
     while time.time() < end:
         xml = screen()
-        if text in xml:
+        if re.search(text, xml):
             return xml
         time.sleep(2)
     seen = re.findall(r'(?:text|content-desc)="([^"]+)"', xml)
@@ -56,8 +59,29 @@ try:
     for _ in range(3):
         adb("shell", "am", "force-stop", PACKAGE)
         print(adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity").decode(), flush=True)
-        wait_for("Tiếp tục với Google")
+        wait_for(GOOGLE)
     shot("1-dang-nhap")
+
+    # Mở trang khác rồi quay lại, hai lần, và đổi ngôn ngữ. Lỗi chỉ có trên Android hay nằm ở bước chuyển trang
+    for label in ["Tiếng Việt", "English", "Tiếng Việt"]:
+        tap(nodes(wait_for(GOOGLE), 'content-desc="(Quốc gia và ngôn ngữ|Country and language)')[0])
+        xml = wait_for(f"Hoa Kỳ|United States|{CRASH}", 30)
+        shot(f"1-trang-ngon-ngu-{label[:2]}")
+        if re.search(CRASH, xml):
+            raise SystemExit("Mở trang ngôn ngữ thì app báo lỗi")
+        tap(nodes(xml, f'(text|content-desc)="[^"]*{label}')[0])
+        time.sleep(1)
+        apply = nodes(screen(), r'(text|content-desc)="(Áp dụng|Apply)"')[0]
+        if 'enabled="false"' in apply:
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        else:
+            tap(apply)
+        time.sleep(3)
+        xml = wait_for(f"{GOOGLE}|{CRASH}", 30)
+        if re.search(CRASH, xml):
+            raise SystemExit("Quay lại từ trang ngôn ngữ thì app báo lỗi")
+        print("Đã đổi sang", label, flush=True)
+    shot("1-quay-lai")
 
     for index, value in enumerate(["khong.ton.tai", "saimatkhau123"]):
         tap(nodes(screen(), r'class="android\.widget\.EditText"')[index])
@@ -69,7 +93,7 @@ try:
     shot("2-may-chu-tra-loi")
 
     # Đăng nhập Google: mở trình duyệt rồi giả lập đường về app với mã sai. App phải nhận mã và báo lỗi
-    tap(nodes(wait_for("Tiếp tục với Google"), "Tiếp tục với Google")[0])
+    tap(nodes(wait_for(GOOGLE), GOOGLE)[0])
     end = time.time() + 40
     while PACKAGE in screen() and time.time() < end:
         time.sleep(2)

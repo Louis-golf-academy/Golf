@@ -20,6 +20,11 @@ def adb(*args, check=True):
     return subprocess.run(["adb", *args], check=check, capture_output=True).stdout
 
 
+def screen():
+    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
+    return adb("shell", "cat", "/sdcard/ui.xml", check=False).decode("utf-8", "replace")
+
+
 def published():
     req = urllib.request.Request(URL, headers={"expo-platform": "android", "expo-runtime-version": runtime})
     with urllib.request.urlopen(req, timeout=30) as res:
@@ -54,9 +59,20 @@ try:
             break
     else:
         raise SystemExit(f"App không nhận bản mới. Đã chạy: {seen}")
-    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
-    if "Tiếp tục với Google" not in adb("shell", "cat", "/sdcard/ui.xml", check=False).decode("utf-8", "replace"):
+    if not re.search("Tiếp tục với Google|Continue with Google", screen()):
         raise SystemExit("App nhận bản mới nhưng không hiện màn hình đăng nhập")
+    # Mở một trang khác rồi quay lại: lỗi chỉ có trên Android hay nằm ở bước này
+    for step in ["mở trang ngôn ngữ", "quay lại"]:
+        if step == "quay lại":
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        else:
+            node = re.search(r'content-desc="(?:Quốc gia và ngôn ngữ|Country and language)[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen())
+            x1, y1, x2, y2 = map(int, node.groups())
+            adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+        time.sleep(6)
+        xml = screen()
+        if not re.search("Hoa Kỳ|United States" if step != "quay lại" else "Tiếp tục với Google|Continue with Google", xml):
+            raise SystemExit(f"Lỗi khi {step}: {re.findall(r'text=.([^>]+?). ', xml)[:6]}")
     print("OK: app tự nhận bản mới và mở bình thường")
 finally:
     (out / "man-hinh.png").write_bytes(adb("exec-out", "screencap", "-p"))

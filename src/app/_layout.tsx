@@ -112,7 +112,8 @@ function Screens({ signedIn }: { signedIn: boolean }) {
   return (
     <Stack
       screenOptions={({ navigation }) => ({
-        headerLeft: navigation.canGoBack() ? undefined : HomeButton,
+        // Phải là <HomeButton />: truyền thẳng HomeButton thì thư viện gọi nó như hàm thường, hook bên trong làm app Android văng khi mở trang khác
+        headerLeft: navigation.canGoBack() ? undefined : () => <HomeButton />,
         headerStyle: { backgroundColor: colors.green },
         headerTintColor: '#fff',
         headerTitleStyle: { fontWeight: '700' },
@@ -140,8 +141,6 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="reference" options={{ title: tr('Tra cứu') }} />
         <Stack.Screen name="ref/[key]" options={{ title: tr('Tra cứu') }} />
       </Stack.Protected>
-      {/* Mở được cả khi chưa đăng nhập */}
-      <Stack.Screen name="locale" options={{ title: tr('Quốc gia và ngôn ngữ') }} />
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="library" options={{ title: tr('Kho bài học') }} />
         <Stack.Screen name="study/[id]" options={{ title: '' }} />
@@ -173,6 +172,8 @@ function Screens({ signedIn }: { signedIn: boolean }) {
       <Stack.Protected guard={authEnabled && !signedIn}>
         <Stack.Screen name="sign-in" options={{ headerShown: false, title: tr('Đăng nhập') }} />
       </Stack.Protected>
+      {/* Mở được cả khi chưa đăng nhập. Để cuối: trang đầu tiên được phép mở là trang app hiện khi khởi động */}
+      <Stack.Screen name="locale" options={{ title: tr('Quốc gia và ngôn ngữ') }} />
     </Stack>
   );
 }
