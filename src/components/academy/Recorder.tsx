@@ -143,6 +143,8 @@ function Shots({ p, data, onChange }: Props) {
   const [guess, setGuess] = useState(false);
   const [why, setWhy] = useState('');
   const [skip, setSkip] = useState(false);
+  // Phần ít dùng thu gọn, để nút ghi luôn gần ô nhập khi đang tập
+  const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const add = () => {
@@ -181,16 +183,21 @@ function Shots({ p, data, onChange }: Props) {
             <Input label={`Lệch ngang (${UNIT[unit]}), không bắt buộc`} value={side} onChange={setSide} onDone={add} />
             <Pick options={['Lệch trái', 'Lệch phải']} value={left ? 'Lệch trái' : 'Lệch phải'} onPick={(v) => setLeft(v === 'Lệch trái')} />
           </View>
-          <View style={{ gap: 8 }}>
-            <Text style={ui.strong}>Điểm chạm bóng, không bắt buộc</Text>
-            <Pick options={[...STRIKES]} value={strike} onPick={(v) => setStrike(v === strike ? undefined : v)} />
-          </View>
-          <Input label="Gậy, không bắt buộc" value={club} onChange={setClub} words />
-          <Check on={guess} title="Carry này ước lượng bằng mắt" note="Vẫn được lưu, nhưng cả phiên sẽ không tính là đạt mức đo." onPress={() => setGuess(!guess)} />
-          <Check on={skip} title="Không tính cú này" onPress={() => setSkip(!skip)} />
-          {skip && <Input label="Lý do, ví dụ bóng hỏng hoặc bị người khác làm gián đoạn" value={why} onChange={setWhy} words />}
           <ErrorText text={error} />
           <Btn text="Ghi cú này" onPress={add} disabled={!carry.trim()} />
+          <Btn small quiet icon={more ? 'chevron-up' : 'chevron-down'} text="Điểm chạm, gậy, cú không tính" onPress={() => setMore(!more)} />
+          {more && (
+            <>
+              <View style={{ gap: 8 }}>
+                <Text style={ui.strong}>Điểm chạm bóng, không bắt buộc</Text>
+                <Pick options={[...STRIKES]} value={strike} onPick={(v) => setStrike(v === strike ? undefined : v)} />
+              </View>
+              <Input label="Gậy, không bắt buộc" value={club} onChange={setClub} words />
+              <Check on={guess} title="Carry này ước lượng bằng mắt" note="Vẫn được lưu, nhưng cả phiên sẽ không tính là đạt mức đo." onPress={() => setGuess(!guess)} />
+              <Check on={skip} title="Không tính cú này" onPress={() => setSkip(!skip)} />
+              {skip && <Input label="Lý do, ví dụ bóng hỏng hoặc bị người khác làm gián đoạn" value={why} onChange={setWhy} words />}
+            </>
+          )}
         </View>
       ) : (
         <Text style={[ui.strong, { textAlign: 'center' }]}>Đã ghi đủ. Bấm Hoàn thành để xem kết quả.</Text>

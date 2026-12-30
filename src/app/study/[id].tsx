@@ -23,6 +23,7 @@ export default function Study() {
   if (code === 'MEMBERS' || code === 'NOT_FOUND')
     return (
       <View style={st.center}>
+        <Stack.Screen options={{ title: meta ? itemLabel(meta) : 'Bài học' }} />
         <Ionicons name={code === 'MEMBERS' ? 'lock-closed' : 'document-outline'} size={40} color={colors.greenMid} />
         <Text style={[ui.head, { textAlign: 'center' }]}>{meta?.title ?? 'Không mở được bài này'}</Text>
         <Text style={[ui.text, { textAlign: 'center' }]}>{code === 'MEMBERS' ? 'Bài này dành cho thành viên. Hãy liên hệ học viện để mở. Kết quả và ghi chú cũ của bạn vẫn còn.' : 'Bài này đã được gỡ hoặc đang chờ duyệt lại.'}</Text>

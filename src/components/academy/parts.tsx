@@ -142,5 +142,5 @@ const st = StyleSheet.create({
   stepIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.greenSoft, alignItems: 'center', justifyContent: 'center' },
   unsent: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: '#8A5200' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, borderRadius: 25, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', paddingLeft: 16, paddingRight: 4 },
-  input: { flex: 1, minWidth: 0, height: 48, fontSize: 16, color: colors.ink },
+  input: { flex: 1, minWidth: 0, height: 48, fontSize: 16, color: colors.ink, outlineStyle: 'solid', outlineWidth: 0 },
 });

@@ -6,7 +6,7 @@ import { ItemRow, SessionRow, skillPhoto } from '../../components/academy/parts'
 import { Btn, Footer, Section, ui } from '../../components/social/ui';
 import { useAcademy } from '../../lib/academy';
 import { byNewest, itemLabel } from '../../lib/academyRules.ts';
-import { needText } from '../../lib/practiceRules.ts';
+import { needText, type Unit } from '../../lib/practiceRules.ts';
 import { colors } from '../../lib/theme';
 import { useGame } from '../../sim/SimProvider';
 
@@ -66,7 +66,7 @@ export default function Exercise() {
         )}
       </ScrollView>
       <Footer>
-        {open ? <Btn text="Tập tiếp phiên đang dở" onPress={() => go(open.id)} /> : <Btn icon={d.locked ? 'lock-closed' : undefined} disabled={d.locked} text={d.locked ? 'Dành cho thành viên' : p.mode === 'log' ? 'Bắt đầu ghi' : 'Bắt đầu tập'} onPress={() => go(start(d, unit === 'm' ? 'm' : 'yd'))} />}
+        {open ? <Btn text="Tập tiếp phiên đang dở" onPress={() => go(open.id)} /> : <Btn icon={d.locked ? 'lock-closed' : undefined} disabled={d.locked} text={d.locked ? 'Dành cho thành viên' : p.mode === 'log' ? 'Bắt đầu ghi' : 'Bắt đầu tập'} onPress={() => go(start(d, p.mode === 'shots' || p.unit === 'm' ? (p.unit as Unit) : unit === 'm' ? 'm' : 'yd'))} />}
       </Footer>
     </View>
   );

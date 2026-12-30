@@ -160,6 +160,19 @@ Cần tài khoản Supabase đã bật ở mục 8. Bảng dữ liệu nằm tro
 - **Kiểm tra**: `npm run test:social` chạy đúng `social.sql` trên một Postgres thu nhỏ.
 - **Google Play**: trong Play Console phải khai app có nội dung người dùng tạo, có báo cáo và chặn; cập nhật mục An toàn dữ liệu (tên hiển thị, bài chia sẻ).
 
+## 12. Giáo trình 5 cấp độ, bài tập có đo và duyệt nội dung
+Kho mã này công khai nên **không chứa giáo trình Break 100, 90, 80, Expert, tips và tình huống**. Nội dung nằm trong database, chỉ người đăng nhập đọc được mục đã duyệt. Đừng đưa file `content.json` của giáo trình lên GitHub.
+
+1. **SQL Editor**: dán toàn bộ `supabase/academy.sql`, bấm Run. Chạy lại nhiều lần không mất dữ liệu.
+2. **Nạp nội dung**: mở bản web bằng tài khoản quản trị, vào Học > Duyệt giáo trình (hoặc Tài khoản > Xem tài khoản đăng ký > Duyệt giáo trình), bấm **Nạp file giáo trình** và chọn file. Nạp lại file cũ không tạo bản trùng.
+3. **Duyệt**: mọi mục nạp vào đều chờ duyệt. Mở từng mục để đọc, sửa chữ, rồi bấm Duyệt; hoặc lọc theo cấp độ rồi duyệt cả nhóm. Chưa duyệt mục nào thì app giữ giao diện Học và Tập như cũ.
+
+- **Sửa mục đang dùng**: học viên vẫn thấy bản cũ cho tới khi bản sửa được duyệt. Phiên tập đã ghi giữ mức đạt của lúc tập.
+- **Phần Claude soạn thêm** (phương án tình huống, bài liên quan, cách đo bài tập) có bộ lọc riêng ở trang duyệt. Bài có khung "Cần bạn chốt" là chỗ hai phần của giáo trình ghi mức đạt khác nhau.
+- **Thành viên**: mặc định ai đăng nhập cũng xem được. Bật "Chỉ thành viên xem được từ Break 100 trở lên" ở trang duyệt, rồi mở hạn cho từng người ở trang Tài khoản đăng ký. Newbie luôn miễn phí. App chưa có thanh toán.
+- **Chấm kết quả**: máy chủ chấm từ số liệu từng cú (`private.practice_result`), `src/lib/practiceRules.ts` có bản giống hệt để hiện khi mất mạng. Sửa một bên phải sửa bên kia.
+- **Kiểm tra**: `npm run test:academy`. Thêm `ACADEMY_CONTENT=<đường dẫn content.json>` để kiểm cả file giáo trình thật.
+
 ## Cấu trúc mã
 - `src/app/` các màn hình (Expo Router): `(tabs)/index` Hôm nay, `(tabs)/learn` Học, `(tabs)/practice` Tập, `(tabs)/tactics` Chiến thuật, `setup` hồ sơ golfer, `drill/[id]` bài tự luyện, `news` Golf hôm nay, `videos` video học, `watch` xem video bản tin, `scores` bảng điểm, `golfer` thành tích golfer, `tournaments` lịch giải, `reference` Tra cứu, `(tabs)/progress` Tiến độ, `lesson/[id]` đọc bài, `ref/[key]` trang phụ lục.
 - `src/components/PageView.tsx` hiển thị đoạn văn, hình, bảng, khung ghi chú.

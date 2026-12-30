@@ -31,6 +31,8 @@ export function PracticeLibrary() {
   const [skill, setSkill] = useState('all');
   const [place, setPlace] = useState('all');
   const [time, setTime] = useState('999');
+  const [more, setMore] = useState(false);
+  const count = [skill !== 'all', place !== 'all', time !== '999'].filter(Boolean).length;
   const list = drills.filter((d) => (level === 'all' || d.levels.includes(level as never)) && (skill === 'all' || d.skill === skill) && (place === 'all' || placeOf(d.protocol!.place) === place) && d.protocol!.minutes <= Number(time));
   const clear = () => {
     setLevel('all');
@@ -41,9 +43,14 @@ export function PracticeLibrary() {
   return (
     <View>
       <Chips options={[{ key: 'all', label: 'Mọi cấp độ' }, ...levels.map((l) => ({ key: l.key as string, label: l.label }))]} value={level} onChange={setLevel} />
-      <Chips options={[{ key: 'all', label: 'Mọi kỹ năng' }, ...SKILL_NAMES.filter((s) => drills.some((d) => d.skill === s.key))]} value={skill} onChange={setSkill} />
-      <Chips options={PLACES} value={place} onChange={setPlace} />
-      <Chips options={TIMES} value={time} onChange={setTime} />
+      <Btn small quiet icon={more ? 'chevron-up' : 'options-outline'} text={more ? 'Thu gọn' : count ? `Lọc thêm, đang dùng ${count}` : 'Lọc theo kỹ năng, nơi tập, thời gian'} onPress={() => setMore(!more)} />
+      {more && (
+        <>
+          <Chips options={[{ key: 'all', label: 'Mọi kỹ năng' }, ...SKILL_NAMES.filter((s) => drills.some((d) => d.skill === s.key))]} value={skill} onChange={setSkill} />
+          <Chips options={PLACES} value={place} onChange={setPlace} />
+          <Chips options={TIMES} value={time} onChange={setTime} />
+        </>
+      )}
       <Text style={[ui.strong, { marginVertical: 8 }]}>{list.length} bài tập</Text>
       {list.map((d) => (
         <ItemRow key={d.id} item={d} />

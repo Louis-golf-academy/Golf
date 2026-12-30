@@ -1,5 +1,6 @@
 // Danh mục giáo trình 5 cấp độ, đồng bộ phiên tập và gợi ý học tiếp, hàm thuần (test: npm run test:academy).
 import { practiceResult, trackLabel, type Protocol, type Result, type SessionData, type Track } from './practiceRules.ts';
+import type { Measured } from './ability.ts';
 import type { Mark } from './progressState.ts';
 import { plain } from './text.ts';
 
@@ -157,6 +158,10 @@ export function mergeSessions(local: Sessions, remote: Session[]): Sessions {
   return out;
 }
 export const byNewest = (all: Sessions) => Object.values(all).filter((s) => s.status !== 'abandoned').sort((a, b) => b.started.localeCompare(a.started));
+
+/** Chỉ phiên đủ số lượt và có mức đạt mới tính vào hồ sơ năng lực */
+export const measuredOf = (all: Sessions): Measured[] =>
+  byNewest(all).flatMap((s) => (s.result?.hit !== undefined && s.result.n && (s.result.verdict === 'pass' || s.result.verdict === 'fail') ? [{ drill: s.drill, skill: s.skill, date: s.finished ?? s.started, hit: s.result.hit, of: s.result.n, ok: s.result.verdict === 'pass' }] : []));
 
 // ---------------------------------------------------------------- Gợi ý
 

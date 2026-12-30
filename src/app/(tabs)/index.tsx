@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 import { useMemo, useState, type ComponentProps } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTrack } from '../../components/academy/LearnHome';
+import { openStep, skillPhoto } from '../../components/academy/parts';
 import { NewsCard } from '../../components/NewsCard';
 import { NewsVideoCard } from '../../components/NewsVideoCard';
 import { Scoreboard } from '../../components/Scoreboard';
@@ -13,10 +15,13 @@ import { getLesson, lessons, niceTitle } from '../../content';
 import { remixNews, remixVideos, videoFront } from '../../content/live';
 import { lessonPhoto } from '../../content/photos';
 import { recentHoles } from '../../lib/ability';
+import { useAcademy } from '../../lib/academy';
+import { itemLabel, nextSteps } from '../../lib/academyRules.ts';
 import { alertsSupported } from '../../lib/alerts';
 import { authEnabled } from '../../lib/auth';
 import { hcpText, nextLesson, todayDrill } from '../../lib/coach';
 import { useLive } from '../../lib/live';
+import { trackLabel } from '../../lib/practiceRules.ts';
 import { useProgress } from '../../lib/progress';
 import { useSocial } from '../../lib/social';
 import { colors, radius } from '../../lib/theme';
@@ -100,7 +105,7 @@ function Me() {
   return (
     <Pressable onPress={() => router.push('/setup')} accessibilityRole="button" accessibilityHint="Mở để sửa hồ sơ" style={({ pressed }) => pressed && { opacity: 0.85 }}>
       <View style={st.stats}>
-        <Stat label="Handicap" value={handicap === null ? null : hcpText(handicap)} note={LEVELS[profile.level].label} />
+        <Stat label="Handicap" value={handicap === null ? null : hcpText(handicap)} note={profile.track === 'expert' ? trackLabel('expert') : LEVELS[profile.level].label} />
         <Stat label="Mục tiêu" value={goal === null ? null : hcpText(goal)} note={left === null ? 'Đặt mục tiêu' : left > 0 ? `Còn ${hcpText(left)} gậy` : 'Đã tới mục tiêu'} />
         <Stat label="Strategy IQ" value={holes.length ? String(totalsOf(holes, parOf).iq) : null} note={holes.length ? `${holes.length} hố gần nhất` : 'Chưa chơi hố nào'} gold />
       </View>
@@ -119,9 +124,15 @@ function Stat({ label, value, note, gold = false }: { label: string; value: stri
 }
 
 function LessonTile() {
-  const { last, lessonProgress, profile, scores } = useProgress();
+  const { last, lessonProgress, profile, scores, done, lastItem } = useProgress();
   const next = nextLesson(last, lessonProgress, profile, todayDrill(profile, scores).drill, lessons.length);
   const lesson = getLesson(next.lesson) ?? lessons[0];
+  const { items } = useAcademy();
+  const { track } = useTrack();
+  // Đã qua Newbie thì mở bài kế tiếp của cấp độ đang theo
+  const step = track === 'newbie' ? undefined : nextSteps(items, track, done, {}, lastItem).find((s) => s.kind === 'study');
+  const item = step && items.find((i) => i.id === step.id);
+  if (step && item) return <Tile image={skillPhoto(item.skill)} title={step.key === 'reading' ? 'Học tiếp' : 'Bài học kế tiếp'} text={`${itemLabel(item)}: ${item.title}`} onPress={() => openStep(step)} />;
   return (
     <Tile
       image={lessonPhoto(lesson.id)}

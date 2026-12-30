@@ -18,7 +18,7 @@ const VERDICTS: { v: CaseOption['v']; label: string }[] = [
   { v: 'ok', label: 'Cũng hợp lý' },
   { v: 'bad', label: 'Không nên' },
 ];
-const MADE: Record<string, string> = { options: 'câu hỏi và các phương án', rel: 'bài liên quan', protocol: 'cách ghi và mức đạt của bài tập' };
+const MADE: Record<string, string> = { scene: 'tình huống viết lại cho đủ dữ kiện', options: 'câu hỏi và các phương án', rel: 'bài liên quan', protocol: 'cách ghi và mức đạt của bài tập' };
 
 export default function Review() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -75,7 +75,7 @@ export default function Review() {
             <ErrorText text={error} />
             <View style={ui.card}>
               <Text style={ui.muted}>
-                {itemLabel(d)} · {d.levels.map(trackLabel).join(', ')} · {skillLabel(d.skill)}
+                {itemLabel(d)} · {['tip', 'case', 'diagnostic', 'mechanism'].includes(d.type) && d.levels.length ? `${d.levels.map(trackLabel).join(', ')} · ` : ''}{skillLabel(d.skill)}
               </Text>
               <Text style={ui.strong}>{d.live === d.v ? 'Đang dùng cho học viên' : d.live === null ? 'Chưa duyệt, học viên chưa thấy' : 'Bản sửa này chưa duyệt. Học viên vẫn thấy bản cũ'}</Text>
               {!!d.suggested?.length && <Text style={ui.text}>Phần Claude soạn thêm, không có trong giáo trình gốc: {d.suggested.map((s) => MADE[s] ?? s).join(', ')}.</Text>}

@@ -99,3 +99,11 @@ test('lục giác năng lực: chỉ tính trục có kết quả, so với 30 n
   assert.deepEqual([value(old, 'putt'), value(old, 'driver'), value(old, 'steady'), value(old, 'tactics')], [20, null, null, 60]);
   assert.equal(nextAxis(abilities({ ...s, 'iron-7': [at('2026-12-27', 9)] }, r, now)).axis.key, 'short');
 });
+
+test('phiên tập của giáo trình 5 cấp độ cũng tính vào hồ sơ năng lực', () => {
+  const now = new Date('2026-12-30T00:00:00Z');
+  const m = (drill, skill, date, hit, of, ok) => ({ drill, skill, date, hit, of, ok });
+  const list = [m('a', 'putt', '2026-12-29', 16, 20, true), m('a', 'putt', '2026-12-28', 8, 20, false), m('b', 'iron', '2026-12-27', 9, 18, false), m('c', 'tactics', '2026-12-26', 5, 5, true)];
+  const axes = Object.fromEntries(abilities({}, {}, now, list).map((a) => [a.key, a.value]));
+  assert.deepEqual([axes.putt, axes.approach, axes.driver, axes.tactics, axes.steady], [60, 50, null, null, null]);
+});

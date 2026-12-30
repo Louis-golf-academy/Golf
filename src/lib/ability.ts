@@ -4,6 +4,8 @@ import { totalsOf, type RoundResult } from '../sim/round.ts';
 import { passedBy } from './coach.ts';
 import type { ProgressState, Score } from './progressState.ts';
 
+/** Phiên tập có mức đạt của giáo trình 5 cấp độ. `skill` theo danh mục của giáo trình */
+export type Measured = { drill: string; skill: string; date: string; hit: number; of: number; ok: boolean };
 export type AxisKey = 'driver' | 'approach' | 'short' | 'putt' | 'steady' | 'tactics';
 export type Axis = { key: AxisKey; label: string; value: number | null };
 
@@ -14,6 +16,7 @@ const HOLES = 9; // số hố gần nhất để tính Chiến thuật
 const DAY = 86_400_000;
 export const BEFORE_DAYS = 30;
 
+const COURSE_SKILLS: Partial<Record<AxisKey, string[]>> = { driver: ['driver'], approach: ['approach', 'iron', 'wood'], short: ['short'], putt: ['putt'] };
 const SKILL_AXES: { key: AxisKey; label: string; skills: Skill[] }[] = [
   { key: 'driver', label: 'Driver', skills: ['driver'] },
   { key: 'approach', label: 'Approach', skills: ['iron', 'wood'] },
@@ -33,19 +36,26 @@ export const recentHoles = (rounds: Record<string, RoundResult>, limit = new Dat
   newest(Object.values(rounds).filter((r) => r.date <= limit)).flatMap((r) => r.holes).slice(0, HOLES);
 
 /** Năng lực tính tới thời điểm `until` */
-export function abilities(scores: ProgressState['scores'], rounds: Record<string, RoundResult>, until = new Date()): Axis[] {
+export function abilities(scores: ProgressState['scores'], rounds: Record<string, RoundResult>, until = new Date(), measured: Measured[] = []): Axis[] {
   const limit = until.toISOString();
   const logs = (id: string): Score[] => newest((scores[id] ?? []).filter((s) => s.date <= limit));
+
+  const course = newest(measured.filter((m) => m.date <= limit));
 
   const skill = SKILL_AXES.map(({ key, label }) => {
     const perDrill = axisDrills(key).flatMap((d) => {
       const last = logs(d.id).slice(0, LAST);
       return last.length ? [(100 * last.reduce((n, s) => n + s.hit / s.of, 0)) / last.length] : [];
     });
-    return { key, label, value: mean(perDrill) };
+    const mine = course.filter((m) => COURSE_SKILLS[key]?.includes(m.skill));
+    const perCourse = [...new Set(mine.map((m) => m.drill))].map((id) => {
+      const last = mine.filter((m) => m.drill === id).slice(0, LAST);
+      return (100 * last.reduce((n, m) => n + m.hit / m.of, 0)) / last.length;
+    });
+    return { key, label, value: mean([...perDrill, ...perCourse]) };
   });
 
-  const sessions = newest(DRILLS.filter((d) => d.skill).flatMap((d) => logs(d.id).map((s) => ({ date: s.date, ok: passedBy(d, s) })))).slice(0, STEADY_LAST);
+  const sessions = newest(DRILLS.filter((d) => d.skill).flatMap((d) => logs(d.id).map((s) => ({ date: s.date, ok: passedBy(d, s) }))).concat(course.map((m) => ({ date: m.date, ok: m.ok })))).slice(0, STEADY_LAST);
   const steady = sessions.length < STEADY_MIN ? null : mean(sessions.map((s) => (s.ok ? 100 : 0)));
 
   const holes = recentHoles(rounds, limit);
@@ -54,7 +64,7 @@ export function abilities(scores: ProgressState['scores'], rounds: Record<string
   return [...skill, { key: 'steady', label: 'Ổn định', value: steady }, { key: 'tactics', label: 'Chiến thuật', value: tactics }];
 }
 
-export const abilitiesBefore = (scores: ProgressState['scores'], rounds: Record<string, RoundResult>, now = new Date()) => abilities(scores, rounds, new Date(now.getTime() - BEFORE_DAYS * DAY));
+export const abilitiesBefore = (scores: ProgressState['scores'], rounds: Record<string, RoundResult>, now = new Date(), measured: Measured[] = []) => abilities(scores, rounds, new Date(now.getTime() - BEFORE_DAYS * DAY), measured);
 
 /** Việc nên làm tiếp: đo trục kỹ năng còn trống, đủ cả thì tập trục thấp nhất */
 export function nextAxis(axes: Axis[]): { axis: Axis; measured: boolean } {

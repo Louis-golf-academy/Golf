@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { videos } from '../../content';
 import { useAcademy } from '../../lib/academy';
@@ -30,18 +30,20 @@ export function LearnHome({ newbie }: { newbie: ReactNode }) {
   const { track, reason } = useTrack();
   const [chosen, setChosen] = useState<Track | null>(null);
   const level = chosen ?? track;
+  // Đưa cấp độ đang theo vào tầm nhìn
+  const row = useRef<ScrollViewInstance>(null);
   const steps = nextSteps(items, track, done, sessions, lastItem);
   const lessonsOf = (t: Track) => items.filter((i) => (i.type === 'session' || i.type === 'expert') && i.levels[0] === t);
   const list = lessonsOf(level);
   const count = (type: string) => items.filter((i) => i.type === type).length;
   const go = (type: string) => router.push({ pathname: '/library', params: { type } });
   const tiles: { icon: IconName; title: string; note: string; show: boolean; onPress: () => void }[] = [
-    { icon: 'build', title: 'Sửa lỗi', note: `${count('diagnostic')} lỗi thường gặp`, show: count('diagnostic') > 0, onPress: () => go('diagnostic') },
-    { icon: 'bulb', title: 'Tips', note: `${count('tip')} mẹo ngắn`, show: count('tip') > 0, onPress: () => go('tip') },
-    { icon: 'git-branch', title: 'Tình huống', note: `${count('case')} bài chọn cách đánh`, show: count('case') > 0, onPress: () => go('case') },
-    { icon: 'library', title: 'Chuyên luận', note: `${count('mechanism')} bài cơ chế swing`, show: count('mechanism') > 0, onPress: () => go('mechanism') },
-    { icon: 'play-circle', title: 'Video học', note: `Đã xem ${videos.filter((v) => watched[v.url]).length}/${videos.length}`, show: true, onPress: () => router.push('/videos') },
-    { icon: 'reader', title: 'Tra cứu', note: 'Setup, từ điển, nhật ký', show: true, onPress: () => router.push('/reference') },
+    { icon: 'build', title: 'Sửa lỗi', note: `${count('diagnostic')} lỗi`, show: count('diagnostic') > 0, onPress: () => go('diagnostic') },
+    { icon: 'bulb', title: 'Tips', note: `${count('tip')} mẹo`, show: count('tip') > 0, onPress: () => go('tip') },
+    { icon: 'git-branch', title: 'Tình huống', note: `${count('case')} bài`, show: count('case') > 0, onPress: () => go('case') },
+    { icon: 'library', title: 'Chuyên luận', note: `${count('mechanism')} bài`, show: count('mechanism') > 0, onPress: () => go('mechanism') },
+    { icon: 'play-circle', title: 'Video học', note: `${videos.filter((v) => watched[v.url]).length}/${videos.length}`, show: true, onPress: () => router.push('/videos') },
+    { icon: 'reader', title: 'Tra cứu', note: 'Từ điển', show: true, onPress: () => router.push('/reference') },
   ];
   const doneOf = (t: Track) => {
     if (t === 'newbie') return `${Math.round(totalProgress * 100)}% đã học`;
@@ -78,19 +80,17 @@ export function LearnHome({ newbie }: { newbie: ReactNode }) {
             .map((t) => (
               <Pressable key={t.title} onPress={t.onPress} accessibilityRole="button" style={({ pressed }) => [st.tile, pressed && { opacity: 0.8 }]}>
                 <Ionicons name={t.icon} size={24} color={colors.green} />
-                <View style={{ flex: 1 }}>
-                  <Text style={ui.strong}>{t.title}</Text>
-                  <Text style={ui.muted}>{t.note}</Text>
-                </View>
+                <Text style={[ui.strong, { textAlign: 'center' }]}>{t.title}</Text>
+                <Text style={ui.muted}>{t.note}</Text>
               </Pressable>
             ))}
         </View>
         <Section title="Năm cấp độ" />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {TRACKS.map((t) => {
             const on = t.key === level;
             return (
-              <Pressable key={t.key} onPress={() => setChosen(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[st.level, on && st.levelOn]}>
+              <Pressable key={t.key} onPress={() => setChosen(t.key)} onLayout={(e) => t.key === track && row.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 60), animated: false })} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[st.level, on && st.levelOn]}>
                 <Text style={[ui.strong, on && { color: '#fff' }]}>{t.label}</Text>
                 <Text style={[ui.muted, on && { color: '#D7EBDD' }]}>{doneOf(t.key)}</Text>
               </Pressable>
@@ -98,7 +98,7 @@ export function LearnHome({ newbie }: { newbie: ReactNode }) {
           })}
         </ScrollView>
         <Text style={ui.muted}>
-          {TRACKS.find((t) => t.key === level)!.sub}.{level === 'newbie' ? '' : ' Bạn mở được mọi cấp độ, không phải học hết cấp trước.'}
+          {TRACKS.find((t) => t.key === level)!.sub}.{level === 'newbie' || list.some((i) => i.locked) ? '' : ' Bạn mở được mọi cấp độ, không phải học hết cấp trước.'}
         </Text>
       </View>
       {level === 'newbie' ? (
@@ -132,7 +132,7 @@ const st = StyleSheet.create({
   changeText: { color: '#fff', fontSize: 15, fontWeight: '700', textDecorationLine: 'underline' },
   body: { paddingHorizontal: 16, paddingTop: 14, gap: 12, width: '100%', maxWidth: 860, alignSelf: 'center' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { flexGrow: 1, flexBasis: 150, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 72, backgroundColor: colors.card, borderRadius: radius, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, paddingVertical: 10 },
+  tile: { flexGrow: 1, flexBasis: 98, alignItems: 'center', gap: 2, minHeight: 92, backgroundColor: colors.card, borderRadius: radius, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 6, paddingVertical: 12 },
   level: { minWidth: 118, minHeight: 64, justifyContent: 'center', borderRadius: radius, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, paddingHorizontal: 14, paddingVertical: 8 },
   levelOn: { backgroundColor: colors.green, borderColor: colors.green },
 });

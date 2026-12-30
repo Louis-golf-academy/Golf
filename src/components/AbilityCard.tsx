@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { abilities, abilitiesBefore, axisDrills, BEFORE_DAYS, nextAxis, STEADY_MIN } from '../lib/ability';
 import { FOCUSES, hcpText } from '../lib/coach';
+import { useAcademy } from '../lib/academy';
+import { measuredOf } from '../lib/academyRules.ts';
 import { useProgress } from '../lib/progress';
 import { colors, radius } from '../lib/theme';
 import { LEVELS } from '../sim/config.ts';
@@ -14,10 +16,12 @@ import { openDrill } from './DrillRow';
 /** Hồ sơ năng lực: lục giác 6 trục, handicap và bài nên tập tiếp */
 export function AbilityCard() {
   const { scores, profile } = useProgress();
+  const { sessions } = useAcademy();
+  const course = useMemo(() => measuredOf(sessions), [sessions]);
   const { history } = useGame();
   const [rules, setRules] = useState(false);
-  const now = useMemo(() => abilities(scores, history), [scores, history]);
-  const before = useMemo(() => abilitiesBefore(scores, history), [scores, history]);
+  const now = useMemo(() => abilities(scores, history, undefined, course), [scores, history, course]);
+  const before = useMemo(() => abilitiesBefore(scores, history, undefined, course), [scores, history, course]);
   const { axis, measured } = nextAxis(now);
   const drills = axisDrills(axis.key);
   // Gợi ý bài chưa đo hoặc bài có tỷ lệ gần nhất thấp nhất trong nhóm

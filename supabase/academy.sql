@@ -155,7 +155,8 @@ begin
   if length(array_to_string(terms, '')) < 2 then return '[]'; end if;
   return (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'text', x.snip) order by x.ord), '[]') from (
     select r.id, i.ord, case when private.aca_open(me, r.levels) then
-      substr(r.words, greatest(1, strpos(split_part(r.plain, chr(10), 2), terms[1]) + strpos(r.plain, chr(10)) - 50), 130) end as snip
+      -- Từ đầu có trong thân bài thì cắt đoạn quanh nó, bắt đầu ở đầu một từ
+      (select regexp_replace(substr(b.body, greatest(1, b.at - 50), 130), case when b.at > 50 then '^\S*\s' else '^' end, '') from (select split_part(r.words, chr(10), 2) as body, strpos(split_part(r.plain, chr(10), 2), terms[1]) as at) b where b.at > 0) end as snip
     from private.content_items i join private.content_revisions r on r.id = i.id and r.version = i.live
     where not exists (select 1 from unnest(terms) w where strpos(split_part(r.plain, chr(10), 1), w) = 0 and strpos(split_part(r.plain, chr(10), 2), w) = 0)
     order by i.ord limit 100) x);
