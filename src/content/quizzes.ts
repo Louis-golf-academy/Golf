@@ -280,10 +280,10 @@ export const quizzes: Record<number, Question[]> = {
       get explain() { return tr('Tốc độ quyết định mức cong; chọn start line kết hợp tốc độ.'); },
     },
     {
-      get q() { return tr('Bài kiểm tra lag putt 9 bóng: mốc 3 m đạt khi dừng trong bán kính bao nhiêu?'); },
-      options: ['0,5 m', '1 m', '2 m'],
+      get q() { return tr('Bài kiểm tra lag putt 9 bóng: mốc 3 yard đạt khi dừng trong bán kính bao nhiêu?'); },
+      get options() { return [tr('0,5 yard'), '1 yard', tr('2 yard')]; },
       answer: 1,
-      get explain() { return tr('1 m ở mốc 3 m; 1,5 m ở mốc 6/9 m. Mục tiêu 5/9.'); },
+      get explain() { return tr('1 yard ở mốc 3 yard; 1,5 yard ở mốc 6/9 yard. Mục tiêu 5/9.'); },
     },
     {
       get q() { return tr('Bóng vô tình chạm cờ đã để trong hố khi putt. Có bị phạt không?'); },
