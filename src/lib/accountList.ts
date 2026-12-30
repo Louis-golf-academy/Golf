@@ -33,26 +33,29 @@ export function durationText(seconds: number) {
   return m % 60 ? `${h} giờ ${m % 60} phút` : `${h} giờ`;
 }
 
-/** Mở lướt qua dưới 10 giây thì chưa tính là đã dùng tính năng */
-const USED_SECONDS = 10;
-const usedFeatures = (u: Usage) => (Object.keys(FEATURES) as FeatureKey[]).filter((k) => (u.features[k] ?? 0) >= USED_SECONDS);
+/** Tính năng cần thấy cả thời gian ngắn, nên dưới một phút thì ghi giây */
+export const featureText = (seconds: number) => (seconds < 1 ? 'Chưa dùng' : seconds < 60 ? `${Math.floor(seconds)} giây` : durationText(seconds));
 
-/** Tính năng được dùng lâu nhất, của một người hoặc của tất cả */
-function topFeature(list: Usage[]) {
-  const total = (k: FeatureKey) => list.reduce((n, u) => n + (u.features[k] ?? 0), 0);
-  const best = (Object.keys(FEATURES) as FeatureKey[]).map((k) => ({ k, n: total(k) })).sort((a, b) => b.n - a.n)[0];
-  return best.n >= USED_SECONDS ? { name: FEATURES[best.k], time: durationText(best.n) } : null;
+export const OTHER_SCREENS = 'Trang Hôm nay và trang khác';
+export type FeatureTime = { key: FeatureKey | 'other'; name: string; seconds: number };
+
+/** Thời gian của mọi tính năng, lâu nhất trước; dòng cuối là phần còn lại nên cộng lại đúng bằng tổng */
+export function featureTimes(list: Usage[]): FeatureTime[] {
+  const times = (Object.keys(FEATURES) as FeatureKey[]).map((key) => ({ key, name: FEATURES[key] as string, seconds: list.reduce((n, u) => n + (u.features[key] ?? 0), 0) }));
+  const other = list.reduce((n, u) => n + u.seconds, 0) - times.reduce((n, t) => n + t.seconds, 0);
+  return [...times.sort((a, b) => b.seconds - a.seconds), { key: 'other', name: OTHER_SCREENS, seconds: Math.max(0, other) }];
 }
 
 /** Tổng quan đầu trang; giờ trung bình chỉ chia cho những người đã có số liệu */
 export function usageSummary(rows: AccountRow[]) {
   const list = rows.flatMap((a) => (a.usage ? [a.usage] : []));
-  const top = topFeature(list);
+  const features = featureTimes(list);
   return {
     users: rows.length,
     active: list.length,
     average: list.length ? durationText(list.reduce((n, u) => n + u.seconds, 0) / list.length) : null,
-    top,
+    top: features[0].seconds > 0 ? features[0] : null,
+    features,
   };
 }
 
@@ -60,17 +63,18 @@ export function usageSummary(rows: AccountRow[]) {
 export function usageStats(a: AccountRow, now = Date.now()) {
   const u = a.usage;
   if (!u) return null;
-  const top = topFeature([u]);
+  const features = featureTimes([u]);
+  const used = features.filter((t) => t.key !== 'other' && t.seconds > 0).length;
   const month = new Date(now + 7 * 3600 * 1000).getUTCMonth() + 1;
-  return [
+  const stats: { label: string; value: string; note?: string }[] = [
     { label: 'Phiên gần nhất', value: durationText(u.last_seconds), note: vnDateTime(u.last_started) },
     { label: 'Thời gian lũy kế', value: durationText(u.seconds) },
     { label: 'Tổng số phiên', value: `${u.sessions} phiên` },
     { label: `Trong tháng ${month}`, value: `${u.month} phiên` },
     { label: 'Số ngày đã dùng', value: `${u.days} ngày` },
-    { label: 'Số tính năng đã dùng', value: `${usedFeatures(u).length}/${Object.keys(FEATURES).length}` },
-    ...(top ? [{ label: 'Hay dùng nhất', value: top.name, note: top.time }] : []),
+    { label: 'Số tính năng đã dùng', value: `${used}/${Object.keys(FEATURES).length}` },
   ];
+  return { stats, features };
 }
 
 export function searchAccounts(rows: AccountRow[], q: string) {

@@ -114,7 +114,7 @@ Hãy xác minh đúng người trước khi đặt lại. Địa chỉ đuôi `.
 ```sql
 insert into private.admins (user_id) values ('<User UID>');
 ```
-Mỗi tài khoản có thời gian phiên gần nhất, thời gian lũy kế, tổng số phiên, số phiên trong tháng, số ngày, số tính năng đã dùng và tính năng hay dùng nhất (theo thời gian, từ 10 giây trở lên). Thêm màn hình mới thì xếp nó vào một tính năng trong `src/lib/features.ts`; thêm tính năng mới thì thêm cả tên vào `usage_beat`. App báo mỗi phút khi đang mở (`src/lib/usage.ts`, bảng `private.app_sessions`); rời app quá 30 phút rồi mở lại là phiên mới. Lần dùng khi mất mạng chỉ được cộng nếu có mạng lại trước khi tắt app.
+Mỗi tài khoản có thời gian phiên gần nhất, thời gian lũy kế, tổng số phiên, số phiên trong tháng, số ngày, số tính năng đã dùng và thời gian ở từng tính năng. Nút **Xuất Excel** tạo file có ba trang: từng user, từng tính năng, từng phiên. Trên web, file tải thẳng về máy; trên app Android, file đi qua kho riêng `admin-exports` của Supabase rồi mở link có hạn 5 phút. Thêm màn hình mới thì xếp nó vào một tính năng trong `src/lib/features.ts`; thêm tính năng mới thì thêm cả tên vào `usage_beat`. App báo mỗi phút khi đang mở (`src/lib/usage.ts`, bảng `private.app_sessions`); rời app quá 30 phút rồi mở lại là phiên mới. Lần dùng khi mất mạng chỉ được cộng nếu có mạng lại trước khi tắt app.
 
 Không ghi mã hay email thật vào mã nguồn, vì kho này công khai. Quản trị viên xóa tài khoản rồi tạo lại thì phải thêm lại.
 

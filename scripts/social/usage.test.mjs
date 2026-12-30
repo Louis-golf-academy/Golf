@@ -51,6 +51,8 @@ test('quản trị viên thấy số liệu, người khác thì không; xóa t�
     ($1, now() - interval '70 days', now() - interval '70 days', 600), ($1, now(), now(), 120)`, [b.id]);
   await db.query(`insert into private.app_features values ($1, 'learn', 90)`, [b.id]);
   await assert.rejects(b.rpc('admin_list_accounts'), /quản trị/);
+  await assert.rejects(b.rpc('admin_usage_sessions'), /quản trị/);
+  assert.deepEqual((await boss.rpc('admin_usage_sessions')).filter((x) => x.user_id === b.id).map((x) => x.seconds), [120, 600]);
   await assert.rejects(call('anon', null, 'usage_beat', { p_seconds: 1 }), /permission denied/);
   await assert.rejects(call('authenticated', null, 'usage_beat', { p_seconds: 1 }), /Chưa đăng nhập/);
   const list = await boss.rpc('admin_list_accounts');

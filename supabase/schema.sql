@@ -142,3 +142,32 @@ end;
 $$;
 revoke execute on function public.admin_list_accounts() from public, anon;
 grant execute on function public.admin_list_accounts() to authenticated;
+
+-- Từng phiên sử dụng, cho nút Xuất Excel; mới nhất trước
+create or replace function public.admin_usage_sessions() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Chỉ quản trị viên xem được thống kê sử dụng' using errcode = '42501';
+  end if;
+  return (
+    select coalesce(jsonb_agg(jsonb_build_object('user_id', a.user_id, 'started_at', a.started_at, 'last_at', a.last_at, 'seconds', a.seconds) order by a.last_at desc), '[]'::jsonb)
+    from (select * from private.app_sessions order by last_at desc limit 50000) a
+  );
+end;
+$$;
+revoke execute on function public.admin_usage_sessions() from public, anon;
+grant execute on function public.admin_usage_sessions() to authenticated;
+
+-- Kho riêng để app trên điện thoại tải file Excel về; mỗi quản trị viên chỉ đụng được thư mục của mình
+do $$
+begin
+  if to_regclass('storage.objects') is not null then
+    insert into storage.buckets (id, name, public, file_size_limit) values ('admin-exports', 'admin-exports', false, 20971520) on conflict (id) do nothing;
+    if not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'Quan tri vien xuat file') then
+      create policy "Quan tri vien xuat file" on storage.objects for all to authenticated
+        using (bucket_id = 'admin-exports' and (select public.is_admin()) and name like (select auth.uid())::text || '/%')
+        with check (bucket_id = 'admin-exports' and (select public.is_admin()) and name like (select auth.uid())::text || '/%');
+    end if;
+  end if;
+end $$;

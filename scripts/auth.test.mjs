@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { accountLabel, methodLabel, durationText, searchAccounts, usageStats, usageSummary, vnDateTime } from '../src/lib/accountList.ts';
+import { accountLabel, methodLabel, durationText, featureText, searchAccounts, usageStats, usageSummary, vnDateTime } from '../src/lib/accountList.ts';
 import { authMessage, passwordError, usernameError, usernameToEmail } from '../src/lib/authRules.ts';
 import { FEATURES, featureOf } from '../src/lib/features.ts';
+import { usageSheets, usageWorkbook } from '../src/lib/usageExport.ts';
+import { columnName } from '../src/lib/xlsx.ts';
 import { usageClock } from '../src/lib/usageClock.ts';
 import { emptyProgress, mergeProgress } from '../src/lib/progressState.ts';
 
@@ -65,20 +67,42 @@ test('danh sách tài khoản cho quản trị viên', () => {
   assert.equal(vnDateTime('2026-12-26T17:05:00Z'), '27/12/2026 00:05');
 });
 
+const usage = { sessions: 12, month: 8, days: 5, features: { learn: 600, tactics: 1800, news: 4 }, seconds: 12000, last_started: '2026-12-29T07:45:00Z', last_seconds: 1500 };
+
 test('số liệu sử dụng trên thẻ tài khoản', () => {
   assert.deepEqual([0, 59, 60, 3600, 12000].map(durationText), ['Dưới 1 phút', 'Dưới 1 phút', '1 phút', '1 giờ', '3 giờ 20 phút']);
   assert.equal(usageStats({ usage: null }), null);
   assert.equal(usageStats({}), null);
-  const usage = { sessions: 12, month: 8, days: 5, features: { learn: 600, tactics: 1800, news: 4 }, seconds: 12000, last_started: '2026-12-29T07:45:00Z', last_seconds: 1500 };
   // 18:00 UTC ngày 31/12 đã là tháng 1 ở Việt Nam
-  const s = usageStats({ usage }, Date.parse('2026-12-31T18:00:00Z'));
-  assert.deepEqual(s.map((x) => x.value), ['25 phút', '3 giờ 20 phút', '12 phiên', '8 phiên', '5 ngày', '2/10', 'Chiến thuật']);
-  assert.equal(s[0].note, '29/12/2026 14:45');
-  assert.equal(s[3].label, 'Trong tháng 1');
-  assert.equal(usageStats({ usage: { ...usage, features: {} } }).length, 6);
-  const other = { ...usage, seconds: 0, features: { learn: 3000 } };
-  assert.deepEqual(usageSummary([{ usage }, { usage: other }, { usage: null }]), { users: 3, active: 2, average: '1 giờ 40 phút', top: { name: 'Bài học', time: '1 giờ' } });
-  assert.deepEqual(usageSummary([{ usage: null }]), { users: 1, active: 0, average: null, top: null });
+  const { stats, features } = usageStats({ usage }, Date.parse('2026-12-31T18:00:00Z'));
+  assert.deepEqual(stats.map((x) => x.value), ['25 phút', '3 giờ 20 phút', '12 phiên', '8 phiên', '5 ngày', '3/10']);
+  assert.equal(stats[0].note, '29/12/2026 14:45');
+  assert.equal(stats[3].label, 'Trong tháng 1');
+  assert.deepEqual(features.slice(0, 3).map((t) => t.key), ['tactics', 'learn', 'news']);
+  assert.equal(features.length, 11);
+  assert.equal(features.reduce((n, t) => n + t.seconds, 0), usage.seconds);
+  assert.deepEqual([0, 4, 59, 60].map(featureText), ['Chưa dùng', '4 giây', '59 giây', '1 phút']);
+  const { features: all, ...sum } = usageSummary([{ usage }, { usage: { ...usage, seconds: 3000, features: { learn: 3000 } } }, { usage: null }]);
+  assert.deepEqual(sum, { users: 3, active: 2, average: '2 giờ 5 phút', top: { key: 'learn', name: 'Bài học', seconds: 3600 } });
+  assert.equal(all.at(-1).seconds, 12000 - 2404);
+  assert.equal(usageSummary([{ usage: null }]).top, null);
+});
+
+test('file Excel: ba trang, cột khớp tiêu đề, ngày theo giờ Việt Nam', () => {
+  const rows = [
+    { id: 'a', email: 'minh.golf@golf-louis.invalid', name: '=1+1 <Minh> & "Bạn"\u0001', provider: 'email', created_at: '2026-12-26T17:05:00Z', usage },
+    { id: 'b', email: 'lan@vidu.vn', name: 'Lan', provider: 'google', created_at: '2026-12-20T02:40:00Z', usage: null },
+  ];
+  const sheets = usageSheets(rows, [{ user_id: 'a', started_at: '2026-12-29T07:45:00Z', last_at: '2026-12-29T08:10:00Z', seconds: 1500 }, { user_id: 'da-xoa', started_at: '', last_at: '', seconds: 1 }]);
+  assert.deepEqual(sheets.map((s) => s.rows.length), [3, 12, 2]);
+  for (const s of sheets) for (const r of s.rows) assert.equal(r.length, s.widths.length);
+  const [head, first] = sheets[0].rows;
+  assert.equal(first[head.indexOf('Chiến thuật (phút)')], 30);
+  assert.equal(first[head.indexOf('Lũy kế (phút)')], 200);
+  const file = usageWorkbook(rows, [], '2026-12-30T18:00:00Z');
+  assert.equal(file.name, 'ALouisGolf-su-dung-2026-12-31.xlsx');
+  assert.deepEqual([...file.data.slice(0, 4)], [0x50, 0x4b, 3, 4]);
+  assert.deepEqual([0, 25, 26, 51, 52].map(columnName), ['A', 'Z', 'AA', 'AZ', 'BA']);
 });
 
 test('mọi màn hình đều được xếp vào một tính năng hoặc cố ý bỏ qua', async () => {

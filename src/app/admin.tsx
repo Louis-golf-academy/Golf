@@ -1,15 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { accountLabel, methodLabel, searchAccounts, usageStats, usageSummary, vnDateTime, type AccountRow } from '../lib/accountList';
-import { fetchAccounts } from '../lib/admin';
+import { accountLabel, methodLabel, searchAccounts, featureText, usageStats, usageSummary, vnDateTime, type FeatureTime, type AccountRow } from '../lib/accountList';
+import { fetchAccounts, fetchSessions } from '../lib/admin';
+import { saveXlsx } from '../lib/saveFile';
 import { colors, radius } from '../lib/theme';
+import { usageWorkbook } from '../lib/usageExport';
 
 export default function Admin() {
   const [rows, setRows] = useState<AccountRow[] | null>(null);
   const [error, setError] = useState<'denied' | 'failed' | null>(null);
   const [busy, setBusy] = useState(true);
   const [q, setQ] = useState('');
+  const [all, setAll] = useState(false);
 
   const load = useCallback(
     () =>
@@ -28,6 +31,21 @@ export default function Admin() {
   const reload = () => {
     setBusy(true);
     load();
+  };
+
+  const [saving, setSaving] = useState<'busy' | 'failed' | null>(null);
+  const exportExcel = async () => {
+    setSaving('busy');
+    try {
+      // Tải lại để file luôn có số liệu mới nhất
+      const [accounts, sessions] = await Promise.all([fetchAccounts(), fetchSessions()]);
+      setRows(accounts);
+      const file = usageWorkbook(accounts, sessions);
+      await saveXlsx(file.name, file.data);
+      setSaving(null);
+    } catch {
+      setSaving('failed');
+    }
   };
 
   const shown = useMemo(() => searchAccounts(rows ?? [], q), [rows, q]);
@@ -91,9 +109,23 @@ export default function Admin() {
             <View style={{ width: '100%' }}>
               <Text style={st.meta}>Tính năng hay dùng nhất</Text>
               <Text style={st.big}>{sum.top?.name ?? 'Chưa có'}</Text>
-              {!!sum.top && <Text style={st.meta}>Tổng {sum.top.time} của mọi người</Text>}
+              {!!sum.top && <Text style={st.meta}>Tổng {featureText(sum.top.seconds)} của mọi người</Text>}
             </View>
+            <Pressable onPress={() => setAll(!all)} style={st.more} accessibilityRole="button" accessibilityState={{ expanded: all }} aria-expanded={all}>
+              <Text style={st.moreText}>Thời gian từng tính năng, tất cả user</Text>
+              <Ionicons name={all ? 'chevron-up' : 'chevron-down'} size={18} color={colors.green} />
+            </Pressable>
+            {all && <Features list={sum.features} />}
           </View>
+          <Pressable onPress={exportExcel} disabled={saving === 'busy'} style={[st.button, st.export, saving === 'busy' && { opacity: 0.6 }]} accessibilityRole="button">
+            <Ionicons name="download-outline" size={20} color="#fff" />
+            <Text style={st.buttonText}>{saving === 'busy' ? 'Đang tạo file…' : 'Xuất Excel chi tiết sử dụng'}</Text>
+          </Pressable>
+          {saving === 'failed' && (
+            <Text style={st.error} accessibilityRole="alert">
+              Chưa xuất được file. Hãy kiểm tra mạng rồi thử lại.
+            </Text>
+          )}
           <TextInput style={st.search} value={q} onChangeText={setQ} placeholder="Tìm tên hoặc email…" placeholderTextColor={colors.muted} autoCapitalize="none" accessibilityLabel="Tìm tài khoản" />
           <Text style={st.meta}>Bấm vào tài khoản để xem chi tiết. Mới đăng ký xếp trước, theo giờ Việt Nam. Rời app quá 30 phút rồi mở lại được tính là phiên mới.</Text>
         </View>
@@ -104,11 +136,25 @@ export default function Admin() {
   );
 }
 
+/** Đủ mọi tính năng, kể cả chưa dùng, để thấy phần nào bị bỏ quên */
+function Features({ list }: { list: FeatureTime[] }) {
+  return (
+    <View style={{ width: '100%' }}>
+      {list.map((t) => (
+        <View key={t.key} style={st.feature}>
+          <Text style={[st.login, { flex: 1 }]}>{t.name}</Text>
+          <Text style={[st.time, t.seconds < 1 && { color: colors.muted, fontWeight: '400' }]}>{featureText(t.seconds)}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Thu gọn sẵn để danh sách dài vẫn dễ lướt, bấm vào mới hiện email và số liệu */
 function AccountCard({ item }: { item: AccountRow }) {
   const [open, setOpen] = useState(false);
   const { title, login } = accountLabel(item);
-  const stats = usageStats(item);
+  const usage = usageStats(item);
   return (
     <View style={st.card}>
       <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} style={st.top}>
@@ -123,16 +169,20 @@ function AccountCard({ item }: { item: AccountRow }) {
       {open && (
         <View style={st.detail}>
           {!!login && <Text style={st.login}>{login}</Text>}
-          {stats ? (
-            <View style={st.stats}>
-              {stats.map((s) => (
-                <View key={s.label} style={st.stat}>
-                  <Text style={st.meta}>{s.label}</Text>
-                  <Text style={st.value}>{s.value}</Text>
-                  {!!s.note && <Text style={st.meta}>{s.note}</Text>}
-                </View>
-              ))}
-            </View>
+          {usage ? (
+            <>
+              <View style={st.stats}>
+                {usage.stats.map((s) => (
+                  <View key={s.label} style={st.stat}>
+                    <Text style={st.meta}>{s.label}</Text>
+                    <Text style={st.value}>{s.value}</Text>
+                    {!!s.note && <Text style={st.meta}>{s.note}</Text>}
+                  </View>
+                ))}
+              </View>
+              <Text style={[st.moreText, { marginTop: 4 }]}>Thời gian từng tính năng</Text>
+              <Features list={usage.features} />
+            </>
           ) : (
             <Text style={st.meta}>Chưa có dữ liệu sử dụng</Text>
           )}
@@ -158,6 +208,11 @@ const st = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
   detail: { gap: 10, marginHorizontal: 14, paddingTop: 10, paddingBottom: 14, borderTopWidth: 1, borderTopColor: colors.line },
   stats: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },
+  export: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  more: { width: '100%', minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.line },
+  moreText: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: colors.green },
+  feature: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
+  time: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: colors.ink },
   summary: { flexDirection: 'row', flexWrap: 'wrap', padding: 14, rowGap: 12 },
   big: { fontSize: 20, lineHeight: 27, fontWeight: '800', color: colors.green },
   stat: { width: '50%', paddingRight: 8 },
