@@ -10,6 +10,7 @@ import { useLang } from '../i18n/useLang';
 import { useAcademy } from '../lib/academy';
 import { filterItems, itemLabel, type Catalog } from '../lib/academyRules.ts';
 import { confirmDestructive } from '../lib/confirm';
+import { importContent, readContentFile } from '../lib/contentImport.ts';
 import { coverage, l10nState, type L10nState, type Row } from '../lib/l10nAdmin.ts';
 import { canPick, pickText } from '../lib/pickFile';
 import { useAction, useLoad } from '../lib/social';
@@ -17,7 +18,6 @@ import { rpc, SocialError } from '../lib/socialApi';
 import { colors, radius } from '../lib/theme';
 
 const LOCALE = 'en';
-const CHUNK = 15;
 type Stats = { users: Record<string, number>; events: Record<string, number>; plays: Record<string, number> };
 type Loaded = { catalog: Catalog; enabled: boolean; rows: Record<string, Row>; stats: Stats };
 const load = async (): Promise<Loaded> => {
@@ -74,29 +74,10 @@ export default function AdminTranslations() {
     run(async () => {
       const text = await pickText();
       if (!text) return;
-      let file: { locale?: string; items?: unknown[] } | null = null;
-      try {
-        file = JSON.parse(text);
-      } catch {}
-      if (file?.locale !== LOCALE || !Array.isArray(file.items)) throw new SocialError('BAD_INPUT');
-      const all = file.items;
-      const got = { added: 0, same: 0, kept: 0, changed: [] as string[], unknown: [] as string[] };
-      for (let n = 0; n < all.length; n += CHUNK) {
-        setNote(tr('Đang nạp {0}/{1}…', n, all.length));
-        const r = await rpc<typeof got>('admin_l10n_import', { p_locale: LOCALE, p_items: all.slice(n, n + CHUNK) });
-        got.added += r.added;
-        got.same += r.same;
-        got.kept += r.kept;
-        got.changed.push(...r.changed);
-        got.unknown.push(...r.unknown);
-      }
-      const odd = [...got.changed, ...got.unknown];
-      setNote(
-        [
-          tr('Đã nạp {0} bản dịch mới, đang chờ duyệt. {1} mục không đổi, {2} mục giữ bản bạn đã sửa tay.', got.added, got.same, got.kept),
-          odd.length ? tr('{0} mục không khớp giáo trình trên máy chủ nên chưa nạp: {1}', odd.length, odd.slice(0, 12).join(', ') + (odd.length > 12 ? '…' : '')) : '',
-        ].filter(Boolean).join(' '),
-      );
+      setNote('');
+      const file = readContentFile(text);
+      if (!file) throw new SocialError('BAD_FILE');
+      setNote(await importContent(file, rpc, setNote));
       await reload();
     });
   const toggle = () => {

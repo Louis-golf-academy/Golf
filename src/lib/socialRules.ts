@@ -55,6 +55,7 @@ const ERRORS: Record<string, string> = {
   get REQUEST_GONE() { return tr('Lời mời này không còn hiệu lực.'); },
   get FRIENDS_FULL() { return tr('Danh sách bạn đã đầy (500 người).'); },
   get BAD_INPUT() { return tr('Thông tin chưa hợp lệ. Hãy kiểm tra lại.'); },
+  get BAD_FILE() { return tr('File này không phải giáo trình hay bản dịch. Hãy chọn file .json của giáo trình.'); },
   get BAD_SCORE() { return tr('Mỗi hố cần từ 1 đến 20 gậy, và nhập đủ các hố.'); },
   get BAD_TOTAL() { return tr('Tổng gậy không khớp với điểm từng hố.'); },
   get BAD_PLAYERS() { return tr('Chọn từ 1 đến 3 người bạn.'); },

@@ -9,6 +9,7 @@ import { STUB } from './social/db.mjs';
 import { reconcile, cleanPrefs, shownLang, suggest, DEFAULT_PREFS } from '../src/i18n/prefsRules.ts';
 import { checkTexts, textsOf, withTexts } from '../src/lib/l10nTexts.ts';
 import { coverage, l10nState, shown } from '../src/lib/l10nAdmin.ts';
+import { importContent, readContentFile } from '../src/lib/contentImport.ts';
 import { localize } from '../src/lib/academyRules.ts';
 import { embedUrl } from '../src/lib/embed.ts';
 import { balanceLocal, videoFront, LOCAL } from '../src/content/live/remix.ts';
@@ -250,4 +251,15 @@ test('Thành phần trên thanh tiêu đề được truyền dạng hàm trả 
   for (const f of files)
     for (const m of readFileSync(`src/app/${f}`, 'utf8').matchAll(/\b(?:headerLeft|headerRight|headerTitle|headerBackground|header):([^\n]*)/g))
       assert.doesNotMatch(m[1].replace(/<[A-Z]\w*/g, ''), /(?:^|[?:]\s*)\s*[A-Z]\w*\s*[,}\n]?$/, `${f}: ${m[0]}`);
+});
+
+test('nạp file: tự nhận ra giáo trình tiếng Việt hay bản dịch tiếng Anh', async () => {
+  assert.equal(readContentFile('\uFEFF[{"id":"a"}]').locale, 'vi');
+  const en = readContentFile(JSON.stringify({ locale: 'en', items: Array.from({ length: 16 }, (_, i) => ({ id: `N-${i}` })) }));
+  assert.equal(en.locale, 'en');
+  for (const bad of ['', 'x', 'null', '[]', '{}', '"a"', '{"locale":"ja","items":[{}]}', '{"locale":"en","items":[]}']) assert.equal(readContentFile(bad), null, bad);
+  const calls = [];
+  const note = await importContent(en, async (fn, args) => (calls.push([fn, args.p_locale, args.p_items.length]), { added: args.p_items.length, same: 0, kept: 0, changed: [], unknown: [] }), () => {});
+  assert.deepEqual(calls, [['admin_l10n_import', 'en', 15], ['admin_l10n_import', 'en', 1]]);
+  assert.match(note, /16/);
 });

@@ -8,6 +8,7 @@ import { Btn, Check, ErrorText, ui } from '../components/social/ui';
 import { useAcademy } from '../lib/academy';
 import { filterItems, itemLabel, TYPE_NAMES, type Catalog, type Item, type ItemType } from '../lib/academyRules.ts';
 import { confirmDestructive } from '../lib/confirm';
+import { importContent, readContentFile } from '../lib/contentImport.ts';
 import { canPick, pickText } from '../lib/pickFile';
 import { TRACKS } from '../lib/practiceRules.ts';
 import { useAction, useLoad } from '../lib/social';
@@ -17,7 +18,6 @@ import { tr } from '../i18n/core.ts';
 import { useLang } from '../i18n/useLang';
 
 const load = () => rpc<Catalog>('academy_catalog', { p_review: true });
-const CHUNK = 15;
 type State = 'draft' | 'changed' | 'live';
 export const stateOf = (i: Pick<Item, 'v' | 'live'>): State => (i.live == null ? 'draft' : i.live === i.v ? 'live' : 'changed');
 const STATES = [
@@ -65,19 +65,11 @@ export default function AdminContent() {
     run(async () => {
       const text = await pickText();
       if (!text) return;
-      let all: unknown;
-      try {
-        all = JSON.parse(text);
-      } catch {
-        all = null;
-      }
-      if (!Array.isArray(all)) throw new SocialError('BAD_INPUT');
-      let changed = 0;
-      for (let n = 0; n < all.length; n += CHUNK) {
-        setNote(tr('Đang nạp {0}/{1}…', n, all.length));
-        changed += await rpc<number>('admin_content_import', { p_items: all.slice(n, n + CHUNK), p_from: n });
-      }
-      setNote(tr('Đã nạp {0} mục, {1} mục mới hoặc có thay đổi. Tất cả đang chờ duyệt.', all.length, changed));
+      setNote('');
+      const file = readContentFile(text);
+      if (!file) throw new SocialError('BAD_FILE');
+      const done = await importContent(file, rpc, setNote);
+      setNote(file.locale === 'en' ? `${done} ${tr('Bấm "Bản dịch tiếng Anh" để xem và duyệt.')}` : done);
       await reload();
     });
 
