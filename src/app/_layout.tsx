@@ -112,7 +112,9 @@ function Screens({ signedIn }: { signedIn: boolean }) {
   return (
     <Stack
       screenOptions={({ navigation }) => ({
-        headerLeft: navigation.canGoBack() ? undefined : HomeButton,
+        // Phải là phần tử <HomeButton />: thanh tiêu đề gọi headerLeft như hàm thường, đưa thẳng HomeButton vào
+        // thì hook của nó chạy trong thanh tiêu đề và cả app lỗi khi nút này ẩn đi
+        headerLeft: navigation.canGoBack() ? undefined : () => <HomeButton />,
         headerStyle: { backgroundColor: colors.green },
         headerTintColor: '#fff',
         headerTitleStyle: { fontWeight: '700' },

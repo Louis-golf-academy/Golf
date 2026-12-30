@@ -55,7 +55,9 @@ try:
     else:
         raise SystemExit(f"App không nhận bản mới. Đã chạy: {seen}")
     adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
-    if "Tiếp tục với Google" not in adb("shell", "cat", "/sdcard/ui.xml", check=False).decode("utf-8", "replace"):
+    ui = adb("shell", "cat", "/sdcard/ui.xml", check=False).decode("utf-8", "replace")
+    # Máy ảo cài tiếng Anh nên app mở bằng tiếng Anh
+    if "Tiếp tục với Google" not in ui and "Continue with Google" not in ui:
         raise SystemExit("App nhận bản mới nhưng không hiện màn hình đăng nhập")
     print("OK: app tự nhận bản mới và mở bình thường")
 finally:
