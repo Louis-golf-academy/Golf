@@ -62,26 +62,31 @@ try:
         wait_for(GOOGLE)
     shot("1-dang-nhap")
 
-    # Mở trang khác rồi quay lại, hai lần, và đổi ngôn ngữ. Lỗi chỉ có trên Android hay nằm ở bước chuyển trang
-    for label in ["Tiếng Việt", "English", "Tiếng Việt"]:
+    # Mở trang khác rồi quay lại, và đổi ngôn ngữ: bấm một dòng là đổi ngay. Lỗi chỉ có trên Android hay nằm ở bước chuyển trang
+    for index, (label, button) in enumerate([("Việt Nam — Tiếng Việt", "Tiếp tục với Google"), ("Hoa Kỳ — English", "Continue with Google"), ("Việt Nam — English", "Continue with Google"), ("Việt Nam — Tiếng Việt", "Tiếp tục với Google")]):
         tap(nodes(wait_for(GOOGLE), 'content-desc="(Quốc gia và ngôn ngữ|Country and language)')[0])
-        xml = wait_for(f"Hoa Kỳ|United States|{CRASH}", 30)
-        shot(f"1-trang-ngon-ngu-{label[:2]}")
+        xml = wait_for(f"{label}|{CRASH}", 30)
+        shot(f"1-trang-ngon-ngu-{index}")
         if re.search(CRASH, xml):
             raise SystemExit("Mở trang ngôn ngữ thì app báo lỗi")
-        tap(nodes(xml, f'(text|content-desc)="[^"]*{label}')[0])
-        time.sleep(1)
-        apply = nodes(screen(), r'(text|content-desc)="(Áp dụng|Apply)"')[0]
-        if 'enabled="false"' in apply:
-            adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        else:
-            tap(apply)
+        tap(nodes(xml, f'(text|content-desc)="{label}"')[0])
         time.sleep(3)
-        xml = wait_for(f"{GOOGLE}|{CRASH}", 30)
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        xml = wait_for(f"{button}|{CRASH}", 30)
         if re.search(CRASH, xml):
             raise SystemExit("Quay lại từ trang ngôn ngữ thì app báo lỗi")
         print("Đã đổi sang", label, flush=True)
     shot("1-quay-lai")
+
+    # Link video được chia sẻ mở được khi chưa đăng nhập, rồi quay về trang đăng nhập
+    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "golflouis://watch/Wf0Yx5T49Zo", PACKAGE)
+    xml = wait_for(f"Mở trên YouTube|{CRASH}", 45)
+    shot("1-video-chia-se")
+    if re.search(CRASH, xml):
+        raise SystemExit("Mở video được chia sẻ thì app báo lỗi")
+    adb("shell", "am", "force-stop", PACKAGE)
+    adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity")
+    wait_for(GOOGLE)
 
     for index, value in enumerate(["khong.ton.tai", "saimatkhau123"]):
         tap(nodes(screen(), r'class="android\.widget\.EditText"')[index])
