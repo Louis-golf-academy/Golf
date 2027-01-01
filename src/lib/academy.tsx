@@ -1,12 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import type { Page } from '../content';
+import type { Question } from '../content/quizzes';
 import { applyReply, editSession, localize, mergeSessions, newSession, type CaseOption, type Catalog, type Item, type Overlay, type Session, type Sessions } from './academyRules.ts';
 import { useLang } from '../i18n/useLang';
 import { withTexts, type Texts } from './l10nTexts.ts';
-import { fullAccess } from './premiumRules.ts';
+import { fullAccess, isNewbieItem } from './premiumRules.ts';
 import type { Protocol, SessionData } from './practiceRules.ts';
 import type { Sim, ThumbSim } from './simScene.ts';
 import { SocialError, rpc, socialEnabled } from './socialApi';
@@ -16,7 +17,7 @@ import { track } from './track';
 export type Guide = { sim: Sim; see: string; plain: string; videos: { title: string; url: string; note?: string }[]; thumb?: ThumbSim };
 /** Phần thêm cho từng bài con. Bài đã có hình trong giáo trình thì không có `sim` */
 export type PageGuide = Omit<Guide, 'sim' | 'see' | 'thumb'> & { sim?: Sim; see?: string };
-export type ItemBody = { pages?: (Page & { guide?: PageGuide })[]; case?: { q: string; options: CaseOption[] }; protocol?: Protocol; guide?: Guide };
+export type ItemBody = { pages?: (Page & { guide?: PageGuide })[]; case?: { q: string; options: CaseOption[] }; protocol?: Protocol; guide?: Guide; /** Câu hỏi cuối buổi Newbie */ quiz?: Question[] };
 export type FullItem = Omit<Item, 'pages' | 'protocol' | 'clubs' | 'locked'> & { body: ItemBody; /** Đang hiện bản gốc vì chưa có bản dịch dùng được */ source?: boolean; log?: { v: number; action: 'approve' | 'withdraw'; reason: string; at: string }[] };
 
 type Ctx = {
@@ -206,6 +207,28 @@ export function AcademyProvider({ userId, children }: { userId: string | null; c
     [own, lang],
   );
 
+  /** Tải sẵn các buổi Newbie khi có quyền, để ra sân mất mạng vẫn đọc được như khi bài còn nằm trong app */
+  const full = !on ? true : catalog ? fullAccess(catalog) : asked ? false : null;
+  useEffect(() => {
+    if (!on || !full || Platform.OS === 'web') return;
+    let live = true;
+    (async () => {
+      for (const i of catalog?.items.filter((x) => isNewbieItem(x.id)) ?? []) {
+        const [old, texts] = await Promise.all([read<FullItem>(`${own}/item/${i.id}`), lang === 'vi' ? null : read<{ sv: number }>(`${own}/item-${lang}/${i.id}`)]);
+        if (!live) return;
+        if (old?.v === i.v && (lang === 'vi' || texts?.sv === i.v)) continue;
+        try {
+          await loadItem(i.id);
+        } catch {
+          return; // Mất mạng: lần mở app sau tải tiếp
+        }
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [on, full, catalog, own, lang, loadItem]);
+
   const start = useCallback(
     (shown: Item, unit: 'm' | 'yd') => {
       const id = Crypto.randomUUID();
@@ -224,16 +247,15 @@ export function AcademyProvider({ userId, children }: { userId: string | null; c
   }, [on, change]);
 
   const value = useMemo<Ctx>(() => {
-    const raw = catalog?.items ?? [];
+    const raw = (catalog?.items ?? []).filter((i) => !isNewbieItem(i.id));
     const items = lang === 'vi' ? raw : localize(raw, over.lang === lang ? over.texts : null);
     const byId = new Map(items.map((i) => [i.id, i]));
     const shown: Sessions = lang === 'vi' ? sessions : Object.fromEntries(Object.entries(sessions).map(([k, s]) => {
       const i = byId.get(s.drill);
       return [k, i && !i.source && i.v === s.v && i.protocol ? { ...s, title: i.title, protocol: i.protocol } : s];
     }));
-    const full = !on ? true : catalog ? fullAccess(catalog) : asked ? false : null;
     return { off: !items.length, catalog, full, items, byId, refresh, loadItem, sessions: shown, ready, start, edit, retry, clearSessions };
-  }, [on, asked, catalog, over, lang, sessions, ready, refresh, loadItem, start, edit, retry, clearSessions]);
+  }, [full, catalog, over, lang, sessions, ready, refresh, loadItem, start, edit, retry, clearSessions]);
   return <AcademyContext.Provider value={value}>{children}</AcademyContext.Provider>;
 }
 export function useAcademy() {

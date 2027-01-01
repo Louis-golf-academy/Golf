@@ -14,7 +14,7 @@ Trạng thái: **Sẵn sàng**, **Đang làm**, **Chờ duyệt** (chủ dự á
 | 1 | Quyền Free mới, kiểm tra ở máy chủ | 6, phụ lục A, AC04 | P0 | Duyệt phát hành |
 | 1 | Popup nâng cấp, chưa có giá và nút mua | 12, AC11 | P0 | Duyệt phát hành |
 | 1 | Đối soát danh mục gốc 480 với 388 mục đang có | 1, AC06 | P0 | Danh mục gốc |
-| 1 | Chuyển buổi Newbie 4 đến 12 từ mã nguồn lên máy chủ, để khóa thật chứ không chỉ khóa giao diện | 8 | P1 | Chủ dự án chọn có làm không |
+| 1 | Chuyển buổi Newbie 4 đến 12 từ mã nguồn lên máy chủ, để khóa thật chứ không chỉ khóa giao diện | 8 | P1 | Nạp và duyệt 2 file, rồi duyệt phát hành |
 | 2 | Gói, thanh toán web, trạng thái thuê bao, đối soát | 7, 8, AC04, AC05 | P0 | Giá còn lại, đơn vị thanh toán |
 | 2 | Quản trị khuyến mãi | 9, AC08 | P0 | Số kỳ và thời gian ưu đãi |
 | 2 | Mã giới thiệu đại lý | 10, AC09 | P0 | Mức giảm, hoa hồng |

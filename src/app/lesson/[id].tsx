@@ -1,52 +1,88 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageView } from '../../components/PageView';
 import { PracticeCard } from '../../components/PracticeCard';
 import { Quiz } from '../../components/Quiz';
-import { getLesson, isPlanPage, lessons, niceTitle, pageKey, pageLabel } from '../../content';
+import { getLesson, isPlanPage, lessons, niceTitle, pageKey, pageLabel, type Lesson } from '../../content';
 import { lessonPhoto } from '../../content/photos';
+import { quizzes, type Question } from '../../content/quizzes';
+import { SourceNote } from '../../components/academy/SourceNote';
+import { useAcademy, type FullItem } from '../../lib/academy';
 import { lessonPaywall, usePremium } from '../../lib/premium';
-import { FREE_LESSONS } from '../../lib/premiumRules.ts';
+import { FREE_LESSONS, newbieItem } from '../../lib/premiumRules.ts';
 import { LockedView } from '../../components/Locked';
 import { useProgress } from '../../lib/progress';
-import { Btn } from '../../components/social/ui';
-import { useSocial } from '../../lib/social';
+import { Btn, ui } from '../../components/social/ui';
+import { useLoad, useSocial } from '../../lib/social';
 import { colors, radius } from '../../lib/theme';
 import { tr } from '../../i18n/core.ts';
 import { useLang } from '../../i18n/useLang';
+
+type Shown = { lesson: Lesson; questions: Question[]; /** Mục trên máy chủ, để báo bản dịch thiếu hoặc sai */ from?: FullItem };
 
 export default function LessonScreen() {
   useLang();
   const params = useLocalSearchParams<{ id: string; page?: string }>();
   const id = Number(params.id);
   const lesson = getLesson(id);
+  const { full } = usePremium();
+  const item = newbieItem(id);
+
+  if (!lesson) return <Text style={{ padding: 20 }}>{tr('Không tìm thấy buổi học.')}</Text>;
+  const first = Number(params.page ?? 0) || 0;
+  if (!item) return <Reader key={id} first={first} lesson={lesson} questions={quizzes[id] ?? []} />;
+  if (full) return <FromServer key={id} id={item} first={first} lesson={lesson} />;
+  return (
+    <View style={{ flex: 1, justifyContent: 'center' }}>
+      <Stack.Screen options={{ title: tr('Buổi {0}', id) }} />
+      {full === null ? <ActivityIndicator size="large" color={colors.green} accessibilityLabel={tr('Đang tải')} /> : <Locked lesson={lesson} />}
+    </View>
+  );
+}
+
+const Locked = ({ lesson }: { lesson: Lesson }) => <LockedView about={lessonPaywall(lesson.id)} title={tr('Buổi {0} · {1}', lesson.id, niceTitle(lesson.title))} back="/learn" />;
+
+/** Buổi 4 đến 12: nội dung do máy chủ gửi khi tài khoản có quyền. Buổi đã tải vẫn mở được khi mất mạng */
+function FromServer({ id, first, lesson }: { id: string; first: number; lesson: Lesson }) {
+  const { loadItem } = useAcademy();
+  const load = useCallback(() => loadItem(id), [loadItem, id]);
+  const { data, error, code, loading, reload } = useLoad(load);
+  if (data?.body.pages?.length && code !== 'MEMBERS') return <Reader first={first} lesson={{ id: lesson.id, title: data.title, pages: data.body.pages }} questions={data.body.quiz ?? []} from={data} />;
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 14 }}>
+      <Stack.Screen options={{ title: tr('Buổi {0}', lesson.id) }} />
+      {code === 'MEMBERS' ? (
+        <Locked lesson={lesson} />
+      ) : loading ? (
+        <ActivityIndicator size="large" color={colors.green} accessibilityLabel={tr('Đang tải')} />
+      ) : (
+        <>
+          <Text style={[ui.text, { textAlign: 'center' }]}>{code === 'NOT_FOUND' || !error ? tr('Bài này đã được gỡ hoặc đang chờ duyệt lại.') : error}</Text>
+          <Btn text={tr('Thử lại')} onPress={reload} />
+        </>
+      )}
+    </View>
+  );
+}
+
+function Reader({ first, lesson, questions, from }: Shown & { first: number }) {
+  useLang();
+  const id = lesson.id;
   const insets = useSafeAreaInsets();
   const { done, toggleDone, setLast, notes, setNotes, quiz } = useProgress();
   const { off } = useSocial();
-  const [page, setPage] = useState(() => Math.min(Number(params.page ?? 0) || 0, lesson?.pages.length ?? 0));
+  const [page, setPage] = useState(() => Math.min(first, lesson.pages.length));
   const scrollRef = useRef<ScrollViewInstance>(null);
   const { full, openLesson } = usePremium();
-  const open = full || id <= FREE_LESSONS;
-  const known = !!lesson && open;
 
   useEffect(() => {
-    if (known) setLast(id, page);
+    setLast(id, page);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [known, id, page, setLast]);
-
-  if (!lesson) return <Text style={{ padding: 20 }}>{tr('Không tìm thấy buổi học.')}</Text>;
-
-  if (!open)
-    return (
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        <Stack.Screen options={{ title: tr('Buổi {0}', id) }} />
-        {full === null ? <ActivityIndicator size="large" color={colors.green} accessibilityLabel={tr('Đang tải')} /> : <LockedView about={lessonPaywall(id)} title={tr('Buổi {0} · {1}', id, niceTitle(lesson.title))} back="/learn" />}
-      </View>
-    );
+  }, [id, page, setLast]);
 
   const isQuiz = page === lesson.pages.length;
   const current = lesson.pages[Math.min(page, lesson.pages.length - 1)];
@@ -88,14 +124,15 @@ export default function LessonScreen() {
       </View>
 
       <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 18, paddingBottom: 24, width: '100%', maxWidth: 860, alignSelf: 'center' }}>
+        {from && <SourceNote id={from.id} version={from.v} source={from.source} />}
         {page === 0 && <Image source={lessonPhoto(id)} style={st.photo} contentFit="cover" />}
-        {isQuiz ? <Quiz key={id} lesson={id} /> : <PageView page={current} lesson={id} />}
+        {isQuiz ? <Quiz lesson={id} questions={questions} /> : <PageView page={current} lesson={id} />}
         {isQuiz && !off && lesson.pages.every((_, i) => done[pageKey(id, i)]) && (
           <View style={{ marginTop: 14 }}>
             <Btn quiet icon="share-social-outline" text={tr('Chia sẻ đã học xong buổi này')} onPress={() => router.push({ pathname: '/share', params: { kind: 'lesson', data: JSON.stringify({ lesson: id }) } })} />
           </View>
         )}
-        {isPlan && <PracticeCard lesson={id} />}
+        {isPlan && <PracticeCard of={lesson} />}
         {isPlan && (
           <View style={st.notes}>
             <Text style={st.notesTitle}>{tr('Ghi chú của bạn')}</Text>

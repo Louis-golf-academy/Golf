@@ -21,7 +21,7 @@ Trạng thái: **Đang chạy** là đã có trong app. **Định hướng** là
 | Hết hạn thì về Free, không xóa dữ liệu học, tập, túi gậy, bạn bè hay kết quả | Định hướng |
 | Tin tức, video YouTube công khai và chia sẻ video luôn miễn phí | Định hướng |
 | Không khóa quyền bảo vệ dữ liệu, quản lý gói, hỗ trợ | Định hướng |
-| Free mở Newbie buổi 1 đến 3; buổi 4 đến 12 thuộc Premium. Mới khóa ở giao diện, vì bài nằm sẵn trong app | Đã làm, chờ phát hành đợt 1 |
+| Free mở Newbie buổi 1 đến 3; buổi 4 đến 12 thuộc Premium. Máy chủ khóa: nội dung là mục N-04 đến N-12, app chỉ giữ tên bài và link video (video học vẫn xem tự do) | Đã làm, chờ phát hành đợt 1 |
 | Free mở 3 bài mẫu ở mỗi cấp Break 100, 90, 80, Expert; quản trị viên chỉnh ở trang duyệt từng mục (`free_ids` trong `academy.sql`) | Đã làm, chờ phát hành đợt 1 |
 | Free mở 1 bài tập cơ bản mỗi nhóm kỹ năng, và 1 bài nhanh mỗi nhóm (`FREE_QUICK` trong `premiumRules.ts`) | Đã làm, chờ phát hành đợt 1 |
 | Free chơi 3 hố đầu đường A một mình. Vòng 9 hố và các hố khác, tạo và nhận thách đấu thuộc Premium. Thách đấu do máy chủ kiểm tra | Đã làm, chờ phát hành đợt 1 |

@@ -19,8 +19,11 @@ test('mỗi buổi có bài đo, mã không trùng, mức đạt hợp lệ', ()
 });
 
 test('mức đạt khớp khung KPI của giáo trình', () => {
-  for (const d of DRILLS.filter((x) => !x.suggested)) {
-    const kpi = lessons.find((l) => l.id === d.lesson).pages.flatMap((p) => p.blocks).find((b) => b.t === 'callout' && /KPI/.test(b.label)).text;
+  // Buổi 4 đến 12 nằm trên máy chủ: kiểm khi có file riêng, NEWBIE_CONTENT=duong/dan/newbie-4-12.json
+  const file = process.env.NEWBIE_CONTENT;
+  const pages = Object.fromEntries(lessons.slice(0, 3).map((l) => [l.id, l.pages]).concat(file ? JSON.parse(readFileSync(file, 'utf8')).map((i) => [Number(i.id.slice(2)), i.body.pages]) : []));
+  for (const d of DRILLS.filter((x) => !x.suggested && pages[x.lesson])) {
+    const kpi = pages[d.lesson].flatMap((p) => p.blocks).find((b) => b.t === 'callout' && /KPI/.test(b.label)).text;
     // "6–7/10" và "5–6/10": lấy mức dưới
     assert.match(kpi, new RegExp(`(^|\\D)${d.target}(–\\d)?/${d.of}`), `${d.id}: ${kpi}`);
   }

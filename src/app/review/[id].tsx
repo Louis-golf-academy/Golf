@@ -8,6 +8,7 @@ import { Btn, Check, ErrorText, LoadPage, ui } from '../../components/social/ui'
 import { useAcademy, type FullItem } from '../../lib/academy';
 import { itemLabel, SKILL_LESSON, skillLabel, type CaseOption } from '../../lib/academyRules.ts';
 import { setAt, textFields } from '../../lib/contentText.ts';
+import { isNewbieItem } from '../../lib/premiumRules.ts';
 import { needText, trackLabel, type Protocol } from '../../lib/practiceRules.ts';
 import { useAction, useLoad } from '../../lib/social';
 import { rpc } from '../../lib/socialApi';
@@ -84,7 +85,7 @@ export default function Review() {
               <Text style={ui.strong}>{d.live === d.v ? tr('Đang dùng cho học viên') : d.live === null ? tr('Chưa duyệt, học viên chưa thấy') : tr('Bản sửa này chưa duyệt. Học viên vẫn thấy bản cũ')}</Text>
               {!!d.suggested?.length && <Text style={ui.text}>{tr('Phần Claude soạn thêm, không có trong giáo trình gốc: {0}.', d.suggested.map((s) => MADE[s] ?? s).join(', '))}</Text>}
             </View>
-            {!draft && d.free !== undefined && (
+            {!draft && d.free !== undefined && !isNewbieItem(d.id) && (
               <View style={ui.card}>
                 <Check
                   on={d.free}
@@ -126,7 +127,7 @@ export default function Review() {
 
 export function Preview({ item }: { item: FullItem }) {
   useLang();
-  const { case: c, protocol: p, guide, pages = [] } = item.body;
+  const { case: c, protocol: p, guide, pages = [], quiz = [] } = item.body;
   return (
     <>
       <Text style={ui.big}>{item.title}</Text>
@@ -153,6 +154,15 @@ export function Preview({ item }: { item: FullItem }) {
         </Fragment>
       ))}
       {!!guide && <GuideVideos videos={guide.videos} lesson={SKILL_LESSON[item.skill]} />}
+      {quiz.map((q, i) => (
+        <View key={i} style={ui.card}>
+          <Text style={ui.strong}>{i + 1}. {q.q}</Text>
+          {q.options.map((o, j) => (
+            <Text key={j} style={[ui.text, j === q.answer && { color: colors.greenMid, fontWeight: '700' }]}>{j === q.answer ? '✓ ' : '• '}{o}</Text>
+          ))}
+          <Text style={ui.muted}>{q.explain}</Text>
+        </View>
+      ))}
       {item.rel.length > 0 && <Text style={ui.muted}>{tr('Bài liên quan: {0}', item.rel.join(', '))}</Text>}
     </>
   );

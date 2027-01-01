@@ -112,10 +112,13 @@ function Course() {
               {lessonLocked(l.id) && <LockTag />}
               <Ionicons name={s === 'passed' ? 'trophy' : s === 'trying' ? 'barbell' : 'ellipse-outline'} size={20} color={s === 'passed' ? colors.gold : s === 'trying' ? '#B9770E' : colors.muted} />
             </View>
-            <Text style={st.kpi} numberOfLines={3}>
-              {p.kpi}
-            </Text>
-            <Text style={st.meta}>{tr('{0} · Tự luyện {1}/{2} · {3}', s === 'passed' ? tr('KPI đạt') : s === 'trying' ? tr('KPI đang luyện') : tr('Chưa đo KPI'), doneDrills, p.drills.length, q ? tr('Kiểm tra {0}/{1}{2}', q.best, q.total, q.best >= PASS_SCORE ? tr(', đạt') : '') : tr('Chưa làm kiểm tra'))}</Text>
+            {/* Buổi nằm trên máy chủ: KPI và checklist hiện trong buổi học */}
+            {!!p.kpi && (
+              <Text style={st.kpi} numberOfLines={3}>
+                {p.kpi}
+              </Text>
+            )}
+            <Text style={st.meta}>{tr('{0} · Tự luyện {1} · {2}', s === 'passed' ? tr('KPI đạt') : s === 'trying' ? tr('KPI đang luyện') : tr('Chưa đo KPI'), p.drills.length ? `${doneDrills}/${p.drills.length}` : doneDrills, q ? tr('Kiểm tra {0}/{1}{2}', q.best, q.total, q.best >= PASS_SCORE ? tr(', đạt') : '') : tr('Chưa làm kiểm tra'))}</Text>
           </Pressable>
         );
       })}

@@ -6,7 +6,7 @@ Tra bảng này để biết mở file nào, thay vì đọc cả kho. Màn hìn
 | Module | Màn hình (`src/app/`) | Logic và giao diện | Dữ liệu, máy chủ | Kiểm thử |
 | --- | --- | --- | --- | --- |
 | Hôm nay, hồ sơ golfer | `(tabs)/index`, `setup` | `lib/coach.ts`, `components/TodayCard` | `content/drills.ts` | `test:coach` |
-| Học, khóa Newbie | `(tabs)/learn`, `lesson/[id]`, `library`, `reference`, `ref/[key]`, `credits` | `components/PageView`, `Quiz`, `ZoomImage` | `content/content.json`, `quizzes.ts`, `figures.ts` (5) | `test:l10n` |
+| Học, khóa Newbie | `(tabs)/learn`, `lesson/[id]`, `library`, `reference`, `ref/[key]`, `credits` | `components/PageView`, `Quiz`, `ZoomImage` | `content/content.json`, `quizzes.ts` (buổi 1 đến 3); buổi 4 đến 12 là mục N-04 đến N-12 trong `content_items`, tải bằng `loadItem`, `figures.ts` (5) | `test:l10n`, `test:academy` |
 | Học, Break 100 đến Expert (12) | `(tabs)/learn`, `study/[id]` | `lib/academy.tsx`, `academyRules.ts`, `components/academy/` | `supabase/academy.sql`, nội dung ở database | `test:academy` |
 | Hình mô phỏng trong bài | | `lib/simScene.ts`, `components/academy/SimFigure` | `content/motion.ts`, `thumbs.ts` | `test:academy` |
 | Tập | `(tabs)/practice`, `drill/[id]`, `exercise/[id]`, `session/[id]` | `lib/practiceRules.ts`, `components/academy/Recorder`, `PracticeCard`, `DrillCounter` | `content/drills.ts`, `supabase/academy.sql` | `test:academy`, `test:coach` |

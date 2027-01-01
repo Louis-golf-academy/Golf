@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { getLesson, getPractice } from '../content';
+import { getPractice, type Lesson } from '../content';
 import { drillOf, lessonChecks, lessonDrills } from '../content/drills';
 import { kpiStatus, passedBy } from '../lib/coach';
 import { useProgress } from '../lib/progress';
@@ -13,10 +13,10 @@ import { useLang } from '../i18n/useLang';
 const fmt = (iso: string) => dateOf(new Date(iso));
 
 /** Checklist tự luyện, và KPI nhập bằng số: app tự so với mức đạt */
-export function PracticeCard({ lesson }: { lesson: number }) {
+export function PracticeCard({ of }: { of: Lesson }) {
   useLang();
-  const l = getLesson(lesson);
-  const practice = l ? getPractice(l) : null;
+  const lesson = of.id;
+  const practice = getPractice(of);
   const { ready, drills, toggleDrill, resetDrills, kpi, scores, checks, addScore, toggleCheck } = useProgress();
   const [draft, setDraft] = useState<Record<string, number>>({});
   if (!practice) return null;

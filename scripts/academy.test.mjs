@@ -9,7 +9,7 @@ import { applyReply, editSession, filterItems, mergeSessions, newSession, nextSt
 import { buildScene, flightOf, quietScene, thumbSvg } from '../src/lib/simScene.ts';
 import { setAt, textFields } from '../src/lib/contentText.ts';
 import { emptyProgress, mergeProgress } from '../src/lib/progressState.ts';
-import { COMPARE, BENEFITS, FREE_HOLES, FREE_LESSONS, FREE_QUICK, fullAccess } from '../src/lib/premiumRules.ts';
+import { COMPARE, BENEFITS, FREE_HOLES, FREE_LESSONS, FREE_QUICK, fullAccess, isNewbieItem, newbieItem } from '../src/lib/premiumRules.ts';
 import { holeOf } from '../src/sim/holes.ts';
 import { DRILLS, SKILLS } from '../src/content/drills.ts';
 import { breakTarget, convert, practiceResult, trackByHandicap } from '../src/lib/practiceRules.ts';
@@ -363,6 +363,37 @@ test('Hình mô phỏng: dựng được cảnh, đúng chiều cong và không 
   }
   assert.equal(JSON.stringify(SIMS.map(buildScene)), before);
   assert.deepEqual(textFields({ guide: { sim: { k: 'steps', items: ['x'], cases: [{ label: 'y' }] }, see: 'a', plain: 'b', videos: [] } }).map((f) => f.value), ['a', 'b']);
+});
+
+test('Buổi Newbie 4 đến 12: app chỉ còn tên bài và link video, nội dung do máy chủ giữ', async () => {
+  const src = (f) => readFileSync(new URL(`../src/content/${f}`, import.meta.url), 'utf8');
+  const { lessons } = JSON.parse(src('content.json'));
+  const { quizzes } = await import('../src/content/quizzes.ts');
+  // Số buổi và số trang giữ nguyên, vì tiến độ đã lưu dùng mã "buổi-trang"
+  assert.deepEqual(lessons.map((l) => [l.id, l.pages.length]), Array.from({ length: 12 }, (_, i) => [i + 1, 5]));
+  for (const l of lessons) {
+    const kinds = new Set(l.pages.flatMap((p) => p.blocks.map((b) => b.t)));
+    if (l.id <= FREE_LESSONS) { assert.ok(kinds.has('p')); assert.equal(quizzes[l.id].length, 4); assert.equal(newbieItem(l.id), null); continue; }
+    assert.deepEqual([...kinds], ['video'], `buổi ${l.id} còn nội dung trong kho mã công khai`);
+    assert.equal(quizzes[l.id], undefined);
+    assert.ok(isNewbieItem(newbieItem(l.id)));
+  }
+  assert.ok(!isNewbieItem('B90-04') && !isNewbieItem('T004'));
+
+  const item = { id: 'N-04', type: 'session', levels: ['newbie'], skill: 'swing', title: 'HALF SWING', summary: '', rel: [], body: { ...page('Chỉ thành viên đọc được'), quiz: [{ q: 'Câu hỏi?', options: ['Một', 'Hai'], answer: 1, explain: 'Vì thế' }] } };
+  await B('admin_content_import', { p_items: [item], p_from: 0 });
+  await B('admin_content_approve', { p_items: [{ id: 'N-04', v: 1 }] });
+  await db.query('update private.academy_flags set members_only = true, free_ids = default');
+  await db.query('delete from private.academy_members');
+  await assert.rejects(call('anon', null, 'academy_item', { p_id: 'N-04' }), /permission denied/);
+  await assert.rejects(C('academy_item', { p_id: 'N-04' }), code('MEMBERS'));
+  assert.equal(await C('l10n_item', { p_id: 'N-04', p_locale: 'en' }), null);
+  assert.ok(!JSON.stringify([await C('academy_catalog'), await C('academy_search', { p_query: 'thanh vien doc' })]).includes('Chỉ thành viên'));
+  assert.equal((await B('academy_item', { p_id: 'N-04' })).body.quiz[0].answer, 1);
+  await db.query("insert into private.academy_members (user_id, expires_at) values ($1, now() + interval '1 day')", [binh]);
+  assert.deepEqual((await C('academy_item', { p_id: 'N-04' })).body, item.body);
+  await db.query("update private.academy_members set expires_at = now() - interval '1 minute' where user_id = $1", [binh]);
+  await assert.rejects(C('academy_item', { p_id: 'N-04' }), code('MEMBERS'));
 });
 
 // File nội dung thật là riêng tư, chỉ kiểm khi có trên máy: ACADEMY_CONTENT=duong/dan/content.json

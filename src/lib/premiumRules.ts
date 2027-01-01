@@ -1,10 +1,15 @@
 // Quyền Free và Premium ở phía app, hàm thuần (test: npm run test:academy).
-// Giáo trình 5 cấp độ và thách đấu do máy chủ khóa. 12 buổi Newbie, bài nhanh và sân 2D nằm sẵn trong app, nên ở đó chỉ là khóa giao diện.
+// Giáo trình 5 cấp độ và thách đấu do máy chủ khóa. Buổi Newbie 4 đến 12 cũng vậy: app chỉ giữ tên buổi, tên bài và link video, phần còn lại là mục N-04 đến N-12 trên máy chủ.
+// Bài nhanh và sân 2D nằm sẵn trong app, nên ở đó chỉ là khóa giao diện.
 import type { Catalog } from './academyRules.ts';
 import { tr } from '../i18n/core.ts';
 
 /** Buổi Newbie mở miễn phí: từ 1 đến số này */
 export const FREE_LESSONS = 3;
+/** Mã trên máy chủ của buổi Newbie không nằm sẵn trong app; null là buổi có sẵn */
+export const newbieItem = (lesson: number) => (lesson > FREE_LESSONS ? `N-${String(lesson).padStart(2, '0')}` : null);
+/** Các mục này hiện ở khóa Newbie, không đếm và không liệt kê cùng giáo trình 5 cấp độ */
+export const isNewbieItem = (id: string) => /^N-\d\d$/.test(id);
 /** Một bài nhanh cho mỗi nhóm kỹ năng */
 export const FREE_QUICK = ['setup', 'short-iron', 'hybrid', 'tee', 'chip-10', 'putt-1m'];
 /** Ba hố chơi thử một mình */

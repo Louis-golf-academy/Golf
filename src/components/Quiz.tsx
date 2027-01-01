@@ -1,15 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { PASS_SCORE, quizzes } from '../content/quizzes';
+import { PASS_SCORE, type Question } from '../content/quizzes';
 import { useProgress } from '../lib/progress';
 import { colors, radius } from '../lib/theme';
 import { tr } from '../i18n/core.ts';
 import { useLang } from '../i18n/useLang';
 
-export function Quiz({ lesson }: { lesson: number }) {
+export function Quiz({ lesson, questions }: { lesson: number; questions: Question[] }) {
   useLang();
-  const questions = quizzes[lesson] ?? [];
   const { quiz, saveQuiz } = useProgress();
   const [picks, setPicks] = useState<(number | null)[]>(() => questions.map(() => null));
   const [submitted, setSubmitted] = useState(false);

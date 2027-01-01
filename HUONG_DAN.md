@@ -14,7 +14,7 @@ App viết bằng Expo (React Native), một mã nguồn chạy cả Android và
 
 Tài khoản và tiến độ lưu ở Supabase sau khi cấu hình theo mục 8; chưa cấu hình thì dữ liệu chỉ nằm trên máy học viên. Quản lý lớp, giao bài và nhận xét video swing thuộc giai đoạn 2.
 
-Câu hỏi kiểm tra nằm trong `src/content/quizzes.ts`, soạn theo nội dung V4; anh có thể sửa câu chữ, đáp án (`answer` đếm từ 0) và lời giải thích ở đó.
+Câu hỏi kiểm tra nằm trong `src/content/quizzes.ts`, soạn theo nội dung V4; anh có thể sửa câu chữ, đáp án (`answer` đếm từ 0) và lời giải thích ở đó. File này chỉ còn câu hỏi của buổi 1 đến 3. Bài học và câu hỏi của buổi 4 đến 12 sửa ở trang duyệt từng mục, mã N-04 đến N-12.
 
 Cách tính lục giác năng lực nằm trong `src/lib/ability.ts`: bốn trục kỹ năng là tỷ lệ thành công của 3 lần ghi gần nhất mỗi bài, Ổn định là phần trăm lượt đạt mức trong 10 lượt gần nhất, Chiến thuật là Strategy IQ của 9 hố 2D gần nhất. Trục chưa có dữ liệu thì để trống.
 
@@ -61,6 +61,8 @@ python3 scripts/docx_to_json.py Giao_trinh_moi.docx /tmp/content.json
 # chép hình từ file docx (giải nén, thư mục word/media) vào assets/lessons/
 python3 scripts/post_process.py /tmp/content.json assets/lessons src/content/content.json src/content/images.ts
 ```
+**Chỉ giữ buổi 1 đến 3 trong `content.json`.** Buổi 4 đến 12 là nội dung Premium, không được đẩy lên kho công khai: nạp ở trang duyệt, mã N-04 đến N-12 (`npm run test:academy` báo lỗi nếu còn sót).
+
 Script dựa trên kiểu đoạn văn của file Word (Kicker "BUỔI NN / … • BÀI ĐỌC n/4", Heading 1, Heading 2, Caption), nên giữ nguyên các kiểu này khi sửa giáo trình. Đưa thay đổi lên nhánh `main` là web và app Android tự nhận, xem mục 9.
 
 Hai video trong bản Word V4 không còn trên YouTube nên đã được thay trong app (28/12/2026). Sửa luôn trong file Word trước khi chuyển lại, nếu không link cũ sẽ quay về:
@@ -185,7 +187,7 @@ Người dùng bấm nút lá cờ ở đầu trang Hôm nay hoặc trong Tài k
 - **Tắt tiếng Anh khi có lỗi lớn**: bỏ chọn "Cho phép dùng tiếng Anh" ở trang bản dịch. Mọi người thấy tiếng Việt khi mở lại app, lựa chọn của họ được giữ.
 - **Gỡ một bản dịch** hoặc quay về bản đã duyệt trước đó: cuối trang của mục.
 - **Chữ trong giao diện**: viết `tr('Câu tiếng Việt {0}', giá_trị)`, rồi thêm câu đó vào `src/i18n/en.json`. Số nhiều viết `"{0} shot|{0} shots"`. Thiếu câu nào thì `npm run test:l10n` báo lỗi.
-- **12 buổi Newbie**: `src/content/en.json`, theo đường dẫn trong `content.json`. **Lịch giải và kết quả nhập tay**: thêm câu mới vào `src/i18n/en.json`, bài kiểm tra sẽ nhắc.
+- **Buổi Newbie 1 đến 3**: `src/content/en.json`, theo đường dẫn trong `content.json`. Buổi 4 đến 12 dịch ở trang Bản dịch tiếng Anh. **Lịch giải và kết quả nhập tay**: thêm câu mới vào `src/i18n/en.json`, bài kiểm tra sẽ nhắc.
 - **Hình có chữ**: bản tiếng Anh nằm trong thư mục `en` cạnh hình gốc (`assets/lessons`, `assets/motion`, `assets/thumbs`).
 - **Tiêu đề video và tin** giữ nguyên ngôn ngữ của nguồn. Phụ đề do YouTube quyết định, app chỉ báo ngôn ngữ ưu tiên.
 - **Tỷ lệ video trong nước**: 2 đến 4 trong mỗi 20 video, sửa ở `LOCAL` trong `src/content/live/remix.ts`. Thiếu nguồn thì video quốc tế lấp chỗ.

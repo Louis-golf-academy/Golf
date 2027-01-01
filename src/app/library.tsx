@@ -8,6 +8,7 @@ import { lessons } from '../content';
 import { useAcademy } from '../lib/academy';
 import { filterItems, SKILL_LESSON, SKILL_NAMES, type Item, type ItemType } from '../lib/academyRules.ts';
 import { TRACKS } from '../lib/practiceRules.ts';
+import { newbieItem } from '../lib/premiumRules.ts';
 import { useProgress } from '../lib/progress';
 import { rpc } from '../lib/socialApi';
 import { plain } from '../lib/text';
@@ -60,7 +61,7 @@ export default function Library() {
     const words = plain(q).split(/\s+/).filter(Boolean);
     const newbie =
       (type === 'all' || type === 'lesson') && (level === 'all' || level === 'newbie') && !saved
-        ? lessons.filter((l) => (skill === 'all' || SKILL_LESSON[skill] === l.id) && words.every((w) => plain(`buoi ${l.id} ${l.title} ${l.pages.map((p) => p.title).join(' ')}`).includes(w))).map((l) => ({ key: `n${l.id}`, lesson: l.id }))
+        ? lessons.filter((l) => (skill === 'all' || SKILL_LESSON[skill] === l.id) && ((newbieItem(l.id) ?? '') in (text ?? {}) || words.every((w) => plain(`buoi ${l.id} ${l.title} ${l.pages.map((p) => p.title).join(' ')}`).includes(w)))).map((l) => ({ key: `n${l.id}`, lesson: l.id }))
         : [];
     const list = filterItems(items, { types: TYPES.find((t) => t.key === type)?.types ?? null, level, skill, q, saved }, marks, new Set(Object.keys(text ?? {})));
     return [...newbie, ...list.map((item) => ({ key: item.id, item }))];
