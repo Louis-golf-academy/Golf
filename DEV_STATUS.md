@@ -6,7 +6,7 @@ Thêm mục mới ngay dưới phần "Chưa kiểm được", mới nhất ở 
 - Mốc kiểm tra: commit `5d1f945`. Chín bộ kiểm thử: 122 bài, 121 đạt, 0 lỗi, 1 bỏ qua (bài cần file giáo trình riêng). `tsc` không lỗi. `lint` không lỗi, 6 cảnh báo có sẵn về `useMemo`.
 - Giáo trình trong database: 376 mục tiếng Việt và 376 bản dịch tiếng Anh, tất cả đã duyệt.
 - Khóa Newbie: 12 buổi, 48 bài đọc, nằm trong mã nguồn.
-- Chưa khớp: FRD ghi 480 nội dung, trong khi hai nguồn trên cộng lại được 388 nếu tính 12 buổi Newbie, hoặc 424 nếu tính 48 bài đọc. Cần danh sách gốc để đối soát trước khi công bố con số.
+- Chưa khớp: FRD ghi 480 nội dung, trong khi hai nguồn trên cộng lại được 388 (tính 12 buổi Newbie). Cần danh mục gốc để đối soát, không tạo thêm nội dung để bù chênh lệch.
 - App chưa có thanh toán.
 
 ## Chưa kiểm được

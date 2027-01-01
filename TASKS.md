@@ -3,23 +3,27 @@
 Cập nhật 01/01/2027. Mỗi việc một dòng. Yêu cầu chi tiết nằm trong FRD, không chép lại ở đây. Xong thì chuyển kết quả sang `DEV_STATUS.md` và xóa dòng.
 Trạng thái: **Sẵn sàng**, **Đang làm**, **Chờ duyệt** (chủ dự án cần chốt), **Chờ dữ liệu**.
 
-## Đợt Go Live (FRD 31/12/2026)
-Cột Đợt là thứ tự đề xuất, chưa được chủ dự án chốt.
+## Đợt Go Live (FRD V3 ngày 01/01/2027, phụ lục H)
+Chưa bắt đầu đợt nào, chờ chủ dự án đồng ý. Token là mục tiêu tham khảo theo phụ lục I, chưa phải số đo.
 
-| Đợt | Việc | FRD | Ưu tiên | Trạng thái |
+| Đợt | Việc | FRD | Ưu tiên | Còn chờ |
 | --- | --- | --- | --- | --- |
-| 1 | Gộp chọn quốc gia và ngôn ngữ thành một danh sách | 2, AC01 | P0 | Chờ duyệt danh sách quốc gia |
-| 1 | Chia sẻ, chép link ở mọi thẻ video; trang xem video công khai | 3, AC02 | P0 | Chờ duyệt thứ tự làm |
-| 1 | Vuốt ngang để đổi Shorts | 11, AC10 | P0 | Chờ duyệt thứ tự làm |
-| 1 | Bài mẫu Free, khóa theo quyền ở máy chủ | 6, phụ lục A | P0 | Chờ duyệt hạn mức Free |
-| 1 | Popup nâng cấp, bảng so sánh Free và Premium | 12, AC11 | P0 | Chờ duyệt hạn mức Free |
-| 2 | Màn hình gói, thanh toán trên web, trạng thái thuê bao | 7, 8, AC04, AC05 | P0 | Chờ duyệt giá và kênh thanh toán |
-| 2 | Quản trị khuyến mãi | 9, AC08 | P0 | Chờ duyệt chính sách |
-| 2 | Mã giới thiệu đại lý | 10, AC09 | P0 | Chờ duyệt chính sách |
-| 2 | Trang điều khoản, thanh toán, hoàn tiền | Phụ lục C, D, E, AC12 đến AC14 | P0 | Chờ duyệt pháp lý |
-| 3 | Thanh toán trong app Android, iOS | 7, AC05 | P0 | Chờ đợt 2 |
-| 4 | Hai sân quốc tế | 4, 5, AC07 | P1 | Chờ dữ liệu và quyền sử dụng |
-| | Đối soát số nội dung: FRD ghi 480 | 1, AC06 | P0 | Chờ danh sách gốc |
+| 1 | Một danh sách quốc gia và ngôn ngữ, có "Việt Nam — English" | 2, AC01, AC03 | P0 | Đồng ý bắt đầu |
+| 1 | Chia sẻ, chép link ở mọi thẻ video; trang xem video công khai | 3, AC02 | P0 | Đồng ý bắt đầu |
+| 1 | Vuốt ngang để đổi Shorts, vùng vuốt ngoài khung YouTube | 11, AC10 | P0 | Đồng ý bắt đầu |
+| 1 | Quyền Free mới, kiểm tra ở máy chủ | 6, phụ lục A, AC04 | P0 | Mã bài mẫu và bài tập mẫu |
+| 1 | Popup nâng cấp, chưa có giá và nút mua | 12, AC11 | P0 | Đồng ý bắt đầu |
+| 1 | Đối soát danh mục gốc 480 với 388 mục đang có | 1, AC06 | P0 | Danh mục gốc |
+| 2 | Gói, thanh toán web, trạng thái thuê bao, đối soát | 7, 8, AC04, AC05 | P0 | Giá còn lại, đơn vị thanh toán |
+| 2 | Quản trị khuyến mãi | 9, AC08 | P0 | Số kỳ và thời gian ưu đãi |
+| 2 | Mã giới thiệu đại lý | 10, AC09 | P0 | Mức giảm, hoa hồng |
+| 2 | Trang điều khoản, thanh toán, hoàn tiền | Phụ lục C, D, E, AC11 đến AC14 | P0 | Hồ sơ pháp lý |
+| 3 | Thanh toán trong app, link mở thẳng app. Cần bản cài mới | 7, 8, AC05, AC11 đến AC14 | P1 | Xong đợt 2, tài khoản store |
+| 4 | Torrey Pines South và Wakasu: 3 hố thử rồi 18 hố; vòng 3 và 18 hố | 4, 5, AC07 | P1 | Quyền sử dụng, dữ liệu |
+
+| Đợt | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| Token mục tiêu | 200.000 | 600.000 | 350.000 | 300.000 |
 
 ## Việc còn lại từ các đợt trước
 | Mã | Việc | Ưu tiên | Trạng thái |
