@@ -12,7 +12,7 @@ import { useLang } from '../../i18n/useLang';
 export default function Tactics() {
   useLang();
   const { dropNine } = useGame();
-  const { newDuel } = usePremium();
+  const { locked, newDuel } = usePremium();
   const { off, me } = useSocial();
   return (
     <TacticsHome
@@ -21,7 +21,7 @@ export default function Tactics() {
           <View style={ui.card}>
             <Text style={ui.head}>{tr('Chơi cùng bạn')}</Text>
             <Text style={ui.muted}>{tr('Đấu 1 hoặc 3 hố đường A với 1 đến 3 người bạn. Cùng túi gậy, cùng gió, mỗi người chơi lúc rảnh.')}</Text>
-            <Btn icon="trophy-outline" text={tr('Tạo thử thách')} onPress={() => newDuel()} />
+            <Btn icon={locked ? 'lock-closed' : 'trophy-outline'} text={tr('Tạo thử thách')} onPress={() => newDuel()} />
             <Btn quiet text={me?.invites ? tr('Thử thách của tôi ({0} lời mời)', me.invites) : tr('Thử thách của tôi')} onPress={() => router.push('/challenges')} />
           </View>
         )

@@ -4,16 +4,17 @@ Cập nhật 01/01/2027. Mỗi việc một dòng. Yêu cầu chi tiết nằm t
 Trạng thái: **Sẵn sàng**, **Đang làm**, **Chờ duyệt** (chủ dự án cần chốt), **Chờ dữ liệu**.
 
 ## Đợt Go Live (FRD V3 ngày 01/01/2027, phụ lục H)
-Chưa bắt đầu đợt nào, chờ chủ dự án đồng ý. Token là mục tiêu tham khảo theo phụ lục I, chưa phải số đo.
+Đợt 1 đã làm xong trên nhánh `go-live-dot-1`, chờ chủ dự án duyệt bản xem trước rồi mới phát hành. Token là mục tiêu tham khảo theo phụ lục I, chưa phải số đo.
 
 | Đợt | Việc | FRD | Ưu tiên | Còn chờ |
 | --- | --- | --- | --- | --- |
-| 1 | Một danh sách quốc gia và ngôn ngữ, có "Việt Nam — English" | 2, AC01, AC03 | P0 | Đồng ý bắt đầu |
-| 1 | Chia sẻ, chép link ở mọi thẻ video; trang xem video công khai | 3, AC02 | P0 | Đồng ý bắt đầu |
-| 1 | Vuốt ngang để đổi Shorts, vùng vuốt ngoài khung YouTube | 11, AC10 | P0 | Đồng ý bắt đầu |
-| 1 | Quyền Free mới, kiểm tra ở máy chủ | 6, phụ lục A, AC04 | P0 | Mã bài mẫu và bài tập mẫu |
-| 1 | Popup nâng cấp, chưa có giá và nút mua | 12, AC11 | P0 | Đồng ý bắt đầu |
+| 1 | Một danh sách quốc gia và ngôn ngữ, có "Việt Nam — English" | 2, AC01, AC03 | P0 | Duyệt phát hành |
+| 1 | Chia sẻ, chép link ở mọi thẻ video; trang xem video công khai | 3, AC02 | P0 | Duyệt phát hành |
+| 1 | Vuốt ngang để đổi Shorts, vùng vuốt ngoài khung YouTube | 11, AC10 | P0 | Duyệt phát hành |
+| 1 | Quyền Free mới, kiểm tra ở máy chủ | 6, phụ lục A, AC04 | P0 | Duyệt phát hành |
+| 1 | Popup nâng cấp, chưa có giá và nút mua | 12, AC11 | P0 | Duyệt phát hành |
 | 1 | Đối soát danh mục gốc 480 với 388 mục đang có | 1, AC06 | P0 | Danh mục gốc |
+| 1 | Chuyển buổi Newbie 4 đến 12 từ mã nguồn lên máy chủ, để khóa thật chứ không chỉ khóa giao diện | 8 | P1 | Chủ dự án chọn có làm không |
 | 2 | Gói, thanh toán web, trạng thái thuê bao, đối soát | 7, 8, AC04, AC05 | P0 | Giá còn lại, đơn vị thanh toán |
 | 2 | Quản trị khuyến mãi | 9, AC08 | P0 | Số kỳ và thời gian ưu đãi |
 | 2 | Mã giới thiệu đại lý | 10, AC09 | P0 | Mức giảm, hoa hồng |

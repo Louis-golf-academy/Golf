@@ -33,7 +33,7 @@ export default function Friends() {
 
 function Hub() {
   useLang();
-  const { newDuel } = usePremium();
+  const { locked, newDuel } = usePremium();
   const from = useLoad(load);
   const { unseen, refresh } = useSocial();
   const { busy, error, run } = useAction();
@@ -88,7 +88,7 @@ function Hub() {
             <Section title={tr('Thử thách')} note={tr('Lịch sử')} onPress={() => router.push('/challenges')} />
             {challenges.filter((c) => c !== waiting[0]).map((c) => <ChallengeCard key={c.id} c={c} />)}
             {challenges.length === 0 && <Text style={ui.muted}>{tr('Chưa có thử thách nào đang mở.')}</Text>}
-            {friends.length > 0 && <Btn quiet icon="trophy-outline" text={tr('Tạo thử thách')} onPress={() => newDuel()} />}
+            {friends.length > 0 && <Btn quiet icon={locked ? 'lock-closed' : 'trophy-outline'} text={tr('Tạo thử thách')} onPress={() => newDuel()} />}
 
             <Section title={tr('Hoạt động gần đây')} note={tr('Bài của tôi')} onPress={() => router.push('/my-posts')} />
             {feed.length === 0 && <Text style={ui.muted}>{tr('Chưa có hoạt động. Lưu một buổi tập rồi chia sẻ để mở đầu nhé.')}</Text>}

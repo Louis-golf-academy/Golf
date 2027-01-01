@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useAcademy } from '../../lib/academy';
 import { byNewest, SKILL_NAMES } from '../../lib/academyRules.ts';
+import { usePremium } from '../../lib/premium';
 import { TRACKS } from '../../lib/practiceRules.ts';
 import { Chips } from '../Chips';
 import { Btn, Empty, ui } from '../social/ui';
@@ -28,9 +29,11 @@ export function PracticeLibrary() {
   useLang();
   const { items } = useAcademy();
   const { track } = useTrack();
-  const drills = items.filter((i) => i.type === 'drill' && i.protocol);
+  const { locked } = usePremium();
+  // Tài khoản Free thấy bài mở được trước, của mọi cấp độ
+  const drills = items.filter((i) => i.type === 'drill' && i.protocol).sort((a, b) => Number(a.locked) - Number(b.locked));
   const levels = TRACKS.filter((t) => drills.some((d) => d.levels.includes(t.key)));
-  const [level, setLevel] = useState<string>(levels.some((l) => l.key === track) ? track : 'all');
+  const [level, setLevel] = useState<string>(!locked && levels.some((l) => l.key === track) ? track : 'all');
   const [skill, setSkill] = useState('all');
   const [place, setPlace] = useState('all');
   const [time, setTime] = useState('999');

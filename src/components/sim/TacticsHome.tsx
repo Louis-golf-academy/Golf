@@ -67,7 +67,7 @@ export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { 
         }}
         accessibilityRole="button"
       >
-        {nineLocked && <LockTag />}
+        {nineLocked && <View style={{ flexDirection: 'row', marginBottom: 4 }}><LockTag /></View>}
         <Text style={st.playTitle}>{going ? tr('Chơi tiếp vòng 9 hố, hố {0}', shortName(holeOf(going.round.hole))) : tr('Chơi 9 hố {0}', course.inline)}</Text>
         <Text style={st.playText}>
           {going

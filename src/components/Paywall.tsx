@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lessonPhoto } from '../content/photos';
-import { closePaywall, usePaywall } from '../lib/premium';
+import { closePaywall, usePaywall, usePremium } from '../lib/premium';
 import { BENEFITS, COMPARE, KIND_LABEL, KIND_TITLE, type Paywall as About } from '../lib/premiumRules.ts';
 import { colors, radius } from '../lib/theme';
 import { tr } from '../i18n/core.ts';
@@ -20,6 +20,7 @@ export function Paywall() {
 
 function Sheet({ about }: { about: About }) {
   useLang();
+  const { full } = usePremium();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const wide = width >= 640;
@@ -75,9 +76,9 @@ function Sheet({ about }: { about: About }) {
                 ))}
               </View>
             )}
-            <Text style={st.small}>{tr('Premium chưa mở bán. Kết quả và ghi chú cũ của bạn vẫn được giữ.')}</Text>
+            {!full && <Text style={st.small}>{tr('Premium chưa mở bán. Kết quả và ghi chú cũ của bạn vẫn được giữ.')}</Text>}
             <Pressable onPress={closePaywall} accessibilityRole="button" style={({ pressed }) => [st.button, pressed && { opacity: 0.85 }]}>
-              <Text style={st.buttonText}>{tr('Tiếp tục dùng Free')}</Text>
+              <Text style={st.buttonText}>{full ? tr('Đóng') : tr('Tiếp tục dùng Free')}</Text>
             </Pressable>
           </ScrollView>
         </View>

@@ -11,7 +11,7 @@ Tra bảng này để biết mở file nào, thay vì đọc cả kho. Màn hìn
 | Hình mô phỏng trong bài | | `lib/simScene.ts`, `components/academy/SimFigure` | `content/motion.ts`, `thumbs.ts` | `test:academy` |
 | Tập | `(tabs)/practice`, `drill/[id]`, `exercise/[id]`, `session/[id]` | `lib/practiceRules.ts`, `components/academy/Recorder`, `PracticeCard`, `DrillCounter` | `content/drills.ts`, `supabase/academy.sql` | `test:academy`, `test:coach` |
 | Video học | `videos`, `lesson-video/[id]` | `components/VideoCard`, `YouTubePlayer(.web)`, `lib/embed.ts` | `content/videoThumbs.ts` | `test:l10n` |
-| Bản tin, video tin, Shorts (6) | `news`, `watch/[id]` | `lib/live.tsx`, `liveData.ts`, `content/live/remix.ts`, `videos.ts`, `components/NewsVideoCard` | `scripts/news/`, chạy theo giờ trên GitHub Actions | `test:news`, `test:videos` |
+| Bản tin, video tin, Shorts (6) | `news`, `watch/[id]` | `lib/live.tsx`, `liveData.ts`, `content/live/remix.ts`, `videos.ts`, `components/NewsVideoCard`, `ShareButton`, `lib/share.ts`, `swipeRules.ts` | `scripts/news/`, chạy theo giờ trên GitHub Actions | `test:news`, `test:videos` |
 | Giải đấu, bảng điểm (6) | `tournaments`, `scores`, `golfer` | `lib/golfStats.ts`, `components/Scoreboard`, `Leaderboard` | `scripts/news/scores.mjs`, `content/live/results.json`, `tournaments.json` | `test:news`, `test:l10n` |
 | Chiến thuật 2D (10) | `(tabs)/tactics`, `simulation`, `round/[id]`, `golf-bag` | `sim/` (luật ở `engine.ts`, số ở `config.ts`), `components/sim/` | `sim/holes.ts`, `longbien*.ts`, `assets/sim/` | `test:sim` |
 | Bạn bè (11) | `friends`, `friend/[code]`, `add-friend`, `invite`, `friend-list`, `blocked`, `social-profile`, `share`, `my-posts`, `real-round`, `notices` | `lib/social.tsx`, `socialRules.ts`, `socialApi.ts`, `components/social/` | `supabase/social.sql` | `test:social` |
@@ -22,6 +22,7 @@ Tra bảng này để biết mở file nào, thay vì đọc cả kho. Màn hìn
 | Quản trị, thống kê (8) | `admin`, `reports` | `lib/admin.ts`, `accountList.ts`, `usage*.ts`, `features.ts`, `xlsx.ts` | `supabase/schema.sql` | `test:auth`, `test:social` |
 | Duyệt giáo trình, bản dịch (12, 13) | `admin-content`, `review/[id]`, `admin-translations`, `translation/[id]` | `lib/contentText.ts`, `l10nTexts.ts`, `l10nAdmin.ts` | `academy.sql`, `l10n.sql` | `test:academy`, `test:l10n` |
 | Quốc gia, ngôn ngữ (13) | `locale` | `i18n/`, `lib/prefs.tsx`, `components/LocaleButton` | `i18n/en.json`, `content/en.json`, `l10n.sql` | `test:l10n` |
+| Free và Premium, popup nâng cấp | (gắn ở `_layout`) | `lib/premiumRules.ts`, `lib/premium.tsx`, `components/Paywall`, `Locked` | `academy.sql` (`aca_full`, `aca_free`, `admin_item_free`), `social.sql` (`members_only`) | `test:academy` |
 | Thông báo (7) | `alerts` | `lib/alerts.ts`, `alertRules.ts` | | `test:alerts` |
 | Tự cập nhật Android (9) | | `lib/appUpdate.ts` | `scripts/app-update.mjs`, hàm `app-update` | workflow **Check Android app update** |
 

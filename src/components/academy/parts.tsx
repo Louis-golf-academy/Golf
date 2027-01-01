@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { getLesson, niceTitle } from '../../content';
 import { lessonPhoto } from '../../content/photos';
 import { itemLabel, itemProgress, SKILL_LESSON, type Item, type Session, type Step } from '../../lib/academyRules.ts';
-import { needText, VERDICT, type Verdict } from '../../lib/practiceRules.ts';
+import { needText, trackLabel, VERDICT, type Verdict } from '../../lib/practiceRules.ts';
 import { useProgress } from '../../lib/progress';
 import { dateText } from '../../lib/socialRules.ts';
 import { colors, radius } from '../../lib/theme';
@@ -21,7 +21,7 @@ export const skillPhoto = (skill: string) => lessonPhoto(SKILL_LESSON[skill] ?? 
 export const openItem = (i: Pick<Item, 'id' | 'type'>) => router.push(i.type === 'drill' ? { pathname: '/exercise/[id]', params: { id: i.id } } : { pathname: '/study/[id]', params: { id: i.id } });
 /** Mục đang khóa thì mở popup tại chỗ, không rời danh sách */
 export const lockedItem = (i: Pick<Item, 'id' | 'type' | 'levels' | 'title' | 'summary' | 'skill' | 'protocol'>) =>
-  openPaywall({ kind: i.type === 'drill' ? 'drill' : 'lesson', title: i.title, level: itemLabel(i), goal: i.protocol ? needText(i.protocol) : i.summary, photo: skillPhoto(i.skill) });
+  openPaywall({ kind: i.type === 'drill' ? 'drill' : 'lesson', title: i.title, level: i.type === 'drill' ? trackLabel(i.levels[0]) : itemLabel(i), goal: i.protocol ? needText(i.protocol) : i.summary, photo: skillPhoto(i.skill) });
 export const openStep = (s: Step) => router.push({ pathname: `/${s.kind}/[id]`, params: { id: s.id, ...(s.page ? { page: String(s.page) } : {}) } });
 
 /** Một mục trong danh sách. Buổi học có ảnh sân, mục khác có ảnh nhỏ đúng nội dung của nó */

@@ -110,18 +110,22 @@ function Player({ video, rail }: { video: SavedVideo; rail?: Rail }) {
   const { user } = useAuth();
   const [tries, setTries] = useState(0);
   const step = rail?.step;
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => isSwipe(g.dx, g.dy),
+  const pan = useMemo(() => {
+    // Lúc nhận cử chỉ, PanResponder tính lại từ 0: cộng phần đã kéo trước đó để vuốt thật nhanh cũng được tính
+    const before = { x: 0, y: 0 };
+    return PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => {
+          before.x = g.dx;
+          before.y = g.dy;
+          return isSwipe(g.dx, g.dy);
+        },
         onPanResponderTerminationRequest: () => false,
         onPanResponderRelease: (_, g) => {
-          const by = swipeStep(g.dx, g.dy, g.vx);
+          const by = swipeStep(before.x + g.dx, before.y + g.dy, g.vx);
           if (by) step?.(by);
         },
-      }),
-    [step],
-  );
+      });
+  }, [step]);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const { videos } = useLive();
@@ -154,7 +158,7 @@ function Player({ video, rail }: { video: SavedVideo; rail?: Rail }) {
   const { openLesson } = usePremium();
   const lessonId = lessonFor(video.title);
   const lesson = lessonId ? getLesson(lessonId) : undefined;
-  const playerHeight = video.short ? Math.min((width * 16) / 9, height * 0.68) : Math.min((width * 9) / 16, height * 0.6);
+  const playerHeight = video.short ? Math.min((width * 16) / 9, height * (rail ? 0.56 : 0.68)) : Math.min((width * 9) / 16, height * 0.6);
 
   const onShare = async () => setCopied(await shareVideo({ id: video.id, title: video.title, from: 'watch' }));
 
@@ -166,17 +170,17 @@ function Player({ video, rail }: { video: SavedVideo; rail?: Rail }) {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 + insets.bottom }}>
         <View {...(rail ? pan.panHandlers : {})} style={rail && st.swipe}>
         {!!video.group && <Text style={st.group}>{groupLabel(video.group)}</Text>}
-        <Text style={st.title}>{video.title}</Text>
-        <Text style={st.meta}>{[video.channel, timeAgo(video.publishedAt), foreignLabel(video.lang)].filter(Boolean).join(' · ')}</Text>
+        <Text style={[st.title, rail && st.titleShort]} numberOfLines={rail ? 2 : undefined}>{video.title}</Text>
+        <Text style={st.meta} numberOfLines={rail ? 1 : undefined}>{[video.channel, timeAgo(video.publishedAt), foreignLabel(video.lang)].filter(Boolean).join(' · ')}</Text>
         {rail && <Text style={st.hint}>{tr('Vuốt ngang ở đây để đổi video')}</Text>}
-        </View>
         {rail && (
           <View style={st.rail}>
             <Step icon="arrow-back" label={tr('Trước')} off={rail.at === 0} onPress={() => rail.step(-1)} />
             <Text style={st.place} accessibilityLiveRegion="polite">{rail.at === 0 && rail.total > 1 ? tr('Video đầu, {0}/{1}', 1, rail.total) : rail.at === rail.total - 1 ? tr('Video cuối, {0}/{1}', rail.total, rail.total) : `${rail.at + 1}/${rail.total}`}</Text>
-            <Step icon="arrow-forward" label={tr('Sau')} off={rail.at === rail.total - 1} onPress={() => rail.step(1)} />
+            <Step after icon="arrow-forward" label={tr('Sau')} off={rail.at === rail.total - 1} onPress={() => rail.step(1)} />
           </View>
         )}
+        </View>
         <View style={st.actions}>
           <Action icon={kept ? 'bookmark' : 'bookmark-outline'} label={kept ? tr('Đã lưu') : tr('Lưu')} onPress={() => toggleSaved(video)} />
           <Action icon="share-social-outline" label={copied ? tr('Đã chép link') : tr('Chia sẻ')} onPress={onShare} />
@@ -217,9 +221,9 @@ function Player({ video, rail }: { video: SavedVideo; rail?: Rail }) {
   );
 }
 
-function Step({ icon, label, off, onPress }: { icon: ComponentProps<typeof Ionicons>['name']; label: string; off: boolean; onPress: () => void }) {
+function Step({ icon, label, off, after = false, onPress }: { after?: boolean; icon: ComponentProps<typeof Ionicons>['name']; label: string; off: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} disabled={off} accessibilityRole="button" accessibilityState={{ disabled: off }} style={({ pressed }) => [st.step, off && { opacity: 0.4 }, pressed && { opacity: 0.7 }]}>
+    <Pressable onPress={onPress} disabled={off} accessibilityRole="button" accessibilityState={{ disabled: off }} style={({ pressed }) => [st.step, after && { flexDirection: 'row-reverse' }, off && { opacity: 0.4 }, pressed && { opacity: 0.7 }]}>
       <Ionicons name={icon} size={20} color="#fff" />
       <Text style={st.stepText}>{label}</Text>
     </Pressable>
@@ -239,6 +243,8 @@ function Action({ icon, label, onPress }: { icon: ComponentProps<typeof Ionicons
 const onlyVertical = Platform.OS === 'web' ? ({ touchAction: 'pan-y', userSelect: 'none', cursor: 'grab' } as object) : null;
 const st = StyleSheet.create({
   swipe: { marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.line, ...onlyVertical },
+  // Cao cố định để vùng vuốt và hai nút không xê dịch khi đổi video
+  titleShort: { height: 54 },
   hint: { fontSize: 13, color: colors.muted, marginTop: 8 },
   rail: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
   place: { flex: 1, textAlign: 'center', fontSize: 14, fontWeight: '700', color: colors.ink },

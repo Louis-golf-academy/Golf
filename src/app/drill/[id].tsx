@@ -37,7 +37,7 @@ function Practice({ drill }: { drill: Drill }) {
   const [hit, setHit] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
   const { off } = useSocial();
-  const { quickLocked, openLesson, newDuel } = usePremium();
+  const { locked, quickLocked, openLesson, newDuel } = usePremium();
   const logs = scores[drill.id] ?? [];
   const lesson = getLesson(drill.lesson);
   const need = drill.target - (hit ?? 0);
@@ -81,7 +81,7 @@ function Practice({ drill }: { drill: Drill }) {
         {!off && drill.skill && (
           <View style={{ gap: 8 }}>
             {saved && logs[0] && <Btn quiet icon="share-social-outline" text={tr('Chia sẻ kết quả {0}/{1}', logs[0].hit, logs[0].of)} onPress={() => router.push({ pathname: '/share', params: { kind: 'drill', data: JSON.stringify({ drill: drill.id, hit: logs[0].hit, of: logs[0].of }) } })} />}
-            <Btn quiet icon="trophy-outline" text={tr('Thách bạn cùng tập bài này')} onPress={() => newDuel({ drill: drill.id })} />
+            <Btn quiet icon={locked ? 'lock-closed' : 'trophy-outline'} text={tr('Thách bạn cùng tập bài này')} onPress={() => newDuel({ drill: drill.id })} />
           </View>
         )}
         {logs.length > 0 && (
