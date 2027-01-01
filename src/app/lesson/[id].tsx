@@ -2,13 +2,16 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageView } from '../../components/PageView';
 import { PracticeCard } from '../../components/PracticeCard';
 import { Quiz } from '../../components/Quiz';
 import { getLesson, isPlanPage, lessons, niceTitle, pageKey, pageLabel } from '../../content';
 import { lessonPhoto } from '../../content/photos';
+import { lessonPaywall, usePremium } from '../../lib/premium';
+import { FREE_LESSONS } from '../../lib/premiumRules.ts';
+import { LockedView } from '../../components/Locked';
 import { useProgress } from '../../lib/progress';
 import { Btn } from '../../components/social/ui';
 import { useSocial } from '../../lib/social';
@@ -26,7 +29,9 @@ export default function LessonScreen() {
   const { off } = useSocial();
   const [page, setPage] = useState(() => Math.min(Number(params.page ?? 0) || 0, lesson?.pages.length ?? 0));
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const known = !!lesson;
+  const { full, openLesson } = usePremium();
+  const open = full || id <= FREE_LESSONS;
+  const known = !!lesson && open;
 
   useEffect(() => {
     if (known) setLast(id, page);
@@ -34,6 +39,14 @@ export default function LessonScreen() {
   }, [known, id, page, setLast]);
 
   if (!lesson) return <Text style={{ padding: 20 }}>{tr('Không tìm thấy buổi học.')}</Text>;
+
+  if (!open)
+    return (
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <Stack.Screen options={{ title: tr('Buổi {0}', id) }} />
+        {full === null ? <ActivityIndicator size="large" color={colors.green} accessibilityLabel={tr('Đang tải')} /> : <LockedView about={lessonPaywall(id)} title={tr('Buổi {0} · {1}', id, niceTitle(lesson.title))} back="/learn" />}
+      </View>
+    );
 
   const isQuiz = page === lesson.pages.length;
   const current = lesson.pages[Math.min(page, lesson.pages.length - 1)];
@@ -45,6 +58,8 @@ export default function LessonScreen() {
   const goNext = () => {
     if (!isQuiz) toggleDone(id, page, true);
     if (!isLastPage) setPage(page + 1);
+    // Hết phần miễn phí thì popup hiện ngay trên buổi vừa học xong
+    else if (nextLesson && !full && nextLesson.id > FREE_LESSONS) openLesson(nextLesson.id);
     else if (nextLesson) router.replace({ pathname: '/lesson/[id]', params: { id: String(nextLesson.id) } });
     else router.back();
   };

@@ -251,3 +251,13 @@ test('Thành phần trên thanh tiêu đề được truyền dạng hàm trả 
     for (const m of readFileSync(`src/app/${f}`, 'utf8').matchAll(/\b(?:headerLeft|headerRight|headerTitle|headerBackground|header):([^\n]*)/g))
       assert.doesNotMatch(m[1].replace(/<[A-Z]\w*/g, ''), /(?:^|[?:]\s*)\s*[A-Z]\w*\s*[,}\n]?$/, `${f}: ${m[0]}`);
 });
+
+test('Go Live đợt 1: một danh sách quốc gia và ngôn ngữ', async () => {
+  const { LOCALES, localeChoices, localeOf } = await import('../src/i18n/prefsRules.ts');
+  assert.deepEqual(LOCALES.map((l) => l.label), ['Việt Nam — Tiếng Việt', 'Việt Nam — English', 'Hoa Kỳ — English']);
+  assert.equal(localeOf({ country: 'VN', lang: 'en' }).label, 'Việt Nam — English');
+  assert.equal(localeChoices({ country: 'VN', lang: 'vi' }, ['vi', 'en']).length, 3);
+  assert.deepEqual(localeChoices({ country: 'VN', lang: 'vi' }, ['vi']).map((l) => l.label), ['Việt Nam — Tiếng Việt'], 'tắt tiếng Anh thì chỉ còn tiếng Việt');
+  // Lựa chọn cũ không có trong danh sách vẫn hiện để người dùng biết mình đang ở đâu
+  assert.equal(localeChoices({ country: 'US', lang: 'vi' }, ['vi', 'en']).length, 4);
+});

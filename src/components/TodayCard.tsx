@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { drillPhoto } from '../content/photos';
 import { todayDrill } from '../lib/coach';
+import { usePremium } from '../lib/premium';
 import { useProgress } from '../lib/progress';
 import { colors, radius } from '../lib/theme';
 import { openDrill } from './DrillRow';
@@ -12,7 +13,8 @@ import { useLang } from '../i18n/useLang';
 export function TodayCard() {
   useLang();
   const { profile, scores } = useProgress();
-  const { drill, reason, doneToday } = todayDrill(profile, scores);
+  const { quickLocked } = usePremium();
+  const { drill, reason, doneToday } = todayDrill(profile, scores, undefined, (id) => !quickLocked(id));
   return (
     <View style={st.card}>
       <Image source={drillPhoto(drill)} style={st.photo} contentFit="cover" />

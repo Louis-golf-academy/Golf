@@ -16,6 +16,7 @@ import {
   remixNews,
   remixVideos,
   savedVideos,
+  shortsFeed,
   timeAgo,
   tournamentStatus,
   videoFront,
@@ -76,7 +77,7 @@ export default function News() {
   useEffect(() => {
     if (short && videos.items.length) track('feed_local_supply_shortage', { count: short }, country);
   }, [short, videos, country]);
-  const shorts = useMemo(() => remixVideos(clips.filter((v) => v.short), turn), [clips, turn]);
+  const shorts = useMemo(() => (region ? remixVideos(clips.filter((v) => v.short), turn) : shortsFeed(clips, turn, country)), [clips, turn, region, country]);
   const upcoming = useMemo(
     () => tournaments.tournaments.filter((t) => t.region === 'vn' && tournamentStatus(t) !== 'past').sort(byDate).slice(0, 6),
     [tournaments],

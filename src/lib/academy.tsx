@@ -6,6 +6,7 @@ import type { Page } from '../content';
 import { applyReply, editSession, localize, mergeSessions, newSession, type CaseOption, type Catalog, type Item, type Overlay, type Session, type Sessions } from './academyRules.ts';
 import { useLang } from '../i18n/useLang';
 import { withTexts, type Texts } from './l10nTexts.ts';
+import { fullAccess } from './premiumRules.ts';
 import type { Protocol, SessionData } from './practiceRules.ts';
 import type { Sim, ThumbSim } from './simScene.ts';
 import { SocialError, rpc, socialEnabled } from './socialApi';
@@ -22,6 +23,8 @@ type Ctx = {
   /** Máy chủ chưa có giáo trình, hoặc chưa duyệt mục nào: app chạy như trước khi có tính năng này */
   off: boolean;
   catalog: Catalog | null;
+  /** Được xem toàn bộ. null: chưa biết, đang hỏi máy chủ */
+  full: boolean | null;
   items: Item[];
   byId: Map<string, Item>;
   refresh: () => Promise<void>;
@@ -54,6 +57,7 @@ export function AcademyProvider({ userId, children }: { userId: string | null; c
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [sessions, setSessions] = useState<Sessions>({});
   const [ready, setReady] = useState(false);
+  const [asked, setAsked] = useState(false);
   const latest = useRef<Sessions>({});
   const sending = useRef(false);
   const pull = useRef<(() => void) | null>(null);
@@ -72,6 +76,7 @@ export function AcademyProvider({ userId, children }: { userId: string | null; c
     } catch {
       // Mất mạng thì dùng danh mục đã lưu; máy chủ chưa có thì giữ trống
     }
+    setAsked(true);
   }, [on, own]);
 
   /** Bản dịch của danh mục, tải riêng nên đổi ngôn ngữ không tải lại giáo trình */
@@ -226,8 +231,9 @@ export function AcademyProvider({ userId, children }: { userId: string | null; c
       const i = byId.get(s.drill);
       return [k, i && !i.source && i.v === s.v && i.protocol ? { ...s, title: i.title, protocol: i.protocol } : s];
     }));
-    return { off: !items.length, catalog, items, byId, refresh, loadItem, sessions: shown, ready, start, edit, retry, clearSessions };
-  }, [catalog, over, lang, sessions, ready, refresh, loadItem, start, edit, retry, clearSessions]);
+    const full = !on ? true : catalog ? fullAccess(catalog) : asked ? false : null;
+    return { off: !items.length, catalog, full, items, byId, refresh, loadItem, sessions: shown, ready, start, edit, retry, clearSessions };
+  }, [on, asked, catalog, over, lang, sessions, ready, refresh, loadItem, start, edit, retry, clearSessions]);
   return <AcademyContext.Provider value={value}>{children}</AcademyContext.Provider>;
 }
 export function useAcademy() {

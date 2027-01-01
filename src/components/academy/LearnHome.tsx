@@ -38,6 +38,7 @@ export function LearnHome({ newbie }: { newbie: ReactNode }) {
   const steps = nextSteps(items, track, done, sessions, lastItem);
   const lessonsOf = (t: Track) => items.filter((i) => (i.type === 'session' || i.type === 'expert') && i.levels[0] === t);
   const list = lessonsOf(level);
+  const tip = items.find((i) => i.id === catalog?.daily);
   const count = (type: string) => items.filter((i) => i.type === type).length;
   const go = (type: string) => router.push({ pathname: '/library', params: { type } });
   const tiles: { icon: IconName; title: string; note: string; show: boolean; onPress: () => void }[] = [
@@ -75,6 +76,12 @@ export function LearnHome({ newbie }: { newbie: ReactNode }) {
             {steps.map((s) => (
               <StepRow key={s.key} step={s} />
             ))}
+          </View>
+        )}
+        {tip && (
+          <View>
+            <Section title={tr('Mẹo hôm nay')} />
+            <ItemRow item={tip} />
           </View>
         )}
         <View style={st.tiles}>

@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SessionRow } from '../../components/academy/parts';
@@ -14,6 +13,8 @@ import { PASS_SCORE } from '../../content/quizzes';
 import { useAcademy } from '../../lib/academy';
 import { byNewest } from '../../lib/academyRules.ts';
 import { GOALS, goalDrills, kpiStatus, practiceDrills } from '../../lib/coach';
+import { usePremium } from '../../lib/premium';
+import { LockTag } from '../../components/Locked';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
 import { tr } from '../../i18n/core.ts';
@@ -84,6 +85,7 @@ export default function Practice() {
 function Course() {
   useLang();
   const { kpi, scores, checks, drills, quiz } = useProgress();
+  const { lessonLocked, openLesson } = usePremium();
   const status = (id: number) => kpiStatus(id, { kpi, scores, checks });
   const passed = lessons.filter((l) => status(l.id) === 'passed').length;
   return (
@@ -103,10 +105,11 @@ function Course() {
             key={l.id}
             accessibilityRole="button"
             style={({ pressed }) => [st.card, pressed && { opacity: 0.85 }]}
-            onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(l.id), page: String(p.pageIndex) } })}
+            onPress={() => openLesson(l.id, p.pageIndex)}
           >
             <View style={st.row}>
               <Text style={st.title}>{tr('Buổi {0} · {1}', l.id, niceTitle(l.title))}</Text>
+              {lessonLocked(l.id) && <LockTag />}
               <Ionicons name={s === 'passed' ? 'trophy' : s === 'trying' ? 'barbell' : 'ellipse-outline'} size={20} color={s === 'passed' ? colors.gold : s === 'trying' ? '#B9770E' : colors.muted} />
             </View>
             <Text style={st.kpi} numberOfLines={3}>

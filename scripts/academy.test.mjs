@@ -9,6 +9,9 @@ import { applyReply, editSession, filterItems, mergeSessions, newSession, nextSt
 import { buildScene, flightOf, quietScene, thumbSvg } from '../src/lib/simScene.ts';
 import { setAt, textFields } from '../src/lib/contentText.ts';
 import { emptyProgress, mergeProgress } from '../src/lib/progressState.ts';
+import { COMPARE, BENEFITS, FREE_HOLES, FREE_LESSONS, FREE_QUICK, fullAccess } from '../src/lib/premiumRules.ts';
+import { holeOf } from '../src/sim/holes.ts';
+import { DRILLS, SKILLS } from '../src/content/drills.ts';
 import { breakTarget, convert, practiceResult, trackByHandicap } from '../src/lib/practiceRules.ts';
 
 const read = (f) => readFile(new URL(`../supabase/${f}`, import.meta.url), 'utf8');
@@ -18,6 +21,7 @@ await db.exec(await read('schema.sql'));
 await db.exec(await read('social.sql'));
 await db.exec(await read('academy.sql'));
 await db.exec(await read('academy.sql')); // chạy lại phải an toàn
+await db.exec(await read('l10n.sql'));
 const call = (role, uid, name, args = {}) =>
   db.transaction(async (tx) => {
     await tx.exec(`set local role ${role}`);
@@ -87,8 +91,15 @@ test('Tìm không dấu trong toàn văn', async () => {
   assert.equal((await A('academy_search', { p_query: 'khong co gi' })).length, 0);
 });
 
-test('AT-02 thành viên: còn hạn thì mở, hết hạn thì khóa, Newbie luôn miễn phí, lịch sử vẫn còn', async () => {
+test('AT-02 thành viên: còn hạn thì mở, hết hạn thì khóa, mục miễn phí luôn mở, lịch sử vẫn còn', async () => {
   await B('admin_members_only', { p_on: true });
+  // Cấp Newbie không còn tự mở, chỉ mục được đánh dấu miễn phí
+  await assert.rejects(A('academy_item', { p_id: 'N-90' }), code('MEMBERS'));
+  await assert.rejects(A('admin_item_free', { p_id: 'N-90', p_on: true }), code('ADMIN'));
+  await B('admin_item_free', { p_id: 'N-90', p_on: true });
+  await B('admin_item_free', { p_id: 'N-90', p_on: true });
+  await db.query(`update private.academy_flags set free_ids = array_remove(free_ids, 'B90-03')`);
+  assert.equal((await db.query(`select cardinality(array_positions(free_ids, 'N-90')) as n from private.academy_flags`)).rows[0].n, 1, 'mở hai lần không nhân đôi');
   await assert.rejects(A('academy_item', { p_id: 'B90-03' }), code('MEMBERS'));
   assert.equal((await A('academy_item', { p_id: 'N-90' })).id, 'N-90');
   assert.equal((await A('academy_catalog')).items.find((i) => i.id === 'B90-03').locked, true);
@@ -104,6 +115,81 @@ test('AT-02 thành viên: còn hạn thì mở, hết hạn thì khóa, Newbie l
   assert.equal((await A('practice_list')).length, 1);
   await B('admin_members_only', { p_on: false });
   await A('practice_delete', { p_id: id });
+});
+
+test('Go Live đợt 1: đúng 12 bài mẫu, 8 bài tập và mẹo hôm nay mở cho Free; khách, thành viên, quản trị đúng quyền', async () => {
+  const mk = (id, type, level, skill = 'swing') => ({ id, type, levels: [level], skill, title: `Mục ${id}`, summary: '', rel: [], body: type === 'drill' ? { protocol: COUNT } : page(`Nội dung ${id}`) });
+  const two = (n) => String(n).padStart(2, '0');
+  const list = [
+    ...['B100', 'B90', 'B80'].flatMap((l) => [1, 2, 3, 4].map((n) => mk(`${l}-${two(n)}`, 'session', l.toLowerCase()))),
+    ...[1, 2, 3, 4].map((n) => mk(`E${two(n)}`, 'expert', 'expert')),
+    ...['01', '02', '03', '08', '09', '10', '11'].flatMap((n) => [mk(`DR-B100-${n}-01`, 'drill', 'b100'), mk(`DR-B100-${n}-02`, 'drill', 'b100')]),
+    mk('DR-B80-05-01', 'drill', 'b80'),
+    ...[1, 2, 3].map((n) => mk(`T00${n}`, 'tip', 'newbie')),
+  ];
+  await B('admin_content_import', { p_items: list, p_from: 100 });
+  const all = (await B('academy_catalog', { p_review: true })).items;
+  await B('admin_content_approve', { p_items: all.filter((i) => i.live !== i.v).map((i) => ({ id: i.id, v: i.v })) });
+  await db.query('update private.academy_flags set members_only = true, free_ids = default');
+  const cat = await C('academy_catalog');
+  const open = cat.items.filter((i) => !i.locked).map((i) => i.id).sort();
+  const samples = ['B100', 'B90', 'B80'].flatMap((l) => [1, 2, 3].map((n) => `${l}-${two(n)}`)).concat(['E01', 'E02', 'E03']);
+  const drills = ['DR-B100-01-01', 'DR-B100-02-01', 'DR-B100-03-01', 'DR-B100-08-01', 'DR-B100-09-01', 'DR-B100-10-01', 'DR-B100-11-01', 'DR-B80-05-01'];
+  assert.match(cat.daily, /^T00[123]$/);
+  assert.deepEqual(open, [...samples, ...drills, cat.daily].sort());
+  // Gọi thẳng hàm, không qua giao diện
+  for (const i of cat.items) {
+    if (i.locked) await assert.rejects(C('academy_item', { p_id: i.id }), code('MEMBERS'), i.id);
+    else assert.equal((await C('academy_item', { p_id: i.id })).id, i.id);
+  }
+  assert.equal(await C('l10n_item', { p_id: 'B100-04', p_locale: 'en' }), null);
+  const save = (who, drill) => who('practice_save', { p_id: randomUUID(), p_drill: drill, p_version: cat.items.find((i) => i.id === drill).v, p_rev: 0, p_status: 'in_progress', p_data: {}, p_started: new Date().toISOString() });
+  await save(C, 'DR-B100-02-01');
+  await assert.rejects(save(C, 'DR-B100-02-02'), code('MEMBERS'));
+  await assert.rejects(call('anon', null, 'academy_item', { p_id: 'B100-01' }), /permission denied/);
+  await B('admin_member_set', { p_user: an, p_until: new Date(Date.now() + 60_000).toISOString() });
+  for (const who of [A, B]) assert.equal((await who('academy_catalog')).items.filter((i) => i.locked).length, 0);
+  await save(A, 'DR-B100-02-02');
+  // Thách đấu: máy chủ chặn tài khoản Free tạo và nhận, vẫn cho từ chối
+  for (const [who, name] of [[A, 'An'], [C, 'Bình']]) await who('golfer_save', { p_name: name, p_level: 'b90', p_by_name: false, p_terms: true });
+  const codeOf = async (who) => (await who('social_me')).profile.code;
+  const [a, c] = [await codeOf(A), await codeOf(C)];
+  await C('friend_answer', { p_id: (await A('friend_ask', { p_code: c })).id, p_accept: true });
+  const duel = (codes) => db.query(`select to_json($1::text[]) as x`, [codes]).then(() => ({ p_key: randomUUID(), p_kind: 'drill', p_setup: { drill: 'chip-10' }, p_hours: 24 }));
+  const create = async (uid, codes) => {
+    const args = await duel(codes);
+    return db.transaction(async (tx) => {
+      await tx.exec('set local role authenticated');
+      await tx.query(`select set_config('request.uid', $1, true)`, [uid]);
+      return (await tx.query('select public.challenge_create($1, $2, $3, $4, $5) as out', [args.p_key, args.p_kind, JSON.stringify(args.p_setup), codes, args.p_hours])).rows[0].out;
+    });
+  };
+  await assert.rejects(create(binh, [a]), code('MEMBERS'));
+  const g = await create(an, [c]);
+  await assert.rejects(C('challenge_answer', { p_id: g.id, p_accept: true }), code('MEMBERS'));
+  await C('challenge_answer', { p_id: g.id, p_accept: false });
+  await B('admin_members_only', { p_on: false });
+  assert.ok((await create(binh, [a])).id, 'tắt giới hạn thì mở lại cho mọi người');
+  // Trả lại trạng thái cho các bài sau
+  await db.query('delete from private.practice_sessions');
+  await B('admin_member_set', { p_user: an, p_until: null });
+});
+
+test('Go Live đợt 1: quyền phía app khớp với danh sách đã duyệt', () => {
+  const now = Date.parse('2027-01-02T00:00:00Z');
+  const c = { admin: false, membersOnly: true, until: null };
+  assert.equal(fullAccess(c, now), false);
+  assert.equal(fullAccess({ ...c, until: '2027-01-01T00:00:00Z' }, now), false);
+  assert.equal(fullAccess({ ...c, until: '2027-01-03T00:00:00Z' }, now), true);
+  assert.equal(fullAccess({ ...c, admin: true }, now), true);
+  assert.equal(fullAccess({ ...c, membersOnly: false }, now), true);
+  assert.equal(FREE_LESSONS, 3);
+  assert.deepEqual(FREE_HOLES.map((h) => holeOf(h).id), FREE_HOLES);
+  // Mỗi nhóm kỹ năng đúng một bài nhanh
+  assert.deepEqual(FREE_QUICK.map((id) => DRILLS.find((d) => d.id === id).skill).sort(), SKILLS.map((s) => s.key).sort());
+  for (const list of Object.values(BENEFITS)) assert.ok(list.length >= 1 && list.length <= 3);
+  // Đợt 1 không được có giá hay lời mời mua
+  assert.doesNotMatch(JSON.stringify([COMPARE(), BENEFITS]), /\d[.,]\d{3}|đồng|₫|USD|\$|liên hệ/i);
 });
 
 test('AT-05 approach B90-03: đạt, chưa đạt, thiếu cú, ước lượng; máy và máy chủ chấm giống nhau', async () => {

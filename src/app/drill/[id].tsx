@@ -9,6 +9,9 @@ import { getLesson, niceTitle } from '../../content';
 import { drillOf, type Drill } from '../../content/drills';
 import { drillPhoto } from '../../content/photos';
 import { passedBy } from '../../lib/coach';
+import { LockedView } from '../../components/Locked';
+import { drillPaywall } from '../../components/DrillRow';
+import { usePremium } from '../../lib/premium';
 import { useProgress } from '../../lib/progress';
 import { Btn } from '../../components/social/ui';
 import { useSocial } from '../../lib/social';
@@ -34,6 +37,7 @@ function Practice({ drill }: { drill: Drill }) {
   const [hit, setHit] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
   const { off } = useSocial();
+  const { quickLocked, openLesson, newDuel } = usePremium();
   const logs = scores[drill.id] ?? [];
   const lesson = getLesson(drill.lesson);
   const need = drill.target - (hit ?? 0);
@@ -56,6 +60,7 @@ function Practice({ drill }: { drill: Drill }) {
         ? tr('Cần thêm {0} {1} để đạt', need, drill.unit)
         : tr('Đạt mức của bài');
 
+  if (quickLocked(drill.id)) return <LockedView about={drillPaywall(drill)} title={drill.title} back="/practice" />;
   return (
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ title: tr('Tự luyện') }} />
@@ -76,7 +81,7 @@ function Practice({ drill }: { drill: Drill }) {
         {!off && drill.skill && (
           <View style={{ gap: 8 }}>
             {saved && logs[0] && <Btn quiet icon="share-social-outline" text={tr('Chia sẻ kết quả {0}/{1}', logs[0].hit, logs[0].of)} onPress={() => router.push({ pathname: '/share', params: { kind: 'drill', data: JSON.stringify({ drill: drill.id, hit: logs[0].hit, of: logs[0].of }) } })} />}
-            <Btn quiet icon="trophy-outline" text={tr('Thách bạn cùng tập bài này')} onPress={() => router.push({ pathname: '/challenge/new', params: { drill: drill.id } })} />
+            <Btn quiet icon="trophy-outline" text={tr('Thách bạn cùng tập bài này')} onPress={() => newDuel({ drill: drill.id })} />
           </View>
         )}
         {logs.length > 0 && (
@@ -96,7 +101,7 @@ function Practice({ drill }: { drill: Drill }) {
           </View>
         )}
         {lesson && (
-          <Pressable onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(lesson.id) } })} accessibilityRole="button" style={({ pressed }) => [st.lesson, pressed && { opacity: 0.85 }]}>
+          <Pressable onPress={() => openLesson(lesson.id)} accessibilityRole="button" style={({ pressed }) => [st.lesson, pressed && { opacity: 0.85 }]}>
             <Ionicons name="book" size={22} color={colors.green} />
             <Text style={st.lessonText}>{tr('Xem lại kỹ thuật: Buổi {0} · {1}', lesson.id, niceTitle(lesson.title))}</Text>
             <Ionicons name="chevron-forward" size={18} color={colors.muted} />

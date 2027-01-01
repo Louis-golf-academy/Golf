@@ -1,7 +1,8 @@
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { ChallengeCard } from '../components/social/ChallengeCard';
 import { Gate } from '../components/social/Gate';
 import { Btn, Empty, LoadPage, Section } from '../components/social/ui';
+import { usePremium } from '../lib/premium';
 import { useLoad } from '../lib/social';
 import { rpc } from '../lib/socialApi';
 import type { Challenge, Home } from '../lib/socialRules.ts';
@@ -26,9 +27,10 @@ export default function Challenges() {
 }
 function List() {
   useLang();
+  const { newDuel } = usePremium();
   const from = useLoad(load);
   return (
-    <LoadPage from={from} footer={<Btn icon="trophy-outline" text={tr('Tạo thử thách')} onPress={() => router.push('/challenge/new')} />}>
+    <LoadPage from={from} footer={<Btn icon="trophy-outline" text={tr('Tạo thử thách')} onPress={() => newDuel()} />}>
       {({ home, past }) => (
         <>
           {home.challenges.length + past.length === 0 && <Empty icon="trophy-outline" title={tr('Chưa có thử thách')} text={tr('Rủ bạn đấu 1 hoặc 3 hố trên sân 2D, hoặc cùng tập một bài. Mỗi người chơi lúc nào rảnh.')} />}

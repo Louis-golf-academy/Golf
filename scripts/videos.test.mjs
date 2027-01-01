@@ -133,3 +133,26 @@ test('bảng điểm: thêm giải mới tự cập nhật, không lặp giải 
   assert.deepEqual(out[1].rows, [{ pos: 'T1', name: 'A', score: '-3', total: 139 }]);
   assert.equal(out[0].rows[0].total, undefined);
 });
+
+test('AC10: vuốt ngang đổi đúng một video, không chặn cuộn dọc', async () => {
+  const { isSwipe, swipeStep } = await import('../src/lib/swipeRules.ts');
+  assert.equal(swipeStep(-120, 10, -0.2), 1, 'vuốt trái sang video sau');
+  assert.equal(swipeStep(120, -8, 0.2), -1, 'vuốt phải về video trước');
+  assert.equal(swipeStep(-30, 4, -0.9), 1, 'vuốt ngắn nhưng nhanh');
+  assert.equal(swipeStep(-30, 4, -0.1), 0, 'chưa đủ xa');
+  assert.equal(swipeStep(-120, 4, 0.9), 0, 'kéo ngược lại là đổi ý');
+  assert.equal(swipeStep(-60, 200, -1), 0, 'cuộn dọc');
+  assert.equal(isSwipe(5, 0), false);
+});
+
+test('AC10: thứ tự video ngắn đứng yên trong một lượt, không trùng, có video trong nước', async () => {
+  const { shortsFeed } = await import('../src/content/live/remix.ts');
+  const at = Date.parse('2027-01-01T00:00:00Z');
+  const items = Array.from({ length: 60 }, (_, i) => ({ id: `v${i}`, title: '', channel: 'X', lang: 'en', group: 'shorts', region: i > 50 ? 'vn' : 'intl', short: i % 6 !== 5, publishedAt: new Date(at - i * 7200_000).toISOString() }));
+  const turn = { seed: 7, n: 2, at, seen: {} };
+  const a = shortsFeed(items, turn, 'VN');
+  assert.deepEqual(shortsFeed(items, turn, 'VN').map((v) => v.id), a.map((v) => v.id));
+  assert.equal(new Set(a.map((v) => v.id)).size, items.filter((v) => v.short).length);
+  const local = a.slice(0, 20).filter((v) => v.region === 'vn').length;
+  assert.ok(local >= 2 && local <= 4, String(local));
+});

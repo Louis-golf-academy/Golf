@@ -5,6 +5,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Drill } from '../content/drills';
 import { drillPhoto } from '../content/photos';
 import { passedBy } from '../lib/coach';
+import { openPaywall, usePremium } from '../lib/premium';
+import type { Paywall } from '../lib/premiumRules.ts';
+import { LockTag } from './Locked';
 import { useProgress } from '../lib/progress';
 import { colors, radius } from '../lib/theme';
 import { tr } from '../i18n/core.ts';
@@ -12,14 +15,17 @@ import { useLang } from '../i18n/useLang';
 
 export const openDrill = (id: string) => router.push({ pathname: '/drill/[id]', params: { id } });
 
+export const drillPaywall = (d: Drill): Paywall => ({ kind: 'drill', title: d.title, goal: tr('Đạt từ {0}/{1} {2}', d.target, d.of, d.unit), photo: drillPhoto(d) as number });
+
 /** Một bài tự luyện trong danh sách, kèm kết quả lần gần nhất */
 export function DrillRow({ drill }: { drill: Drill }) {
   useLang();
   const { scores } = useProgress();
+  const locked = usePremium().quickLocked(drill.id);
   const last = scores[drill.id]?.[0];
   const ok = !!last && passedBy(drill, last);
   return (
-    <Pressable onPress={() => openDrill(drill.id)} accessibilityRole="button" style={({ pressed }) => [st.card, pressed && { opacity: 0.85 }]}>
+    <Pressable onPress={() => (locked ? openPaywall(drillPaywall(drill)) : openDrill(drill.id))} accessibilityRole="button" style={({ pressed }) => [st.card, pressed && { opacity: 0.85 }]}>
       <Image source={drillPhoto(drill)} style={st.photo} contentFit="cover" />
       <View style={{ flex: 1, gap: 3 }}>
         <Text style={st.title}>{drill.title}</Text>
@@ -35,10 +41,10 @@ export function DrillRow({ drill }: { drill: Drill }) {
             <Text style={st.meta}>{ok ? tr('Đạt') : tr('Chưa đạt')}</Text>
           </>
         ) : (
-          <Text style={st.meta}>{tr('Chưa tập')}</Text>
+          !locked && <Text style={st.meta}>{tr('Chưa tập')}</Text>
         )}
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+      {locked ? <LockTag /> : <Ionicons name="chevron-forward" size={18} color={colors.muted} />}
     </Pressable>
   );
 }

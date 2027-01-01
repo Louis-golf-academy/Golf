@@ -5,13 +5,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { CaseCard } from '../../components/academy/CaseCard';
 import { GuideView, GuideVideos, SceneBefore } from '../../components/academy/GuideView';
-import { ItemRow, LessonRow, skillPhoto } from '../../components/academy/parts';
+import { ItemRow, LessonRow, lockedItem, skillPhoto } from '../../components/academy/parts';
 import { SourceNote } from '../../components/academy/SourceNote';
 import { PageView } from '../../components/PageView';
 import { Btn, Footer, Section, ui } from '../../components/social/ui';
 import { pageLabel } from '../../content';
 import { useAcademy, type FullItem } from '../../lib/academy';
 import { drillsFor, itemKey, itemLabel, SKILL_LESSON, type Item } from '../../lib/academyRules.ts';
+import { openPaywall } from '../../lib/premium';
 import { useProgress } from '../../lib/progress';
 import { useLoad } from '../../lib/social';
 import { colors } from '../../lib/theme';
@@ -25,13 +26,25 @@ export default function Study() {
   const load = useCallback(() => loadItem(id), [loadItem, id]);
   const { data, error, code, loading, reload } = useLoad(load);
   const meta = byId.get(id);
-  if (code === 'MEMBERS' || code === 'NOT_FOUND')
+  if (code === 'MEMBERS')
     return (
       <View style={st.center}>
         <Stack.Screen options={{ title: meta ? itemLabel(meta) : tr('Bài học') }} />
-        <Ionicons name={code === 'MEMBERS' ? 'lock-closed' : 'document-outline'} size={40} color={colors.greenMid} />
+        <Ionicons name="lock-closed" size={40} color={colors.gold} />
+        <Text style={[ui.head, { textAlign: 'center' }]}>{meta?.title ?? tr('Bài học')}</Text>
+        {!!meta?.summary && <Text style={[ui.muted, { textAlign: 'center' }]}>{meta.summary}</Text>}
+        <Text style={[ui.text, { textAlign: 'center' }]}>{tr('Phần này thuộc gói Premium. Kết quả và ghi chú cũ của bạn vẫn còn.')}</Text>
+        <Btn text={tr('Xem quyền lợi Premium')} onPress={() => (meta ? lockedItem(meta) : openPaywall({ kind: 'plan' }))} />
+        <Btn quiet text={tr('Về kho bài học')} onPress={() => router.replace('/learn')} />
+      </View>
+    );
+  if (code === 'NOT_FOUND')
+    return (
+      <View style={st.center}>
+        <Stack.Screen options={{ title: meta ? itemLabel(meta) : tr('Bài học') }} />
+        <Ionicons name="document-outline" size={40} color={colors.greenMid} />
         <Text style={[ui.head, { textAlign: 'center' }]}>{meta?.title ?? tr('Không mở được bài này')}</Text>
-        <Text style={[ui.text, { textAlign: 'center' }]}>{code === 'MEMBERS' ? tr('Bài này dành cho thành viên. Hãy liên hệ học viện để mở. Kết quả và ghi chú cũ của bạn vẫn còn.') : tr('Bài này đã được gỡ hoặc đang chờ duyệt lại.')}</Text>
+        <Text style={[ui.text, { textAlign: 'center' }]}>{tr('Bài này đã được gỡ hoặc đang chờ duyệt lại.')}</Text>
         <Btn quiet text={tr('Về kho bài học')} onPress={() => router.replace('/learn')} />
       </View>
     );
@@ -81,7 +94,8 @@ function Reader({ item, first }: { item: FullItem; first: number }) {
   const next = () => {
     readItem(item.id, page);
     if (!last) setPage(page + 1);
-    else if (following && !following.locked) router.replace({ pathname: '/study/[id]', params: { id: following.id } });
+    else if (following?.locked) lockedItem(following);
+    else if (following) router.replace({ pathname: '/study/[id]', params: { id: following.id } });
     else router.back();
   };
   // Mục ngắn không có nút Đã học, mở ra đọc là tính

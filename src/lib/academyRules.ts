@@ -27,9 +27,10 @@ export type Item = {
   source?: boolean;
   /** Chỉ có ở trang duyệt */
   live?: number | null;
+  free?: boolean;
   suggested?: string[];
 };
-export type Catalog = { admin: boolean; membersOnly: boolean; until: string | null; items: Item[] };
+export type Catalog = { admin: boolean; membersOnly: boolean; until: string | null; /** Mã mẹo hôm nay, miễn phí trong ngày */ daily?: string | null; items: Item[] };
 /** Chữ đã dịch của danh mục, theo mã mục. sv là bản gốc mà bản dịch làm theo */
 export type Overlay = Record<string, { sv: number; texts: Texts }>;
 /** Mục có bản dịch khớp đúng bản gốc thì dùng trọn bản dịch; không thì giữ trọn bản gốc, không trộn hai ngôn ngữ trong một mục */
@@ -200,7 +201,7 @@ export function nextSteps(items: Item[], track: Track, done: Record<string, bool
   const lesson = items.find((i) => (i.type === 'session' || i.type === 'expert') && i.levels[0] === track && !i.locked && i !== reading && itemProgress(i, done) < 1);
   // Lần gần nhất của từng bài: chưa đạt thì nên tập lại
   const latest = [...new Map([...list].reverse().filter((s) => s.status === 'completed').map((s) => [s.drill, s])).values()];
-  const failed = latest.find((s) => s.result?.verdict === 'fail' && byId.has(s.drill));
+  const failed = latest.find((s) => s.result?.verdict === 'fail' && byId.get(s.drill)?.locked === false);
   if (failed) out.push({ key: 'failed', kind: 'exercise', id: failed.drill, title: failed.title, reason: tr('Lần trước được {0}/{1}, chưa đạt mức của bài', failed.result!.hit, failed.result!.n) });
   if (lesson) out.push({ key: 'lesson', kind: 'study', id: lesson.id, title: lesson.title, reason: tr('Bài chưa học kế tiếp của {0}', trackLabel(track)) });
   const drill = items.find((i) => i.type === 'drill' && i.levels[0] === track && !i.locked && !latest.some((s) => s.drill === i.id) && i.protocol?.mode !== 'log' && open?.drill !== i.id);

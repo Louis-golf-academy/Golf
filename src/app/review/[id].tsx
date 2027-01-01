@@ -4,7 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { PageView } from '../../components/PageView';
 import { GuideView, GuideVideos } from '../../components/academy/GuideView';
 import { Pick } from '../../components/academy/Recorder';
-import { Btn, ErrorText, LoadPage, ui } from '../../components/social/ui';
+import { Btn, Check, ErrorText, LoadPage, ui } from '../../components/social/ui';
 import { useAcademy, type FullItem } from '../../lib/academy';
 import { itemLabel, SKILL_LESSON, skillLabel, type CaseOption } from '../../lib/academyRules.ts';
 import { setAt, textFields } from '../../lib/contentText.ts';
@@ -26,7 +26,7 @@ const MADE: Record<string, string> = { get scene() { return tr('tình huống vi
 export default function Review() {
   useLang();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const load = useCallback(() => rpc<FullItem & { live: number | null }>('academy_item', { p_id: id, p_review: true }), [id]);
+  const load = useCallback(() => rpc<FullItem & { live: number | null; free?: boolean }>('academy_item', { p_id: id, p_review: true }), [id]);
   const from = useLoad(load);
   const { refresh } = useAcademy();
   const { busy, error, run } = useAction();
@@ -84,6 +84,21 @@ export default function Review() {
               <Text style={ui.strong}>{d.live === d.v ? tr('Đang dùng cho học viên') : d.live === null ? tr('Chưa duyệt, học viên chưa thấy') : tr('Bản sửa này chưa duyệt. Học viên vẫn thấy bản cũ')}</Text>
               {!!d.suggested?.length && <Text style={ui.text}>{tr('Phần Claude soạn thêm, không có trong giáo trình gốc: {0}.', d.suggested.map((s) => MADE[s] ?? s).join(', '))}</Text>}
             </View>
+            {!draft && d.free !== undefined && (
+              <View style={ui.card}>
+                <Check
+                  on={d.free}
+                  title={tr('Mở miễn phí cho tài khoản Free')}
+                  note={tr('Mặc định mở 3 bài mẫu mỗi cấp độ và 1 bài tập mỗi nhóm kỹ năng. Chỉ có tác dụng khi đang bật giới hạn thành viên.')}
+                  onPress={() =>
+                    run(async () => {
+                      await rpc('admin_item_free', { p_id: id, p_on: !d.free });
+                      await again();
+                    })
+                  }
+                />
+              </View>
+            )}
             {draft ? <Editor item={draft} onChange={setDraft} /> : <Preview item={d} />}
             {!draft && d.live !== null && !taking && <Btn small quiet danger text={tr('Gỡ khỏi app')} onPress={() => setTaking(true)} />}
             {taking && (

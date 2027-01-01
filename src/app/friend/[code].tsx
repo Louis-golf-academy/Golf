@@ -6,6 +6,7 @@ import { PostCard } from '../../components/social/PostCard';
 import { ReportSheet } from '../../components/social/ReportSheet';
 import { Avatar, Btn, ErrorText, LoadPage, Section, ui } from '../../components/social/ui';
 import { confirmDestructive } from '../../lib/confirm';
+import { usePremium } from '../../lib/premium';
 import { useAction, useLoad, useSocial } from '../../lib/social';
 import { rpc } from '../../lib/socialApi';
 import { dateText, type Friend, type Post } from '../../lib/socialRules.ts';
@@ -30,6 +31,7 @@ export default function FriendScreen() {
 
 function Info({ code }: { code: string }) {
   useLang();
+  const { newDuel } = usePremium();
   const { refresh } = useSocial();
   const from = useLoad(useCallback(() => rpc<Profile>('golfer_view', { p_code: code }), [code]));
   const { busy, error, run } = useAction();
@@ -51,7 +53,7 @@ function Info({ code }: { code: string }) {
             {f.level && <Text style={ui.text}>{tr('Trình độ {0} (tự khai)', LEVELS[f.level].label)}</Text>}
             <Text style={ui.muted}>{tr('Bạn bè từ {0}{1}', dateText(f.since), f.played ? tr(' · đã đấu {0} trận', f.played) : '')}</Text>
           </View>
-          <Btn icon="trophy-outline" text={tr('Thách đấu')} onPress={() => router.push({ pathname: '/challenge/new', params: { code } })} />
+          <Btn icon="trophy-outline" text={tr('Thách đấu')} onPress={() => newDuel({ code })} />
           <Section title={tr('Bài đã chia sẻ')} />
           {f.posts.length === 0 && <Text style={ui.muted}>{tr('{0} chưa chia sẻ bài nào.', f.name)}</Text>}
           {f.posts.map((p) => (

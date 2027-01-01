@@ -100,8 +100,8 @@ export default function AdminContent() {
               </View>
               <Check
                 on={!!from.data?.membersOnly}
-                title={tr('Chỉ thành viên xem được từ Break 100 trở lên')}
-                note={tr('Newbie luôn miễn phí. Hạn thành viên đặt ở trang Tài khoản đăng ký.')}
+                title={tr('Bật gói Free và Premium')}
+                note={tr('Free xem 3 buổi Newbie đầu và các mục được đánh dấu miễn phí. Hạn thành viên đặt ở trang Tài khoản đăng ký.')}
                 onPress={() =>
                   run(async () => {
                     await rpc('admin_members_only', { p_on: !from.data?.membersOnly });

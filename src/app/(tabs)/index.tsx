@@ -13,7 +13,7 @@ import { TodayCard } from '../../components/TodayCard';
 import { IMAGES } from '../../components/sim/HoleMap';
 import { parOf } from '../../components/sim/RoundSummary';
 import { getLesson, lessons, niceTitle } from '../../content';
-import { isLocalNews, remixNews, remixVideos, videoFront } from '../../content/live';
+import { isLocalNews, remixNews, shortsFeed, videoFront } from '../../content/live';
 import { lessonPhoto } from '../../content/photos';
 import { recentHoles } from '../../lib/ability';
 import { useAcademy } from '../../lib/academy';
@@ -24,6 +24,8 @@ import { hcpText, nextLesson, todayDrill } from '../../lib/coach';
 import { useLive } from '../../lib/live';
 import { usePrefs } from '../../lib/prefs';
 import { trackLabel } from '../../lib/practiceRules.ts';
+import { usePremium } from '../../lib/premium';
+import { FREE_LESSONS } from '../../lib/premiumRules.ts';
 import { useProgress } from '../../lib/progress';
 import { useSocial } from '../../lib/social';
 import { colors, radius } from '../../lib/theme';
@@ -133,7 +135,8 @@ function Stat({ label, value, note, gold = false }: { label: string; value: stri
 function LessonTile() {
   useLang();
   const { last, lessonProgress, profile, scores, done, lastItem } = useProgress();
-  const next = nextLesson(last, lessonProgress, profile, todayDrill(profile, scores).drill, lessons.length);
+  const { locked } = usePremium();
+  const next = nextLesson(last, lessonProgress, profile, todayDrill(profile, scores).drill, locked ? FREE_LESSONS : lessons.length);
   const lesson = getLesson(next.lesson) ?? lessons[0];
   const { items } = useAcademy();
   const { track } = useTrack();
@@ -155,9 +158,11 @@ function LessonTile() {
 function GameTile() {
   useLang();
   const { going, round, mode, history, openHole, openNine } = useGame();
-  const single = mode === 'single' && round && !round.done && round.shots.length > 0 ? round.hole : null;
+  const { holeLocked } = usePremium();
+  const single = mode === 'single' && round && !holeLocked(round.hole) && !round.done && round.shots.length > 0 ? round.hole : null;
   const played = new Set(Object.values(history).flatMap((r) => r.holes.map((h) => h.hole)));
-  const real = COURSES.flatMap((c) => c.holes);
+  // Tài khoản Free chỉ được mời vào ba hố chơi thử
+  const real = COURSES.flatMap((c) => c.holes).filter((h) => !holeLocked(h.id));
   const hole = single ? holeOf(single) : going ? holeOf(going.round.hole) : (real.find((h) => !played.has(h.id)) ?? real[0]);
   return (
     <Tile
@@ -193,7 +198,7 @@ function News() {
   const { news, videos, results, scores, loading, failed, turn } = useLive();
   const { country } = usePrefs();
   const { featured, picks, latest } = useMemo(() => videoFront(videos, turn, TOP_VIDEOS, country), [videos, turn, country]);
-  const shorts = useMemo(() => remixVideos(videos.items.filter((v) => v.short), turn).slice(0, 10), [videos, turn]);
+  const shorts = useMemo(() => shortsFeed(videos.items, turn, country).slice(0, 10), [videos, turn, country]);
   const items = useMemo(() => remixNews(news.items, turn, (i) => isLocalNews(i, country)).slice(0, TOP_NEWS), [news, turn, country]);
   return (
     <View>

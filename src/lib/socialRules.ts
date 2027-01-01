@@ -63,7 +63,7 @@ const ERRORS: Record<string, string> = {
   get CHALLENGE_CLOSED() { return tr('Thử thách đã đóng hoặc đã hết hạn.'); },
   get ALREADY_STARTED() { return tr('Đã có người bắt đầu chơi nên không hủy được nữa.'); },
   get NEED_TWO() { return tr('Cần ít nhất hai người nhận lời mới bắt đầu được.'); },
-  get MEMBERS() { return tr('Bài này dành cho thành viên. Hãy liên hệ học viện để mở.'); },
+  get MEMBERS() { return tr('Phần này thuộc gói Premium.'); },
   get ADMIN() { return tr('Chỉ tài khoản quản trị làm được việc này.'); },
   get CONFLICT() { return tr('Phiên tập này đã được ghi tiếp trên máy khác.'); },
   get STALE() { return tr('Lượt này đã được chơi tiếp trên máy khác.'); },

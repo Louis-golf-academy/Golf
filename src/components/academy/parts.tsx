@@ -12,11 +12,16 @@ import { colors, radius } from '../../lib/theme';
 import { ProgressBar } from '../ProgressBar';
 import { ui, type IconName } from '../social/ui';
 import { Thumb } from './Thumb';
+import { LockTag } from '../Locked';
+import { openPaywall, usePremium } from '../../lib/premium';
 import { tr } from '../../i18n/core.ts';
 import { useLang } from '../../i18n/useLang';
 
 export const skillPhoto = (skill: string) => lessonPhoto(SKILL_LESSON[skill] ?? 1);
 export const openItem = (i: Pick<Item, 'id' | 'type'>) => router.push(i.type === 'drill' ? { pathname: '/exercise/[id]', params: { id: i.id } } : { pathname: '/study/[id]', params: { id: i.id } });
+/** Mục đang khóa thì mở popup tại chỗ, không rời danh sách */
+export const lockedItem = (i: Pick<Item, 'id' | 'type' | 'levels' | 'title' | 'summary' | 'skill' | 'protocol'>) =>
+  openPaywall({ kind: i.type === 'drill' ? 'drill' : 'lesson', title: i.title, level: itemLabel(i), goal: i.protocol ? needText(i.protocol) : i.summary, photo: skillPhoto(i.skill) });
 export const openStep = (s: Step) => router.push({ pathname: `/${s.kind}/[id]`, params: { id: s.id, ...(s.page ? { page: String(s.page) } : {}) } });
 
 /** Một mục trong danh sách. Buổi học có ảnh sân, mục khác có ảnh nhỏ đúng nội dung của nó */
@@ -26,7 +31,7 @@ export function ItemRow({ item, snippet }: { item: Item; snippet?: string | null
   const p = itemProgress(item, done);
   const seen = item.type === 'case' ? !!picks[item.id] : p === 1;
   return (
-    <Pressable onPress={() => openItem(item)} accessibilityRole="button" style={({ pressed }) => [st.card, pressed && { opacity: 0.8 }]}>
+    <Pressable onPress={() => (item.locked ? lockedItem(item) : openItem(item))} accessibilityRole="button" style={({ pressed }) => [st.card, pressed && { opacity: 0.8 }]}>
       {item.type === 'session' || item.type === 'expert' ? <Image source={skillPhoto(item.skill)} style={st.photo} contentFit="cover" /> : <Thumb item={item} />}
       <View style={{ flex: 1, gap: 3 }}>
         <Text style={st.label}>{itemLabel(item)}{item.source ? ` · ${tr('Tiếng Việt')}` : ''}</Text>
@@ -46,7 +51,7 @@ export function ItemRow({ item, snippet }: { item: Item; snippet?: string | null
         {item.pages > 1 && p > 0 && <ProgressBar value={p} height={4} />}
       </View>
       {marks[item.id]?.on && <Ionicons name="bookmark" size={18} color={colors.gold} accessibilityLabel={tr('Đã lưu')} />}
-      <Ionicons name={item.locked ? 'lock-closed' : seen ? 'checkmark-circle' : 'chevron-forward'} size={item.locked || seen ? 20 : 18} color={seen && !item.locked ? colors.greenMid : colors.muted} accessibilityLabel={item.locked ? tr('Dành cho thành viên') : seen ? tr('Đã xem') : undefined} />
+      {item.locked ? <LockTag /> : <Ionicons name={seen ? 'checkmark-circle' : 'chevron-forward'} size={seen ? 20 : 18} color={seen ? colors.greenMid : colors.muted} accessibilityLabel={seen ? tr('Đã xem') : undefined} />}
     </Pressable>
   );
 }
@@ -56,10 +61,11 @@ export function LessonRow({ id, note }: { id: number; note?: string }) {
   useLang();
   const l = getLesson(id);
   const { lessonProgress } = useProgress();
+  const { lessonLocked, openLesson } = usePremium();
   if (!l) return null;
   const p = lessonProgress(id);
   return (
-    <Pressable onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(id) } })} accessibilityRole="button" style={({ pressed }) => [st.card, pressed && { opacity: 0.8 }]}>
+    <Pressable onPress={() => openLesson(id)} accessibilityRole="button" style={({ pressed }) => [st.card, pressed && { opacity: 0.8 }]}>
       <Image source={lessonPhoto(id)} style={st.photo} contentFit="cover" />
       <View style={{ flex: 1, gap: 3 }}>
         <Text style={st.label}>{tr('Newbie · Buổi {0}', id)}</Text>
@@ -67,7 +73,7 @@ export function LessonRow({ id, note }: { id: number; note?: string }) {
         {!!note && <Text style={ui.muted}>{note}</Text>}
         {p > 0 && <ProgressBar value={p} height={4} />}
       </View>
-      <Ionicons name={p === 1 ? 'checkmark-circle' : 'chevron-forward'} size={18} color={p === 1 ? colors.greenMid : colors.muted} />
+      {lessonLocked(id) ? <LockTag /> : <Ionicons name={p === 1 ? 'checkmark-circle' : 'chevron-forward'} size={18} color={p === 1 ? colors.greenMid : colors.muted} />}
     </Pressable>
   );
 }

@@ -6,6 +6,7 @@ import { Gate } from '../../components/social/Gate';
 import { Avatar, Btn, ErrorText, LoadPage, Section, ui } from '../../components/social/ui';
 import { drillOf } from '../../content/drills';
 import { confirmDestructive } from '../../lib/confirm';
+import { openPaywall, usePremium } from '../../lib/premium';
 import { useProgress } from '../../lib/progress';
 import { useAction, useLoad, useSocial } from '../../lib/social';
 import { rpc } from '../../lib/socialApi';
@@ -46,6 +47,7 @@ const STATUS: Record<Player['status'], string> = { get invited() { return tr('Ch
 
 function Lobby({ c, go, busy, error }: { c: Challenge; go: (name: string, args?: Record<string, unknown>) => Promise<boolean>; busy: boolean; error: string | null }) {
   useLang();
+  const { locked } = usePremium();
   const me = minePlayer(c);
   const host = c.players.find((p) => p.host);
   const pending = c.players.some((p) => p.status === 'invited');
@@ -86,7 +88,7 @@ function Lobby({ c, go, busy, error }: { c: Challenge; go: (name: string, args?:
       <ErrorText text={error} />
       {me.status === 'invited' && (
         <>
-          <Btn text={tr('Nhận lời')} disabled={busy} onPress={() => go('challenge_answer', { p_accept: true })} />
+          <Btn text={tr('Nhận lời')} disabled={busy} onPress={() => (locked ? openPaywall({ kind: 'duel', title: challengeTitle(c), goal: challengeSub(c) }) : go('challenge_answer', { p_accept: true }))} />
           <Btn quiet text={tr('Từ chối')} disabled={busy} onPress={() => go('challenge_answer', { p_accept: false })} />
         </>
       )}
@@ -137,6 +139,7 @@ function Submit({ c, busy, onSubmit }: { c: Challenge & { kind: 'drill' }; busy:
 
 function Results({ c }: { c: Challenge }) {
   useLang();
+  const { newDuel } = usePremium();
   const me = minePlayer(c);
   const h = headline(c);
   const scored = c.status === 'completed' || c.status === 'no_contest';
@@ -179,7 +182,7 @@ function Results({ c }: { c: Challenge }) {
           ))}
         </View>
       )}
-      <Btn icon="refresh" text={tr('Đấu lại')} onPress={() => router.push({ pathname: '/challenge/new', params: { from: c.id } })} />
+      <Btn icon="refresh" text={tr('Đấu lại')} onPress={() => newDuel({ from: c.id })} />
       {scored && me.status === 'finished' && <Btn quiet icon="share-social-outline" text={tr('Chia sẻ kết quả của tôi')} onPress={share} />}
     </>
   );

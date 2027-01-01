@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Paywall } from '../components/Paywall';
 import { AcademyProvider } from '../lib/academy';
 import { useAlertTaps } from '../lib/alerts';
 import { useAppUpdate } from '../lib/appUpdate';
@@ -65,6 +66,7 @@ function App() {
           <SocialProvider signedIn={!!user}>
             <AcademyProvider key={user?.id ?? 'none'} userId={user?.id ?? null}>
               <Screens signedIn={!!user} />
+              <Paywall />
             </AcademyProvider>
           </SocialProvider>
         </Game>
@@ -134,7 +136,6 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="videos" options={{ title: tr('Video học tập') }} />
         <Stack.Screen name="lesson-video/[id]" options={{ title: tr('Video học tập') }} />
         <Stack.Screen name="news" options={{ title: tr('Golf hôm nay') }} />
-        <Stack.Screen name="watch/[id]" options={{ title: tr('Golf hôm nay') }} />
         <Stack.Screen name="tournaments" options={{ title: tr('Lịch giải golf') }} />
         <Stack.Screen name="scores" options={{ title: tr('Bảng điểm và kết quả') }} />
         <Stack.Screen name="golfer" options={{ title: 'Golfer' }} />
@@ -177,6 +178,7 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="sign-in" options={{ headerShown: false, title: tr('Đăng nhập') }} />
       </Stack.Protected>
       {/* Mở được cả khi chưa đăng nhập */}
+      <Stack.Screen name="watch/[id]" options={{ title: tr('Golf hôm nay') }} />
       <Stack.Screen name="locale" options={{ title: tr('Quốc gia và ngôn ngữ') }} />
     </Stack>
   );

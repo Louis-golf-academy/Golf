@@ -131,6 +131,10 @@ export function balanceLocal(head: NewsVideo[], rest: NewsVideo[], isLocal: (v: 
   return { list: out, short };
 }
 
+/** Video ngắn theo thứ tự dùng chung cho dải video và màn hình vuốt. Trong một lượt xem thì đứng yên */
+export const shortsFeed = (items: NewsVideo[], turn: Turn, country: Country) =>
+  balanceLocal([], remixVideos(items.filter((v) => v.short), turn), (v) => isLocalVideo(v, country)).list;
+
 const MIN_NEWS = 3;
 /**
  * Các video đầu trang của lượt này: video nổi bật (video đã ghim, nếu có), `picks` video tin tức và highlights,

@@ -734,6 +734,16 @@ end $$;
 
 -- ---------------------------------------------------------------- Thử thách
 
+/* Tạo và nhận thách đấu dành cho thành viên khi công tắc giới hạn đang bật. Quyền nằm ở academy.sql, chưa cài file đó thì mở cho mọi người */
+create or replace function private.members_only(p_user uuid) returns void
+language plpgsql stable set search_path = '' as $$
+declare ok boolean := true;
+begin
+  if to_regprocedure('private.aca_full(uuid)') is not null then execute 'select private.aca_full($1)' into ok using p_user; end if;
+  if not coalesce(ok, true) then perform private.fail('MEMBERS'); end if;
+end $$;
+revoke execute on function private.members_only(uuid) from public, anon, authenticated;
+
 create or replace function public.challenge_create(p_key uuid, p_kind text, p_setup jsonb, p_codes text[], p_hours int) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -750,6 +760,7 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(me::text || p_key::text, 2));
   select id into cid from private.challenges where host = me and request_key = p_key;
   if cid is not null then return private.view_challenge(me, cid); end if;
+  perform private.members_only(me);
 
   if p_hours is null or p_hours not in (24, 48, 72) then perform private.fail('BAD_INPUT'); end if;
   if coalesce(array_length(p_codes, 1), 0) not between 1 and 3 then perform private.fail('BAD_PLAYERS'); end if;
@@ -811,6 +822,7 @@ begin
   select * into c from private.challenges where id = p_id;
   if p.status = 'accepted' and p_accept then return private.view_challenge(me, p_id); end if;
   if c.status not in ('open', 'active') or c.invite_closed or p.status <> 'invited' then perform private.fail('CHALLENGE_CLOSED'); end if;
+  if p_accept then perform private.members_only(me); end if;
   update private.players set status = case when p_accept then 'accepted' else 'declined' end where id = p.id;
   if p_accept then perform private.notify(c.host, 'challenge_accept', me, p_id, 'accepted:' || p_id || ':' || me); end if;
   perform private.settle(p_id);

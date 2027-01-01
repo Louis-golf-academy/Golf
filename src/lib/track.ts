@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 import { AppState } from 'react-native';
 import { supabase } from './supabase';
 
-export type TrackName = 'locale_selector_opened' | 'preferences_changed' | 'translation_fallback' | 'video_impression' | 'video_play_attempt' | 'video_source_opened' | 'translation_issue_reported' | 'feed_local_supply_shortage';
+export type TrackName = 'locale_selector_opened' | 'preferences_changed' | 'translation_fallback' | 'video_impression' | 'video_play_attempt' | 'video_source_opened' | 'translation_issue_reported' | 'feed_local_supply_shortage' | 'share_click' | 'copy_success' | 'share_open' | 'paywall_view';
 type Props = Partial<Record<'locale_requested' | 'locale_resolved' | 'country' | 'entity_id' | 'version' | 'category' | 'local_global' | 'from' | 'count', string | number | null>>;
 type Event = { name: TrackName; t: number; props: Props & { app_version?: string } };
 

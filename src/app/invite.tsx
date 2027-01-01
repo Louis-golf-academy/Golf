@@ -4,6 +4,7 @@ import { Linking, Platform, Text, View } from 'react-native';
 import { Gate } from '../components/social/Gate';
 import { Avatar, Btn, ErrorText, LoadPage, ui } from '../components/social/ui';
 import { appUrl, forgetWaiting } from '../lib/invite';
+import { usePremium } from '../lib/premium';
 import { useAction, useLoad, useSocial } from '../lib/social';
 import { rpc } from '../lib/socialApi';
 import type { Person } from '../lib/socialRules.ts';
@@ -37,6 +38,7 @@ export default function Invite() {
 
 function Opening({ token }: { token: string }) {
   useLang();
+  const { newDuel } = usePremium();
   const { refresh } = useSocial();
   const from = useLoad(useCallback(() => rpc<Opened>('invite_open', { p_token: token, p_accept: false }), [token]));
   const { busy, error, run } = useAction();
@@ -56,7 +58,7 @@ function Opening({ token }: { token: string }) {
           </View>
           <ErrorText text={error} />
           {state === 'ok' && <Btn text={busy ? tr('Đang kết bạn…') : tr('Đồng ý kết bạn')} disabled={busy} onPress={accept} />}
-          {state === 'friend' && <Btn icon="trophy-outline" text={tr('Thách đấu')} onPress={() => router.replace({ pathname: '/challenge/new', params: { code: by!.code } })} />}
+          {state === 'friend' && <Btn icon="trophy-outline" text={tr('Thách đấu')} onPress={() => newDuel({ code: by!.code }, true)} />}
           <Btn quiet text={state === 'ok' ? tr('Để sau') : tr('Về trang Bạn bè')} onPress={() => router.replace('/friends')} />
           {isAndroidWeb && state === 'ok' && <Btn quiet icon="phone-portrait-outline" text={tr('Đã cài app? Mở trong app')} onPress={() => Linking.openURL(appUrl(token)).catch(() => {})} />}
         </>

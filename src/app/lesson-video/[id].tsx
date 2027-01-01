@@ -2,8 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState } from 'react';
 import { YouTubePlayer } from '../../components/YouTubePlayer';
 import { watchUrl } from '../../content/live';
+import { shareVideo } from '../../lib/share';
 import { openLink } from '../../lib/openLink';
 import { colors } from '../../lib/theme';
 import { tr } from '../../i18n/core.ts';
@@ -13,6 +15,7 @@ import { useLang } from '../../i18n/useLang';
 export default function LessonVideo() {
   useLang();
   const { id, title, note } = useLocalSearchParams<{ id: string; title?: string; note?: string }>();
+  const [copied, setCopied] = useState(false);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   return (
@@ -23,6 +26,10 @@ export default function LessonVideo() {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 + insets.bottom }}>
         {!!title && <Text style={st.title}>{title}</Text>}
         {!!note && <Text style={st.note}>{note}</Text>}
+        <Pressable onPress={async () => setCopied(await shareVideo({ id, title: title ?? tr('Video học tập'), from: 'lesson-video' }))} accessibilityRole="button" style={({ pressed }) => [st.action, pressed && { opacity: 0.7 }]}>
+          <Ionicons name="share-social-outline" size={18} color={colors.green} />
+          <Text style={st.actionText}>{copied ? tr('Đã chép link') : tr('Chia sẻ')}</Text>
+        </Pressable>
         <Pressable onPress={() => openLink(watchUrl(id))} accessibilityRole="link" style={({ pressed }) => [st.action, pressed && { opacity: 0.7 }]}>
           <Ionicons name="logo-youtube" size={18} color={colors.green} />
           <Text style={st.actionText}>{tr('Mở trên YouTube')}</Text>

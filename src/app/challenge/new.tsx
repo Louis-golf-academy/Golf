@@ -6,6 +6,8 @@ import { Chips } from '../../components/Chips';
 import { Gate } from '../../components/social/Gate';
 import { Btn, Check, Empty, ErrorText, LoadPage, Section, ui } from '../../components/social/ui';
 import { DRILLS } from '../../content/drills';
+import { LockedView } from '../../components/Locked';
+import { usePremium } from '../../lib/premium';
 import { useAction, useLoad } from '../../lib/social';
 import { rpc } from '../../lib/socialApi';
 import { holesText, parSum, type Challenge, type Home } from '../../lib/socialRules.ts';
@@ -34,12 +36,14 @@ export default function NewChallenge() {
 /** `from`: đấu lại, lấy luật và người chơi của trận cũ; người được mời vẫn phải nhận lời mới */
 function Setup() {
   const { code, drill, from } = useLocalSearchParams<Params>();
+  const { locked } = usePremium();
   const start = useLoad(
     useCallback(async (): Promise<Start> => {
       const [home, old] = await Promise.all([rpc<Home>('social_home'), from ? rpc<Challenge>('challenge_get', { p_id: from }) : null]);
       return { home, old };
     }, [from]),
   );
+  if (locked) return <LockedView about={{ kind: 'duel' }} title={tr('Thách đấu cùng bạn golf')} back="/friends" />;
   return <LoadPage from={start}>{(s) => <Form {...s} code={code} drill={drill} />}</LoadPage>;
 }
 

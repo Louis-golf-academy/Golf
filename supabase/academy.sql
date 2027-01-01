@@ -3,12 +3,15 @@
 -- Nội dung KHÔNG nằm trong kho mã công khai này: quản trị viên nạp file ở Tài khoản > Duyệt giáo trình.
 create schema if not exists private;
 
--- members_only bật thì chỉ thành viên còn hạn đọc được cấp độ ngoài free_levels
+-- members_only bật thì người chưa là thành viên chỉ đọc được các mục trong free_ids và mẹo hôm nay.
+-- free_levels là cách mở theo cấp độ của bản trước, không còn dùng, giữ cột để không đổi bảng đang có
 create table if not exists private.academy_flags (
   one boolean primary key default true check (one),
   members_only boolean not null default false,
   free_levels text[] not null default '{newbie}'
 );
+-- 3 bài mẫu mỗi cấp và 1 bài tập mỗi nhóm kỹ năng, quản trị viên đổi được ở trang duyệt từng mục (admin_item_free)
+alter table private.academy_flags add column if not exists free_ids text[] not null default '{B100-01,B100-02,B100-03,B90-01,B90-02,B90-03,B80-01,B80-02,B80-03,E01,E02,E03,DR-B100-01-01,DR-B100-02-01,DR-B100-03-01,DR-B100-08-01,DR-B100-09-01,DR-B100-10-01,DR-B100-11-01,DR-B80-05-01}';
 insert into private.academy_flags default values on conflict do nothing;
 
 create table if not exists private.academy_members (
@@ -109,27 +112,41 @@ language sql immutable set search_path = '' as $$
 create or replace function private.aca_member(p_user uuid) returns boolean
 language sql stable set search_path = '' as $$
   select exists (select 1 from private.academy_members where user_id = p_user and expires_at > now()) $$;
-create or replace function private.aca_open(p_user uuid, p_levels text[]) returns boolean
+/* Xem được toàn bộ giáo trình: chưa bật giới hạn, thành viên còn hạn hoặc quản trị viên */
+create or replace function private.aca_full(p_user uuid) returns boolean
 language sql stable set search_path = '' as $$
-  select not f.members_only or f.free_levels && p_levels or private.aca_member(p_user) or coalesce(public.is_admin(), false) from private.academy_flags f $$;
+  select not f.members_only or private.aca_member(p_user) or coalesce(public.is_admin(), false) from private.academy_flags f $$;
+/* Mẹo hôm nay: lần lượt từng tip cấp Newbie đã duyệt, đổi lúc 0 giờ Việt Nam */
+create or replace function private.aca_daily() returns text
+language sql stable set search_path = '' as $$
+  select t.id from (select i.id, row_number() over (order by i.ord, i.id) - 1 as n, count(*) over () as c
+    from private.content_items i join private.content_revisions r on r.id = i.id and r.version = i.live where r.type = 'tip' and 'newbie' = any(r.levels)) t
+  where t.n = ((now() at time zone 'Asia/Ho_Chi_Minh')::date - date '2026-01-01') % t.c $$;
+create or replace function private.aca_free() returns text[]
+language sql stable set search_path = '' as $$
+  select f.free_ids || coalesce(private.aca_daily(), '') from private.academy_flags f $$;
+create or replace function private.aca_open(p_user uuid, p_id text) returns boolean
+language sql stable set search_path = '' as $$
+  select private.aca_full(p_user) or p_id = any(private.aca_free()) $$;
 
 -- ---------------------------------------------------------------- Đọc nội dung
 
 /* Danh mục: học viên chỉ thấy mục đã duyệt, quản trị viên thấy cả bản nháp mới nhất */
 create or replace function public.academy_catalog(p_review boolean default false) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare me uuid := private.aca_me(); admin boolean := coalesce(public.is_admin(), false);
+declare me uuid := private.aca_me(); admin boolean := coalesce(public.is_admin(), false); full_ boolean := private.aca_full(me); free text[] := private.aca_free();
 begin
   if p_review then perform private.aca_admin(); end if;
   return jsonb_build_object(
     'admin', admin,
     'membersOnly', (select members_only from private.academy_flags),
     'until', (select expires_at from private.academy_members where user_id = me),
+    'daily', private.aca_daily(),
     'items', (select coalesce(jsonb_agg(jsonb_build_object(
         'id', r.id, 'v', r.version, 'type', r.type, 'levels', r.levels, 'skill', r.skill, 'clubs', r.clubs, 'title', r.title, 'summary', r.summary,
-        'parent', r.parent, 'rel', r.rel, 'locked', not private.aca_open(me, r.levels),
+        'parent', r.parent, 'rel', r.rel, 'locked', not (full_ or r.id = any(free)),
         'pages', coalesce(jsonb_array_length(r.body -> 'pages'), 0), 'protocol', r.body -> 'protocol', 'thumb', r.body -> 'guide' -> 'thumb')
-        || case when p_review then jsonb_build_object('live', i.live, 'suggested', r.suggested) else '{}' end order by i.ord), '[]')
+        || case when p_review then jsonb_build_object('live', i.live, 'suggested', r.suggested, 'free', r.id = any((select f.free_ids from private.academy_flags f)::text[])) else '{}' end order by i.ord), '[]')
       from private.content_items i join private.content_revisions r on r.id = i.id and r.version = case when p_review then i.head else i.live end));
 end $$;
 
@@ -141,20 +158,20 @@ begin
   select * into i from private.content_items where id = p_id;
   select * into r from private.content_revisions where id = p_id and version = case when p_review then i.head else i.live end;
   if r.id is null then perform private.aca_fail('NOT_FOUND'); end if;
-  if not private.aca_open(me, r.levels) then perform private.aca_fail('MEMBERS'); end if;
+  if not private.aca_open(me, r.id) then perform private.aca_fail('MEMBERS'); end if;
   return jsonb_build_object('id', r.id, 'v', r.version, 'type', r.type, 'levels', r.levels, 'skill', r.skill, 'title', r.title, 'summary', r.summary, 'parent', r.parent, 'rel', r.rel, 'body', r.body)
-    || case when p_review then jsonb_build_object('live', i.live, 'suggested', r.suggested,
+    || case when p_review then jsonb_build_object('live', i.live, 'suggested', r.suggested, 'free', p_id = any((select f.free_ids from private.academy_flags f)::text[]),
       'log', (select coalesce(jsonb_agg(jsonb_build_object('v', l.version, 'action', l.action, 'reason', l.reason, 'at', l.at) order by l.n desc), '[]') from private.content_log l where l.id = p_id)) else '{}' end;
 end $$;
 
 /* Tìm trong toàn văn, không phân biệt dấu. Mục đang khóa vẫn ra tên nhưng không có đoạn trích */
 create or replace function public.academy_search(p_query text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare me uuid := private.aca_me(); terms text[] := (regexp_split_to_array(btrim(private.plain(left(coalesce(p_query, ''), 80))), '\s+'))[1:6];
+declare me uuid := private.aca_me(); full_ boolean := private.aca_full(me); free text[] := private.aca_free(); terms text[] := (regexp_split_to_array(btrim(private.plain(left(coalesce(p_query, ''), 80))), '\s+'))[1:6];
 begin
   if length(array_to_string(terms, '')) < 2 then return '[]'; end if;
   return (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'text', x.snip) order by x.ord), '[]') from (
-    select r.id, i.ord, case when private.aca_open(me, r.levels) then
+    select r.id, i.ord, case when full_ or r.id = any(free) then
       -- Từ đầu có trong thân bài thì cắt đoạn quanh nó, bắt đầu ở đầu một từ
       (select regexp_replace(substr(b.body, greatest(1, b.at - 50), 130), case when b.at > 50 then '^\S*\s' else '^' end, '') from (select split_part(r.words, chr(10), 2) as body, strpos(split_part(r.plain, chr(10), 2), terms[1]) as at) b where b.at > 0) end as snip
     from private.content_items i join private.content_revisions r on r.id = i.id and r.version = i.live
@@ -256,6 +273,14 @@ begin
   perform private.aca_admin();
   update private.academy_flags set members_only = p_on where one;
 end $$;
+/* Mở miễn phí hoặc khóa lại một mục */
+create or replace function public.admin_item_free(p_id text, p_on boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.aca_admin();
+  if p_on is null or not exists (select 1 from private.content_items where id = p_id) then perform private.aca_fail('NOT_FOUND'); end if;
+  update private.academy_flags set free_ids = array_remove(free_ids, p_id) || case when p_on then array[p_id] else '{}'::text[] end where one;
+end $$;
 /* p_until null: gỡ quyền thành viên */
 create or replace function public.admin_member_set(p_user uuid, p_until timestamptz) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -335,7 +360,7 @@ begin
     select c.* into r from private.content_revisions c where c.id = p_drill and c.version = p_version and c.type = 'drill'
       and (exists (select 1 from private.content_log l where l.id = c.id and l.version = c.version and l.action = 'approve') or coalesce(public.is_admin(), false));
     if r.id is null then perform private.aca_fail('NOT_FOUND'); end if;
-    if not private.aca_open(me, r.levels) then perform private.aca_fail('MEMBERS'); end if;
+    if not private.aca_open(me, r.id) then perform private.aca_fail('MEMBERS'); end if;
     if (select count(*) from private.practice_sessions where user_id = me and updated_at > now() - interval '1 day') >= 100 then perform private.aca_fail('TOO_MANY'); end if;
   else
     select * into r from private.content_revisions where id = x.drill and version = x.version;
@@ -370,7 +395,7 @@ do $$
 declare f record;
 begin
   for f in select p.oid::regprocedure as sig, n.nspname as ns from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where (n.nspname = 'public' and (p.proname like 'academy\_%' or p.proname like 'practice\_%' or p.proname in ('admin_content_import', 'admin_content_save', 'admin_content_approve', 'admin_content_withdraw', 'admin_academy_members', 'admin_members_only', 'admin_member_set')))
+    where (n.nspname = 'public' and (p.proname like 'academy\_%' or p.proname like 'practice\_%' or p.proname in ('admin_content_import', 'admin_content_save', 'admin_content_approve', 'admin_content_withdraw', 'admin_academy_members', 'admin_members_only', 'admin_item_free', 'admin_member_set')))
        or (n.nspname = 'private' and (p.proname like 'aca\_%' or p.proname in ('plain', 'median', 'practice_result', 'practice_view'))) loop
     execute format('revoke execute on function %s from public, anon, authenticated', f.sig);
     if f.ns = 'public' then execute format('grant execute on function %s to authenticated', f.sig); end if;

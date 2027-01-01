@@ -7,6 +7,8 @@ import { totalsOf, vsPar, type RoundResult } from '../../sim/round.ts';
 import { bestKey, teeOf, useGame } from '../../sim/SimProvider.tsx';
 import { far, scoreName } from '../../sim/text.ts';
 import type { Hole } from '../../sim/types.ts';
+import { openPaywall, usePremium } from '../../lib/premium';
+import { LockTag } from '../Locked';
 import { IMAGES } from './HoleMap';
 import { Button, iqColor } from './ResultPanel';
 import { dayText, parOf, Stat } from './RoundSummary';
@@ -23,6 +25,8 @@ export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { 
   const api = useGame();
   const { unit, tee, bag, going, history } = api;
   const [all, setAll] = useState(false);
+  const { locked, holeLocked } = usePremium();
+  const nineLocked = locked && !going;
   const rounds = Object.values(history).sort((a, b) => b.date.localeCompare(a.date));
   const course = COURSES.find((c) => c.id === api.course)!;
   const nine = course.holes;
@@ -57,11 +61,13 @@ export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { 
       <Pressable
         style={({ pressed }) => [st.play, pressed && { opacity: 0.85 }]}
         onPress={() => {
+          if (nineLocked) return openPaywall({ kind: 'course', goal: tr('Vòng 9 hố {0}, par {1}', course.inline, par) });
           api.openNine();
           onPlay();
         }}
         accessibilityRole="button"
       >
+        {nineLocked && <LockTag />}
         <Text style={st.playTitle}>{going ? tr('Chơi tiếp vòng 9 hố, hố {0}', shortName(holeOf(going.round.hole))) : tr('Chơi 9 hố {0}', course.inline)}</Text>
         <Text style={st.playText}>
           {going
@@ -106,14 +112,17 @@ export function TacticsHome({ friends, onPlay, onBag, onResult, onDropNine }: { 
       )}
 
       <Text style={st.section}>{tr('Chơi từng hố {0}', course.inline)}</Text>
+      {locked && <Text style={st.muted}>{tr('Ba hố đầu của đường A mở để bạn chơi thử.')}</Text>}
       {[...nine, HOLE_1].map((h) => (
         <HoleCard
           key={h.id}
+          locked={holeLocked(h.id)}
           hole={h}
           length={far(lengthFrom(h, teeOf(h, tee).at), unit)}
           best={api.best[bestKey(h.id, tee)] ?? null}
           going={api.round !== null && api.mode === 'single' && api.round.hole === h.id && api.round.tee === tee && !api.round.done && api.round.shots.length > 0}
           onPress={() => {
+            if (holeLocked(h.id)) return openPaywall({ kind: 'course', title: h.name, goal: h.about });
             api.openHole(h.id);
             onPlay();
           }}
@@ -142,13 +151,16 @@ function ResultRow({ round, onPress }: { round: RoundResult; onPress: () => void
   );
 }
 
-function HoleCard({ hole, length, best, going, onPress }: { hole: Hole; length: string; best: number | null; going: boolean; onPress: () => void }) {
+function HoleCard({ hole, length, best, going, locked, onPress }: { hole: Hole; locked: boolean; length: string; best: number | null; going: boolean; onPress: () => void }) {
   useLang();
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [st.card, st.hole, pressed && { opacity: 0.85 }]} accessibilityRole="button">
       <Image source={IMAGES[hole.id].mini} style={st.mini} resizeMode="cover" />
       <View style={{ flex: 1, gap: 3, paddingVertical: 12 }}>
-        <Text style={st.holeName}>{hole.name}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={[st.holeName, { flex: 1 }]}>{hole.name}</Text>
+          {locked && <LockTag />}
+        </View>
         <Text style={st.strong}>
           Par {hole.par}, {length}
           {hole.index ? `, index ${hole.index}` : ''}

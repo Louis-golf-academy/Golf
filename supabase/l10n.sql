@@ -127,19 +127,19 @@ begin
     from private.l10n_items l join private.l10n_texts t on t.id = l.id and t.locale = l.locale and t.version = l.live
     join private.content_items i on i.id = l.id and i.live = t.source_version
     join private.content_revisions r on r.id = i.id and r.version = i.live
-    where l.id = p_id and l.locale = p_locale and private.aca_open(me, r.levels));
+    where l.id = p_id and l.locale = p_locale and private.aca_open(me, r.id));
 end $$;
 
 /* Tìm trong bản dịch; mục chưa dịch thì tìm trong bản gốc. Gõ thuật ngữ tiếng Việt vẫn ra */
 create or replace function public.l10n_search(p_query text, p_locale text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare me uuid := private.aca_me(); terms text[] := (regexp_split_to_array(btrim(private.plain(left(coalesce(p_query, ''), 80))), '\s+'))[1:6];
+declare me uuid := private.aca_me(); full_ boolean := private.aca_full(me); free text[] := private.aca_free(); terms text[] := (regexp_split_to_array(btrim(private.plain(left(coalesce(p_query, ''), 80))), '\s+'))[1:6];
 begin
   if length(array_to_string(terms, '')) < 2 then return '[]'; end if;
   return (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'text', x.snip) order by x.ord), '[]') from (
-    select d.id, d.ord, case when private.aca_open(me, d.levels) then
+    select d.id, d.ord, case when full_ or d.id = any(free) then
       (select regexp_replace(substr(b.body, greatest(1, b.at - 50), 130), case when b.at > 50 then '^\S*\s' else '^' end, '') from (select split_part(d.words, chr(10), 2) as body, strpos(split_part(d.plain, chr(10), 2), terms[1]) as at) b where b.at > 0) end as snip
-    from (select r.id, i.ord, r.levels, coalesce(t.words, r.words) as words, coalesce(t.plain, r.plain) as plain, r.plain as source
+    from (select r.id, i.ord, coalesce(t.words, r.words) as words, coalesce(t.plain, r.plain) as plain, r.plain as source
       from private.content_items i join private.content_revisions r on r.id = i.id and r.version = i.live
       left join private.l10n_items l on l.id = i.id and l.locale = p_locale and private.l10n_on(p_locale)
       left join private.l10n_texts t on t.id = l.id and t.locale = l.locale and t.version = l.live and t.source_version = i.live) d
@@ -268,7 +268,7 @@ begin
         where v is not null and k in ('country', 'locale_requested', 'locale_resolved', 'entity_id', 'version', 'category', 'local_global', 'app_version', 'from', 'count')),
       least(now(), greatest(now() - interval '7 days', coalesce(to_timestamp((x ->> 't')::float8 / 1000), now())))
     from jsonb_array_elements(p_events) with ordinality a(x, o)
-    where x ->> 'name' in ('locale_selector_opened', 'preferences_changed', 'translation_fallback', 'video_impression', 'video_play_attempt', 'video_source_opened', 'translation_issue_reported', 'feed_local_supply_shortage')
+    where x ->> 'name' in ('locale_selector_opened', 'preferences_changed', 'translation_fallback', 'video_impression', 'video_play_attempt', 'video_source_opened', 'translation_issue_reported', 'feed_local_supply_shortage', 'share_click', 'copy_success', 'share_open', 'paywall_view')
     order by o limit greatest(0, least(left_, 50));
   get diagnostics n = row_count;
   return n;
@@ -284,6 +284,9 @@ begin
     'events', (select coalesce(jsonb_object_agg(name, c), '{}') from (select name, count(*) c from private.app_events where at > now() - interval '30 days' group by 1) t),
     'plays', (select coalesce(jsonb_object_agg(k, c), '{}') from (select coalesce(props ->> 'country', '?') || '/' || coalesce(props ->> 'local_global', '?') k, count(*) c from private.app_events where name = 'video_play_attempt' and at > now() - interval '30 days' group by 1) t));
 end $$;
+
+-- Cách mở theo cấp độ của bản trước; từ đây không hàm nào gọi nữa
+drop function if exists private.aca_open(uuid, text[]);
 
 do $$
 declare f record;

@@ -8,6 +8,8 @@ import { PASS_SCORE } from '../../content/quizzes';
 import { useAcademy } from '../../lib/academy';
 import { confirmDestructive } from '../../lib/confirm';
 import { kpiStatus } from '../../lib/coach';
+import { openPaywall, usePremium } from '../../lib/premium';
+import { LockTag } from '../../components/Locked';
 import { useProgress } from '../../lib/progress';
 import { Btn, ui } from '../../components/social/ui';
 import { useSocial } from '../../lib/social';
@@ -20,6 +22,7 @@ export default function ProgressScreen() {
   const { done, notes, totalProgress, reset, quiz, kpi, scores, checks, watched } = useProgress();
   const { off } = useSocial();
   const academy = useAcademy();
+  const { locked, lessonLocked, openLesson } = usePremium();
   const resetAll = () => {
     reset();
     if (!academy.off) academy.clearSessions().catch(() => {});
@@ -35,7 +38,7 @@ export default function ProgressScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, width: '100%', maxWidth: 860, alignSelf: 'center' }}>
-      <AbilityCard />
+      {locked ? <LockedAnalysis /> : <AbilityCard />}
       <View style={st.summary}>
         <Text style={st.head}>{tr('Tiến độ học tập')}</Text>
         <Text style={st.big}>{Math.round(totalProgress * 100)}%</Text>
@@ -49,7 +52,7 @@ export default function ProgressScreen() {
         </View>
       </View>
 
-      {!academy.off && <PathCard />}
+      {!academy.off && !locked && <PathCard />}
       {!off && (
         <View style={[ui.card, { marginBottom: 14 }]}>
           <Text style={st.head}>{tr('Cùng bạn bè')}</Text>
@@ -62,8 +65,11 @@ export default function ProgressScreen() {
       {lessons.map((l) => {
         const n = notes[l.id];
         return (
-          <Pressable key={l.id} style={st.card} onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(l.id) } })}>
-            <Text style={st.title}>{tr('Buổi {0} · {1}', l.id, niceTitle(l.title))}</Text>
+          <Pressable key={l.id} style={st.card} onPress={() => openLesson(l.id)}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={[st.title, { flex: 1 }]}>{tr('Buổi {0} · {1}', l.id, niceTitle(l.title))}</Text>
+              {lessonLocked(l.id) && <LockTag />}
+            </View>
             <View style={st.chips}>
               {quiz[l.id] && (
                 <View style={[st.chip, quiz[l.id].best >= PASS_SCORE && st.chipDone]}>
@@ -99,6 +105,20 @@ export default function ProgressScreen() {
         <Text style={{ color: '#A33', fontWeight: '600' }}>{tr('Xóa tiến độ và ghi chú')}</Text>
       </Pressable>
     </ScrollView>
+  );
+}
+
+/** Phân tích sáu kỹ năng và lộ trình thuộc Premium; kết quả đã ghi vẫn hiện bên dưới */
+function LockedAnalysis() {
+  useLang();
+  return (
+    <Pressable onPress={() => openPaywall({ kind: 'progress' })} accessibilityRole="button" style={({ pressed }) => [st.summary, pressed && { opacity: 0.85 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text style={[st.head, { flex: 1 }]}>{tr('Phân tích kỹ năng')}</Text>
+        <LockTag />
+      </View>
+      <Text style={st.sumText}>{tr('Biểu đồ sáu kỹ năng, kỹ năng nên ưu tiên và lộ trình tới mốc điểm của bạn.')}</Text>
+    </Pressable>
   );
 }
 

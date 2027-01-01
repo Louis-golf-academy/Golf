@@ -1,15 +1,17 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { COUNTRIES, LANGS, tr } from '../i18n/core.ts';
+import { COUNTRIES, tr } from '../i18n/core.ts';
+import { localeOf } from '../i18n/prefsRules.ts';
 import { useLang } from '../i18n/useLang';
 import { usePrefs } from '../lib/prefs';
 import { track } from '../lib/track';
 
-/** Cờ và mã quốc gia trên nền xanh. Tên đầy đủ nằm trong nhãn đọc màn hình, không chỉ dựa vào cờ */
+/** Cờ và tên ngắn trên nền xanh. Tên đầy đủ nằm trong nhãn đọc màn hình, không chỉ dựa vào cờ */
 export function LocaleButton({ from }: { from: string }) {
-  const lang = useLang();
-  const { country } = usePrefs();
-  const c = COUNTRIES.find((x) => x.key === country)!;
+  useLang();
+  const prefs = usePrefs();
+  const now = localeOf(prefs);
+  const c = COUNTRIES.find((x) => x.key === now.country)!;
   return (
     <Pressable
       onPress={() => {
@@ -18,10 +20,10 @@ export function LocaleButton({ from }: { from: string }) {
       }}
       style={({ pressed }) => [st.button, pressed && { opacity: 0.7 }]}
       accessibilityRole="button"
-      accessibilityLabel={tr('Quốc gia và ngôn ngữ: {0}, {1}', c.label[lang], LANGS.find((l) => l.key === lang)!.label)}
+      accessibilityLabel={tr('Quốc gia và ngôn ngữ: {0}', now.label)}
     >
       <Text style={st.flag}>{c.flag}</Text>
-      <Text style={st.code}>{c.key}</Text>
+      <Text style={st.code}>{now.short}</Text>
     </Pressable>
   );
 }

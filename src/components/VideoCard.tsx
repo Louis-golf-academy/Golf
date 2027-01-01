@@ -8,6 +8,7 @@ import { thumbnail } from '../content/live';
 import { lessonPhoto } from '../content/photos';
 import { youtubeId } from '../content/videoThumbs';
 import { openLink } from '../lib/openLink';
+import { ShareButton } from './ShareButton';
 import { useProgress } from '../lib/progress';
 import { colors, radius } from '../lib/theme';
 import { tr } from '../i18n/core.ts';
@@ -23,6 +24,7 @@ export function VideoCard({ title, note, url, meta, lesson = 1, row = false }: P
   const id = youtubeId(url);
   const image = id && !broken ? thumbnail(id, row ? 'mq' : 'hq') : lessonPhoto(lesson);
   return (
+    <View style={[st.card, row && { marginBottom: 10 }]}>
     <Pressable
       accessibilityRole={id ? 'button' : 'link'}
       accessibilityLabel={tr('Xem video: {0}', title)}
@@ -32,7 +34,7 @@ export function VideoCard({ title, note, url, meta, lesson = 1, row = false }: P
         if (id) router.push({ pathname: '/lesson-video/[id]', params: { id, title, note } });
         else openLink(url);
       }}
-      style={({ pressed }) => [st.card, row && st.row, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [row && st.row, pressed && { opacity: 0.85 }]}
     >
       <View style={row ? st.rowImg : st.img}>
         <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} recyclingKey={url} onError={() => setBroken(true)} />
@@ -59,20 +61,23 @@ export function VideoCard({ title, note, url, meta, lesson = 1, row = false }: P
         </Text>
       </View>
     </Pressable>
+    <ShareButton id={id} url={url} title={title} from="learn" style={st.share} />
+    </View>
   );
 }
 
 const img = { backgroundColor: colors.green, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' } as const;
 const st = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: radius, marginBottom: 12, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
-  row: { flexDirection: 'row', marginBottom: 10 },
+  row: { flexDirection: 'row' },
+  share: { position: 'absolute', right: 2, bottom: 2 },
   img: { ...img, width: '100%', aspectRatio: 16 / 9 },
   rowImg: { ...img, width: 140, minHeight: 92 },
   play: { width: 60, height: 60, borderRadius: 30, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
   playRow: { width: 38, height: 38, borderRadius: 19 },
   seen: { position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: colors.greenMid, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   seenText: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  body: { padding: 12, gap: 3 },
+  body: { padding: 12, paddingRight: 48, gap: 3 },
   title: { fontSize: 16, lineHeight: 21, fontWeight: '700', color: colors.ink },
   note: { fontSize: 14, color: colors.ink, lineHeight: 20 },
   meta: { fontSize: 13, lineHeight: 18, color: colors.muted },

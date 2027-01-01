@@ -47,9 +47,10 @@ const sameDay = (iso: string, now: Date) => new Date(iso).toDateString() === now
 export const passedBy = (d: Drill, s: Score) => s.hit >= d.target;
 
 /** Bài hôm nay: chưa tập lần nào, rồi tới bài lần gần nhất chưa đạt, rồi tới bài lâu chưa tập. Bài đã tập hôm nay xếp cuối */
-export function todayDrill(profile: Profile | null, scores: ProgressState['scores'], now = new Date()): { drill: Drill; reason: string; doneToday: boolean } {
+export function todayDrill(profile: Profile | null, scores: ProgressState['scores'], now = new Date(), /** Chỉ gợi ý bài người học mở được */ open: (id: string) => boolean = () => true): { drill: Drill; reason: string; doneToday: boolean } {
   const ids = !profile || profile.level === 'beginner' ? BEGINNER : BY_FOCUS[profile.focus];
-  const ranked = pick(ids).map((drill, order) => {
+  const usable = ids.filter(open);
+  const ranked = pick(usable.length ? usable : ids).map((drill, order) => {
     const last = scores[drill.id]?.[0];
     const doneToday = !!last && sameDay(last.date, now);
     return { drill, order, last, doneToday, group: doneToday ? 3 : !last ? 0 : passedBy(drill, last) ? 2 : 1 };
@@ -74,12 +75,12 @@ export function kpiStatus(lesson: number, { kpi, scores, checks }: KpiData): Kpi
 
 /** Buổi nên mở tiếp: buổi đang học dở, học xong rồi thì buổi kế tiếp chưa xong. Chưa học buổi nào thì theo trình độ */
 export function nextLesson(last: ProgressState['last'], lessonProgress: (id: number) => number, profile: Profile | null, today: Drill, count = 12): { lesson: number; page: number; started: boolean } {
-  if (last && lessonProgress(last.lesson) < 1) return { ...last, started: true };
+  if (last && last.lesson <= count && lessonProgress(last.lesson) < 1) return { ...last, started: true };
   if (last) {
     const ids = Array.from({ length: count }, (_, i) => ((last.lesson + i) % count) + 1);
     return { lesson: ids.find((id) => lessonProgress(id) < 1) ?? last.lesson, page: 0, started: true };
   }
-  return { lesson: !profile || profile.level === 'beginner' ? 1 : today.lesson, page: 0, started: false };
+  return { lesson: !profile || profile.level === 'beginner' ? 1 : Math.min(today.lesson, count), page: 0, started: false };
 }
 
 /** Đọc số handicap người dùng gõ: null khi để trống, undefined khi không hợp lệ */

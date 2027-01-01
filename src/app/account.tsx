@@ -6,6 +6,9 @@ import { changePassword, deleteAccount, signOut, useAuth } from '../lib/auth';
 import { useIsAdmin } from '../lib/admin';
 import { authMessage, passwordError } from '../lib/authRules';
 import { confirmDestructive } from '../lib/confirm';
+import { useAcademy } from '../lib/academy';
+import { openPaywall, usePremium } from '../lib/premium';
+import { dateText } from '../lib/socialRules.ts';
 import { useSocial } from '../lib/social';
 import { colors, radius } from '../lib/theme';
 import { tr } from '../i18n/core.ts';
@@ -18,6 +21,9 @@ export default function Account() {
   const { user } = useAuth();
   const isAdmin = useIsAdmin(user?.id);
   const { off } = useSocial();
+  const { locked } = usePremium();
+  const { catalog } = useAcademy();
+  const until = catalog?.until && !locked ? catalog.until : null;
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [busy, setBusy] = useState(false);
@@ -55,6 +61,15 @@ export default function Account() {
         <Text style={st.sub}>{tr('Tiến độ học được lưu vào tài khoản khi có mạng.')}</Text>
       </View>
 
+      {catalog?.membersOnly && (
+        <View style={st.card}>
+          <Text style={st.title}>{tr('Gói của tôi: {0}', locked ? 'Free' : 'Premium')}</Text>
+          <Text style={st.sub}>{locked ? (catalog.until ? tr('Gói Premium đã hết hạn ngày {0}. Kết quả cũ vẫn còn.', dateText(catalog.until)) : tr('3 buổi Newbie, bài mẫu ở mỗi cấp độ và 3 hố chơi thử.')) : until ? tr('Còn hạn đến {0}', dateText(until)) : tr('Mở toàn bộ nội dung.')}</Text>
+          <Pressable onPress={() => openPaywall({ kind: 'plan' })} style={[st.button, st.outline]} accessibilityRole="button">
+            <Text style={[st.buttonText, { color: colors.green }]}>{tr('So sánh Free và Premium')}</Text>
+          </Pressable>
+        </View>
+      )}
       <Pressable onPress={() => router.push('/locale')} style={[st.button, st.outline]} accessibilityRole="button">
         <Text style={[st.buttonText, { color: colors.green }]}>{tr('Quốc gia và ngôn ngữ')}</Text>
       </Pressable>

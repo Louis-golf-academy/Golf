@@ -10,6 +10,9 @@ import { PHASES, lessons, niceTitle, videos } from '../../content';
 import { lessonPhoto } from '../../content/photos';
 import { useAcademy } from '../../lib/academy';
 import { nextLesson, todayDrill } from '../../lib/coach';
+import { usePremium } from '../../lib/premium';
+import { FREE_LESSONS } from '../../lib/premiumRules.ts';
+import { LockTag } from '../../components/Locked';
 import { useProgress } from '../../lib/progress';
 import { colors, radius } from '../../lib/theme';
 import { tr } from '../../i18n/core.ts';
@@ -26,7 +29,8 @@ function Classic() {
   useLang();
   const insets = useSafeAreaInsets();
   const { totalProgress, lessonProgress, last, profile, scores, watched } = useProgress();
-  const next = nextLesson(last, lessonProgress, profile, todayDrill(profile, scores).drill, lessons.length);
+  const { locked } = usePremium();
+  const next = nextLesson(last, lessonProgress, profile, todayDrill(profile, scores).drill, locked ? FREE_LESSONS : lessons.length);
   const upNext = lessons.find((l) => l.id === next.lesson) ?? lessons[0];
 
   const seen = videos.filter((v) => watched[v.url]).length;
@@ -70,6 +74,7 @@ function Classic() {
 function Newbie() {
   useLang();
   const { lessonProgress, quiz } = useProgress();
+  const { lessonLocked, openLesson } = usePremium();
   return (
     <>
       {PHASES.map((ph) => (
@@ -83,7 +88,7 @@ function Newbie() {
                 <Pressable
                   key={l.id}
                   style={({ pressed }) => [st.card, pressed && { opacity: 0.8 }]}
-                  onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: String(l.id) } })}
+                  onPress={() => openLesson(l.id)}
                 >
                   <View style={st.photo}>
                     <Image source={lessonPhoto(l.id)} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -99,7 +104,7 @@ function Newbie() {
                     </Text>
                     <ProgressBar value={p} height={4} />
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                  {lessonLocked(l.id) ? <LockTag /> : <Ionicons name="chevron-forward" size={18} color={colors.muted} />}
                 </Pressable>
               );
             })}

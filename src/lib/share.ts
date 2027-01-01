@@ -1,4 +1,6 @@
 import { Platform, Share } from 'react-native';
+import { SITE } from './invite';
+import { track } from './track';
 
 /** Mở bảng chia sẻ của máy. Trình duyệt không có bảng này thì chép link; trả về true khi đã chép */
 export async function shareLink(title: string, url: string): Promise<boolean> {
@@ -31,4 +33,14 @@ export async function shareText(text: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Trang xem công khai của ALOUIS, mở được khi chưa đăng nhập */
+export const publicWatchUrl = (id: string) => `${SITE}/watch/${id}`;
+/** Chia sẻ một video. Trả về true khi đã chép link */
+export async function shareVideo({ id, url, title, from }: { id?: string | null; url?: string; title: string; from: string }): Promise<boolean> {
+  track('share_click', { entity_id: id, from });
+  const copied = await shareLink(title, id ? publicWatchUrl(id) : url!);
+  if (copied) track('copy_success', { entity_id: id, from });
+  return copied;
 }

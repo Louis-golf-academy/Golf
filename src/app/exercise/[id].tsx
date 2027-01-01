@@ -4,7 +4,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GuideView, GuideVideos } from '../../components/academy/GuideView';
-import { ItemRow, SessionRow, skillPhoto } from '../../components/academy/parts';
+import { ItemRow, lockedItem, SessionRow, skillPhoto } from '../../components/academy/parts';
 import { SourceNote } from '../../components/academy/SourceNote';
 import { Btn, Footer, Section, ui } from '../../components/social/ui';
 import { useAcademy } from '../../lib/academy';
@@ -79,7 +79,7 @@ export default function Exercise() {
         {!d.source && <SourceNote id={d.id} version={d.v} />}
       </ScrollView>
       <Footer>
-        {open ? <Btn text={tr('Tập tiếp phiên đang dở')} onPress={() => go(open.id)} /> : <Btn icon={d.locked ? 'lock-closed' : undefined} disabled={d.locked} text={d.locked ? tr('Dành cho thành viên') : p.mode === 'log' ? tr('Bắt đầu ghi') : tr('Bắt đầu tập')} onPress={() => go(start(d, p.mode === 'shots' || (p.mode === 'measure' && p.base) || p.unit === 'm' ? (p.unit as Unit) : unit === 'm' ? 'm' : 'yd'))} />}
+        {open ? <Btn text={tr('Tập tiếp phiên đang dở')} onPress={() => go(open.id)} /> : <Btn icon={d.locked ? 'lock-closed' : undefined} text={d.locked ? tr('Xem quyền lợi Premium') : p.mode === 'log' ? tr('Bắt đầu ghi') : tr('Bắt đầu tập')} onPress={() => (d.locked ? lockedItem(d) : go(start(d, p.mode === 'shots' || (p.mode === 'measure' && p.base) || p.unit === 'm' ? (p.unit as Unit) : unit === 'm' ? 'm' : 'yd')))} />}
       </Footer>
     </View>
   );
