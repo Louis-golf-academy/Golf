@@ -15,13 +15,13 @@ Thêm mục mới ngay dưới phần "Chưa kiểm được", mới nhất ở 
 - Số liệu luật chơi 2D trong `src/sim/config.ts` là giả định, chưa hiệu chỉnh ngoài sân.
 - Hình, diễn giải và video do Claude chọn thêm trong giáo trình chưa có HLV soát chuyên môn.
 
-## Go Live đợt 1, 01/01/2027, nhánh `go-live-dot-1`, chưa phát hành
+## Go Live đợt 1, 01/01/2027, phát hành 01/01/2027 08:17
 - Đã xong: quyền Free mới, mẹo hôm nay, popup Premium không giá, nút chia sẻ ở mọi thẻ video, trang `watch/[id]` mở công khai, vuốt Shorts, một danh sách quốc gia có "Việt Nam — English".
 - File chính: `lib/premiumRules.ts`, `lib/premium.tsx`, `components/Paywall`, `Locked`, `ShareButton`, `watch/[id]`, `locale`, `academy.sql`, `l10n.sql`, `social.sql`.
 - Kiểm thử: chín bộ kiểm thử, `tsc`, `lint` đạt. Đã bấm thử trên bản xem trước với Free, thành viên, quản trị viên và khách; vuốt 20 lượt tới và 20 lượt lùi không nhảy video.
 - Buổi Newbie 4 đến 12 đã chuyển lên máy chủ (mục N-04 đến N-12, dùng lại bảng và trang duyệt sẵn có). File nạp nằm ngoài kho mã. Kiểm file riêng: `NEWBIE_CONTENT=<file> npm run test:coach`.
 - Còn tồn: nội dung cũ của 9 buổi vẫn còn trong lịch sử git công khai. Bài nhanh và sân 2D mới khóa ở giao diện. Chưa thử trên điện thoại thật và với trình phát YouTube thật. Link chia sẻ chưa có ảnh xem trước trên mạng xã hội. Mất vị trí đang xem khi quay lại video trước.
-- Khi phát hành: chạy `social.sql`, `academy.sql`, `l10n.sql` theo đúng thứ tự này; nạp và duyệt file 9 buổi, rồi file tiếng Anh; sau đó mới gộp vào `main`. Gộp trước khi nạp thì thành viên không mở được buổi 4 đến 12.
+- Đã phát hành: máy chủ cập nhật trước, 9 buổi N-04 đến N-12 đã nạp và duyệt đủ hai ngôn ngữ. Hàm `aca_open(uuid, text[])` cũ không còn dùng.
 
 ## Quy tắc phát triển và tài liệu dùng chung, 01/01/2027
 - Đã xong: thêm `CLAUDE.md`, `PROJECT_MAP.md`, `BUSINESS_RULES.md`, `TASKS.md`, `DEV_STATUS.md`. Không đổi mã app.
