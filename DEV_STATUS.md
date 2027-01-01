@@ -7,13 +7,19 @@ Thêm mục mới ngay dưới phần "Chưa kiểm được", mới nhất ở 
 - Giáo trình trong database: 376 mục tiếng Việt và 376 bản dịch tiếng Anh, tất cả đã duyệt.
 - Khóa Newbie: 12 buổi, 48 bài đọc, nằm trong mã nguồn.
 - Chưa khớp: FRD ghi 480 nội dung, trong khi hai nguồn trên cộng lại được 388 (tính 12 buổi Newbie). Cần danh mục gốc để đối soát, không tạo thêm nội dung để bù chênh lệch.
-- App chưa có thanh toán.
 
 ## Chưa kiểm được
 - Điện thoại thật: phát video, chơi 2D bằng cảm ứng, tải file Excel trên Android.
 - Màn hình cần đăng nhập trên bản đang chạy: mới thử một phần.
 - Số liệu luật chơi 2D trong `src/sim/config.ts` là giả định, chưa hiệu chỉnh ngoài sân.
 - Hình, diễn giải và video do Claude chọn thêm trong giáo trình chưa có HLV soát chuyên môn.
+
+## Go Live đợt 2, 01/01/2027, nhánh `go-live-dot-2`, CHƯA phát hành, đang tắt bán
+- Đã xong: bảng giá, khuyến mãi, dùng thử, đơn hàng, nhận báo tiền SePay và Polar, trang chọn gói, đơn và biên nhận, chính sách, trang quản trị. Quyền vẫn dùng `academy_members`, chỉ cộng hoặc trừ hạn.
+- File chính: `billing.sql`, `functions/billing/`, `lib/billing*.ts`, `plans`, `order`, `policy`, `admin-billing`, `Paywall`, `account`.
+- Kiểm thử: `test:billing` chạy SQL thật trong bộ nhớ, gồm phân quyền, báo tiền lặp, thiếu, trễ, sai chữ ký, hoàn tiền, dùng thử lại sau khi xóa tài khoản.
+- Chưa thử: SePay và Polar thật, màn hình trên bản đang chạy. Chưa có mã đại lý, biên nhận qua email, tự gia hạn.
+- Tiếp theo: duyệt bản xem trước, rồi làm theo `HUONG_DAN.md` mục 14.
 
 ## Go Live đợt 1, 01/01/2027, phát hành 01/01/2027 08:17
 - Đã xong: quyền Free mới, mẹo hôm nay, popup Premium không giá, nút chia sẻ ở mọi thẻ video, trang `watch/[id]` mở công khai, vuốt Shorts, một danh sách quốc gia có "Việt Nam — English".

@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Field } from '../components/Field';
 import { changePassword, deleteAccount, signOut, useAuth } from '../lib/auth';
@@ -7,6 +7,8 @@ import { useIsAdmin } from '../lib/admin';
 import { authMessage, passwordError } from '../lib/authRules';
 import { confirmDestructive } from '../lib/confirm';
 import { useAcademy } from '../lib/academy';
+import { canBuy, keepPlace, loadMyPlan } from '../lib/billing';
+import { money, planName, STATUS, type MyPlan } from '../lib/billingRules.ts';
 import { openPaywall, usePremium } from '../lib/premium';
 import { dateText } from '../lib/socialRules.ts';
 import { useSocial } from '../lib/social';
@@ -24,6 +26,13 @@ export default function Account() {
   const { locked } = usePremium();
   const { catalog } = useAcademy();
   const until = catalog?.until && !locked ? catalog.until : null;
+  const [plan, setPlan] = useState<MyPlan | null>(null);
+  // Máy chủ chưa có phần bán gói thì thẻ này chỉ hiện hạn dùng như trước
+  const mark = catalog?.until;
+  useFocusEffect(useCallback(() => {
+    void mark; // vừa dùng thử hoặc mua xong thì hạn đổi, tải lại
+    loadMyPlan().then(setPlan, () => {});
+  }, [mark]));
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,6 +77,28 @@ export default function Account() {
           <Pressable onPress={() => openPaywall({ kind: 'plan' })} style={[st.button, st.outline]} accessibilityRole="button">
             <Text style={[st.buttonText, { color: colors.green }]}>{tr('So sánh Free và Premium')}</Text>
           </Pressable>
+          {plan?.kind === 'trial' && <Text style={st.sub}>{tr('Bạn đang dùng thử. Hết hạn thì về Free, không tự thu tiền.')}</Text>}
+          {canBuy && plan?.kind !== undefined && !locked && !!until && (
+            <Pressable onPress={() => { keepPlace('/account'); router.push('/plans'); }} style={[st.button, st.outline]} accessibilityRole="button">
+              <Text style={[st.buttonText, { color: colors.green }]}>{tr('Gia hạn Premium')}</Text>
+            </Pressable>
+          )}
+          {canBuy && !!plan?.orders.length && (
+            <>
+              <Text style={st.title}>{tr('Đơn mua và biên nhận')}</Text>
+              {plan.orders.map((o) => (
+                <Pressable key={o.id} onPress={() => router.push({ pathname: '/order', params: { id: o.id } })} accessibilityRole="link" style={{ minHeight: 48, justifyContent: 'center', borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8 }}>
+                  <Text style={[st.sub, { color: colors.ink, fontWeight: '700' }]}>{`Premium ${planName(o.months)} · ${money(o.amount, o.currency)}`}</Text>
+                  <Text style={st.sub}>{`${dateText(o.created)} · ${STATUS[o.status]}`}</Text>
+                </Pressable>
+              ))}
+            </>
+          )}
+          {canBuy && (
+            <Pressable onPress={() => router.push('/policy')} style={{ minHeight: 44, justifyContent: 'center' }} accessibilityRole="link">
+              <Text style={[st.sub, { color: colors.green, fontWeight: '700' }]}>{tr('Chính sách mua gói và hoàn tiền')}</Text>
+            </Pressable>
+          )}
         </View>
       )}
       <Pressable onPress={() => router.push('/locale')} style={[st.button, st.outline]} accessibilityRole="button">
@@ -76,6 +107,11 @@ export default function Account() {
       {isAdmin && (
         <Pressable onPress={() => router.push('/admin')} style={st.button} accessibilityRole="button">
           <Text style={st.buttonText}>{tr('Xem tài khoản đăng ký')}</Text>
+        </Pressable>
+      )}
+      {isAdmin && canBuy && (
+        <Pressable onPress={() => router.push('/admin-billing')} style={[st.button, st.outline]} accessibilityRole="button">
+          <Text style={[st.buttonText, { color: colors.green }]}>{tr('Gói và thanh toán')}</Text>
         </Pressable>
       )}
       {isAdmin && !off && (

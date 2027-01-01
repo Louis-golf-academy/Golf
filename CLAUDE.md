@@ -39,7 +39,7 @@ Lưu kết quả lệnh dài ra file rồi đọc phần tóm tắt và phần l
 - Trong lúc sửa: chạy bộ kiểm thử của module (cột cuối trong `PROJECT_MAP.md`). Lỗi thì chỉ chạy lại phần lỗi.
 - Trước khi đưa lên `main`, chạy đủ một lần (khoảng một phút sau `npm ci`):
   ```bash
-  for t in news videos sim alerts coach auth social academy l10n; do npm run -s test:$t > /tmp/$t.log 2>&1 && echo "$t đạt" || echo "$t LỖI, xem /tmp/$t.log"; done
+  for t in news videos sim alerts coach auth social academy l10n billing; do npm run -s test:$t > /tmp/$t.log 2>&1 && echo "$t đạt" || echo "$t LỖI, xem /tmp/$t.log"; done
   npx tsc --noEmit && npm run -s lint
   ```
 - Đổi điều hướng hoặc phần chỉ có trên Android: chạy workflow **Build Android APK** trên nhánh trước khi phát hành, vì bản web không bắt được lỗi riêng của Android.

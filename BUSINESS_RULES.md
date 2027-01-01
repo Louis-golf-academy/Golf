@@ -26,20 +26,24 @@ Trạng thái: **Đang chạy** là đã có trong app. **Định hướng** là
 | Free mở 1 bài tập cơ bản mỗi nhóm kỹ năng, và 1 bài nhanh mỗi nhóm (`FREE_QUICK` trong `premiumRules.ts`) | Đang chạy |
 | Free chơi 3 hố đầu đường A một mình. Vòng 9 hố và các hố khác, tạo và nhận thách đấu thuộc Premium. Thách đấu do máy chủ kiểm tra | Đang chạy |
 | Giá gói 1 tháng và 12 tháng | Đã chốt, xem FRD |
-| Giá gói 3 và 6 tháng, số kỳ ưu đãi, dùng thử 7 ngày | Chờ duyệt |
+| Chỉ hiện gói 1 tháng và 12 tháng. Gói 3 và 6 tháng cấu hình được nhưng để ẩn | Đã chốt 01/01/2027, chờ phát hành |
+| Ưu đãi ra mắt chỉ cho lần mua đầu của gói tháng. Mức và thời gian nhập ở trang quản trị | Đã chốt, chờ phát hành |
+| Dùng thử một lần cho mỗi danh tính Google hoặc Apple, không thẻ, không tự thu tiền. Tài khoản tự đặt tên chưa xác minh nên không được | Đã chốt, chờ phát hành |
 | Bán trên web trước, Android và iOS sau | Định hướng |
-| Bản web đầu tiên mua từng kỳ, không tự gia hạn | Chờ duyệt |
+| Bản web đầu tiên mua từng kỳ, không tự gia hạn | Đã làm theo đề xuất, chờ phát hành |
+| App Android không hiện giá, nút mua hay đường dẫn mua ngoài, theo chính sách Google Play | Đã làm, chờ phát hành |
+| Không mở bán được khi còn thiếu xác nhận pháp lý, kế toán, bảo mật, trả thử hoặc thông tin người bán. Máy chủ chặn | Đã làm, chờ phát hành |
 
-App chưa có thanh toán. Khi làm:
-- Giá, kỳ hạn và tiền tệ lấy từ danh mục của kênh thanh toán, không viết cứng trong mã.
+Mã bán gói nằm ở `billing.sql` và hàm `billing`, mặc định tắt. Khi sửa:
+- Giá, kỳ hạn, ưu đãi và điều kiện dùng thử nhập ở trang quản trị, không viết cứng trong mã.
 - Không đổi giá theo nút ngôn ngữ hay quốc gia nội dung.
 - Chỉ mở quyền sau khi máy chủ xác thực giao dịch. Xử lý lặp lại một giao dịch không được thu hoặc cộng hạn hai lần.
 
 ## Khuyến mãi và đại lý
 | Quy tắc | Trạng thái |
 | --- | --- |
-| Ba kiểu ưu đãi: theo %, số tiền, hoặc giá cuối. Máy chủ tính, mọi màn hình dùng chung một giá | Định hướng |
-| Phần trăm hiển thị tính từ giá cuối đã làm tròn. Không hiển thị giảm giá giả | Định hướng |
+| Ba kiểu ưu đãi: theo %, số tiền, hoặc giá cuối. Máy chủ tính, mọi màn hình dùng chung một giá | Đã làm, chờ phát hành |
+| Phần trăm hiển thị tính từ giá cuối đã làm tròn. Không hiển thị giảm giá giả | Đã làm, chờ phát hành |
 | Mỗi giao dịch tối đa một mã đại lý, tính trên giá sau ưu đãi chung nếu chiến dịch cho phép. Không cộng hai tỷ lệ % | Định hướng |
 | Mức giảm cho khách và hoa hồng đại lý là hai tham số riêng | Định hướng |
 | Mức giảm, hoa hồng, điều kiện cộng ưu đãi | Chờ duyệt. Con số trong FRD chỉ là ví dụ |

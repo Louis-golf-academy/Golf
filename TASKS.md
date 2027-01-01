@@ -15,10 +15,10 @@ Trạng thái: **Sẵn sàng**, **Đang làm**, **Chờ duyệt** (chủ dự á
 | 1 | Popup nâng cấp, chưa có giá và nút mua | 12, AC11 | P0 | Xong, đã phát hành |
 | 1 | Đối soát danh mục gốc 480 với 388 mục đang có | 1, AC06 | P0 | Danh mục gốc |
 | 1 | Chuyển buổi Newbie 4 đến 12 từ mã nguồn lên máy chủ, để khóa thật chứ không chỉ khóa giao diện | 8 | P1 | Xong, đã phát hành |
-| 2 | Gói, thanh toán web, trạng thái thuê bao, đối soát | 7, 8, AC04, AC05 | P0 | Giá còn lại, đơn vị thanh toán |
-| 2 | Quản trị khuyến mãi | 9, AC08 | P0 | Số kỳ và thời gian ưu đãi |
+| 2 | Gói, thanh toán web, trạng thái thuê bao, đối soát | 7, 8, AC04, AC05 | P0 | Đã làm trên nhánh `go-live-dot-2`, đang tắt. Chờ duyệt bản xem trước, tài khoản SePay và Polar, trả thử thật |
+| 2 | Quản trị khuyến mãi | 9, AC08 | P0 | Đã làm cùng nhánh, chờ duyệt |
 | 2 | Mã giới thiệu đại lý | 10, AC09 | P0 | Mức giảm, hoa hồng |
-| 2 | Trang điều khoản, thanh toán, hoàn tiền | Phụ lục C, D, E, AC11 đến AC14 | P0 | Hồ sơ pháp lý |
+| 2 | Trang điều khoản, thanh toán, hoàn tiền | Phụ lục C, D, E, AC11 đến AC14 | P0 | Trang chính sách đã có bản nháp. Chờ hồ sơ người bán, pháp chế và kế toán |
 | 3 | Thanh toán trong app, link mở thẳng app. Cần bản cài mới | 7, 8, AC05, AC11 đến AC14 | P1 | Xong đợt 2, tài khoản store |
 | 4 | Torrey Pines South và Wakasu: 3 hố thử rồi 18 hố; vòng 3 và 18 hố | 4, 5, AC07 | P1 | Quyền sử dụng, dữ liệu |
 

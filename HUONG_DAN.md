@@ -193,6 +193,21 @@ Người dùng bấm nút lá cờ ở đầu trang Hôm nay hoặc trong Tài k
 - **Tỷ lệ video trong nước**: 2 đến 4 trong mỗi 20 video, sửa ở `LOCAL` trong `src/content/live/remix.ts`. Thiếu nguồn thì video quốc tế lấp chỗ.
 - **Kiểm tra**: `npm run test:l10n`.
 
+## 14. Bán gói Premium trên web
+
+Mới cài thì mọi thứ đều tắt. Khóa bí mật chỉ nhập ở Supabase, không gửi qua chat, không ghi vào kho mã.
+
+1. **Cơ sở dữ liệu**: chạy lại `supabase/l10n.sql`, rồi chạy `supabase/billing.sql` trong SQL Editor.
+2. **Hàm máy chủ**: `npx supabase functions deploy billing --no-verify-jwt`. Hàm tự kiểm tra chữ ký của cổng thanh toán.
+3. **Secrets** (Supabase > Edge Functions > Secrets): `SITE_URL` là địa chỉ web của app, `SEPAY_WEBHOOK_SECRET`, `POLAR_WEBHOOK_SECRET`, `POLAR_ACCESS_TOKEN` (chỉ cần quyền `checkouts:write`). Khi thử với Polar sandbox thêm `POLAR_API` là `https://sandbox-api.polar.sh`, xong thì xóa.
+4. **SePay**: nối tài khoản ngân hàng. Cấu trúc mã thanh toán: tiền tố `ALG`, theo sau là 10 ký tự chữ và số. Tạo webhook tới `https://<mã dự án>.supabase.co/functions/v1/billing/sepay`, chỉ tiền vào, xác thực HMAC-SHA256, bật gửi lại khi máy chủ lỗi.
+5. **Polar**: tạo một sản phẩm trả một lần (giá trong Polar không dùng, app gửi giá theo từng đơn), chép mã sản phẩm. Tạo webhook định dạng Raw tới `.../functions/v1/billing/polar` với hai sự kiện `order.paid` và `order.refunded`.
+6. **Trong app bản web**, Tài khoản > Gói và thanh toán: nhập giá, khuyến mãi, người bán, tài khoản nhận tiền, mã sản phẩm Polar.
+7. **Trả thử**: khi chưa mở bán, chỉ quản trị viên thấy giá. Trả thử một đơn mỗi cổng rồi hoàn lại, xem Premium có mở và trừ hạn đúng không.
+8. Đánh dấu đủ bốn điều kiện rồi bấm **Mở bán**. Muốn dừng thì bấm **Ngừng bán**, đơn đã tạo vẫn nhận tiền được.
+
+Hoàn tiền: tự chuyển trả ở ngân hàng rồi bấm **Ghi nhận đã hoàn tiền**. Với Polar thì hoàn ở trang Polar, app tự ghi nhận. Mục **Tiền về cần đối chiếu** liệt kê khoản không khớp đơn nào.
+
 ## Cấu trúc mã
 - `src/app/` các màn hình (Expo Router): `(tabs)/index` Hôm nay, `(tabs)/learn` Học, `(tabs)/practice` Tập, `(tabs)/tactics` Chiến thuật, `setup` hồ sơ golfer, `drill/[id]` bài tự luyện, `news` Golf hôm nay, `videos` video học, `watch` xem video bản tin, `scores` bảng điểm, `golfer` thành tích golfer, `tournaments` lịch giải, `reference` Tra cứu, `(tabs)/progress` Tiến độ, `lesson/[id]` đọc bài, `ref/[key]` trang phụ lục.
 - `src/components/PageView.tsx` hiển thị đoạn văn, hình, bảng, khung ghi chú.

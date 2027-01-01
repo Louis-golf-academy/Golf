@@ -109,7 +109,7 @@ test('mọi màn hình đều được xếp vào một tính năng hoặc cố 
   const dir = new URL('../src/app/', import.meta.url);
   const files = (await readdir(dir, { recursive: true })).filter((x) => x.endsWith('.tsx') && !/_layout|not-found/.test(x));
   const skipped = files.filter((x) => !featureOf(x.slice(0, -4).split('/'))).sort();
-  assert.deepEqual(skipped, ['(tabs)/index.tsx', 'account.tsx', 'admin-content.tsx', 'admin-translations.tsx', 'admin.tsx', 'alerts.tsx', 'credits.tsx', 'locale.tsx', 'reports.tsx', 'review/[id].tsx', 'sign-in.tsx', 'translation/[id].tsx']);
+  assert.deepEqual(skipped, ['(tabs)/index.tsx', 'account.tsx', 'admin-billing.tsx', 'admin-content.tsx', 'admin-translations.tsx', 'admin.tsx', 'alerts.tsx', 'credits.tsx', 'locale.tsx', 'order.tsx', 'plans.tsx', 'policy.tsx', 'reports.tsx', 'review/[id].tsx', 'sign-in.tsx', 'translation/[id].tsx']);
   const sql = await readFile(new URL('../supabase/schema.sql', import.meta.url), 'utf8');
   for (const k of Object.keys(FEATURES)) assert.ok(sql.includes(`'${k}'`), k);
 });

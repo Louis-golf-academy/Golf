@@ -1,9 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { router, usePathname } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lessonPhoto } from '../content/photos';
+import { useAcademy } from '../lib/academy';
+import { canBuy, keepPlace, loadOffer, startTrial } from '../lib/billing';
+import { lastDay, money, offPercent, planName, type Offer } from '../lib/billingRules.ts';
+import { useAction } from '../lib/social';
+import { dateText } from '../lib/socialRules.ts';
+import { track } from '../lib/track';
 import { closePaywall, usePaywall, usePremium } from '../lib/premium';
 import { BENEFITS, COMPARE, KIND_LABEL, KIND_TITLE, type Paywall as About } from '../lib/premiumRules.ts';
 import { colors, radius } from '../lib/theme';
@@ -12,7 +19,7 @@ import { useLang } from '../i18n/useLang';
 
 const PHOTO: Record<About['kind'], number> = { lesson: 3, drill: 6, course: 12, duel: 9, progress: 11, plan: 1 };
 
-/** Popup nâng cấp, gắn một lần ở gốc app. Đợt này chỉ nói quyền lợi, chưa có giá và nút mua */
+/** Popup nâng cấp, gắn một lần ở gốc app. Giá và nút mua chỉ có trên web, khi máy chủ đã mở bán */
 export function Paywall() {
   const about = usePaywall();
   return about ? <Sheet about={about} /> : null;
@@ -25,6 +32,28 @@ function Sheet({ about }: { about: About }) {
   const { width, height } = useWindowDimensions();
   const wide = width >= 640;
   const [compare, setCompare] = useState(false);
+  const path = usePathname();
+  const { refresh } = useAcademy();
+  const { busy, error, run } = useAction();
+  const [offer, setOffer] = useState<Offer | null>(null);
+  useEffect(() => {
+    // Máy chủ chưa có phần bán gói hoặc mất mạng thì popup vẫn nói quyền lợi như trước
+    if (!full) loadOffer().then(setOffer, () => {});
+  }, [full]);
+  const plans = canBuy ? (offer?.plans ?? []) : [];
+  const trial = offer?.trial.state === 'available';
+  const tryIt = () =>
+    run(async () => {
+      await startTrial();
+      track('trial_start');
+      await refresh();
+      closePaywall();
+    });
+  const choose = () => {
+    keepPlace(path);
+    closePaywall();
+    router.push('/plans');
+  };
   const title = about.title || (about.kind === 'lesson' || about.kind === 'drill' ? KIND_LABEL[about.kind] : KIND_TITLE[about.kind]);
   return (
     <Modal visible transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={closePaywall} accessibilityLabel={tr('Gói Premium')}>
@@ -76,7 +105,36 @@ function Sheet({ about }: { about: About }) {
                 ))}
               </View>
             )}
-            {!full && <Text style={st.small}>{tr('Premium chưa mở bán. Kết quả và ghi chú cũ của bạn vẫn được giữ.')}</Text>}
+            {plans.length > 0 && (
+              <View style={st.table}>
+                {plans.map((p) => (
+                  <View key={`${p.market}${p.months}`} style={st.row}>
+                    <View style={st.cols}>
+                      <Text style={[st.name, { flex: 1 }]}>{`${planName(p.months)} · ${p.market === 'VN' ? tr('Chuyển khoản') : tr('Thẻ quốc tế')}`}</Text>
+                      {p.promo && <Text style={[st.cell, { textDecorationLine: 'line-through' }]}>{money(p.list, p.currency)}</Text>}
+                      <Text style={st.name}>{money(p.amount, p.currency)}</Text>
+                    </View>
+                    {p.promo && <Text style={st.cell}>{p.promo.first ? tr('Giảm {0}% cho lần mua đầu, đến hết {1}', offPercent(p.list, p.amount), dateText(lastDay(p.promo.ends))) : tr('Giảm {0}%, đến hết {1}', offPercent(p.list, p.amount), dateText(lastDay(p.promo.ends)))}</Text>}
+                  </View>
+                ))}
+              </View>
+            )}
+            {!full && <Text style={st.small}>{plans.length > 0 ? tr('Trả một lần, không tự gia hạn. Hết hạn thì về Free, dữ liệu của bạn vẫn còn.') : canBuy ? tr('Premium chưa mở bán. Kết quả và ghi chú cũ của bạn vẫn được giữ.') : tr('Kết quả và ghi chú cũ của bạn vẫn được giữ.')}</Text>}
+            {plans.length > 0 && (
+              <Pressable onPress={choose} accessibilityRole="button" style={({ pressed }) => [st.button, { backgroundColor: '#F0D48A' }, pressed && { opacity: 0.85 }]}>
+                <Text style={st.buttonText}>{tr('Nâng cấp Premium')}</Text>
+              </Pressable>
+            )}
+            {trial && (
+              <>
+                <Pressable onPress={tryIt} disabled={busy} accessibilityRole="button" style={({ pressed }) => [st.button, { backgroundColor: plans.length ? 'transparent' : '#F0D48A', borderWidth: 1, borderColor: '#F0D48A' }, (pressed || busy) && { opacity: 0.7 }]}>
+                  <Text style={[st.buttonText, plans.length > 0 && { color: '#F0D48A' }]}>{tr('Dùng thử {0} ngày miễn phí', offer.trial.days)}</Text>
+                </Pressable>
+                <Text style={st.small}>{tr('Không cần thẻ, không tự thu tiền. Mỗi tài khoản một lần.')}</Text>
+              </>
+            )}
+            {offer?.trial.state === 'unverified' && <Text style={st.small}>{tr('Muốn dùng thử {0} ngày, hãy đăng nhập bằng Google hoặc Apple.', offer.trial.days)}</Text>}
+            {!!error && <Text style={st.small} accessibilityRole="alert">{error}</Text>}
             <Pressable onPress={closePaywall} accessibilityRole="button" style={({ pressed }) => [st.button, pressed && { opacity: 0.85 }]}>
               <Text style={st.buttonText}>{full ? tr('Đóng') : tr('Tiếp tục dùng Free')}</Text>
             </Pressable>

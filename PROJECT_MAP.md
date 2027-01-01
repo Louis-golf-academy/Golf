@@ -23,6 +23,7 @@ Tra bảng này để biết mở file nào, thay vì đọc cả kho. Màn hìn
 | Duyệt giáo trình, bản dịch (12, 13) | `admin-content`, `review/[id]`, `admin-translations`, `translation/[id]` | `lib/contentText.ts`, `l10nTexts.ts`, `l10nAdmin.ts` | `academy.sql`, `l10n.sql` | `test:academy`, `test:l10n` |
 | Quốc gia, ngôn ngữ (13) | `locale` | `i18n/`, `lib/prefs.tsx`, `components/LocaleButton` | `i18n/en.json`, `content/en.json`, `l10n.sql` | `test:l10n` |
 | Free và Premium, popup nâng cấp | (gắn ở `_layout`) | `lib/premiumRules.ts`, `lib/premium.tsx`, `components/Paywall`, `Locked` | `academy.sql` (`aca_full`, `aca_free`, `admin_item_free`), `social.sql` (`members_only`) | `test:academy` |
+| Bán gói trên web, khuyến mãi, dùng thử (14) | `plans`, `order`, `policy`, `admin-billing` | `lib/billingRules.ts`, `lib/billing.ts` (`canBuy`: chỉ web), `components/Paywall` | `supabase/billing.sql`, hàm `billing` | `test:billing` |
 | Thông báo (7) | `alerts` | `lib/alerts.ts`, `alertRules.ts` | | `test:alerts` |
 | Tự cập nhật Android (9) | | `lib/appUpdate.ts` | `scripts/app-update.mjs`, hàm `app-update` | workflow **Check Android app update** |
 
@@ -46,7 +47,7 @@ Tra bảng này để biết mở file nào, thay vì đọc cả kho. Màn hìn
 | Postgres thu nhỏ để thử SQL | `scripts/social/db.mjs` |
 
 ## Máy chủ
-Chạy theo thứ tự: `schema.sql`, `social.sql`, `academy.sql`, `l10n.sql`. Hai hàm: `supabase/functions/play` (chấm trận 2D) và `app-update` (phát bản cập nhật Android).
+Chạy theo thứ tự: `schema.sql`, `social.sql`, `academy.sql`, `l10n.sql`, `billing.sql`. Ba hàm: `supabase/functions/play` (chấm trận 2D), `billing` (nhận báo tiền, mở trang trả thẻ) và `app-update` (phát bản cập nhật Android).
 
 ## Phát hành
 `.github/workflows/static.yml` phát hành web và bản cập nhật Android mỗi khi `main` đổi, và lấy tin mới theo giờ. `android-apk.yml` tạo file cài đặt. `android-update-check.yml` thử bản cập nhật trên máy ảo.

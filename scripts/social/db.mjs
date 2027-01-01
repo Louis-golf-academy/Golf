@@ -9,6 +9,7 @@ export const STUB = `
   create role anon; create role authenticated; create role service_role;
   create schema auth;
   create table auth.users (id uuid primary key default gen_random_uuid(), email text, created_at timestamptz default now(), raw_user_meta_data jsonb, raw_app_meta_data jsonb);
+  create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users (id) on delete cascade, provider text, identity_data jsonb);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
   grant usage on schema auth to authenticated, anon, service_role;
 `;

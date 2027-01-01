@@ -157,6 +157,8 @@ function Screens({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="review/[id]" options={{ title: tr('Duyệt nội dung') }} />
         <Stack.Screen name="account" options={{ title: tr('Tài khoản') }} />
         <Stack.Screen name="admin" options={{ title: tr('Tài khoản đăng ký') }} />
+        <Stack.Screen name="order" options={{ title: tr('Đơn mua Premium') }} />
+        <Stack.Screen name="admin-billing" options={{ title: tr('Gói và thanh toán') }} />
         <Stack.Screen name="reports" options={{ title: tr('Báo cáo từ người dùng') }} />
         <Stack.Screen name="friends" options={{ title: tr('Bạn bè') }} />
         <Stack.Screen name="friend-list" options={{ title: tr('Tất cả bạn golf') }} />
@@ -179,6 +181,8 @@ function Screens({ signedIn }: { signedIn: boolean }) {
       </Stack.Protected>
       {/* Mở được cả khi chưa đăng nhập */}
       <Stack.Screen name="watch/[id]" options={{ title: tr('Golf hôm nay') }} />
+      <Stack.Screen name="plans" options={{ title: tr('Gói Premium') }} />
+      <Stack.Screen name="policy" options={{ title: tr('Chính sách mua gói') }} />
       <Stack.Screen name="locale" options={{ title: tr('Quốc gia và ngôn ngữ') }} />
     </Stack>
   );

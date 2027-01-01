@@ -17,11 +17,15 @@ export async function rpc<T>(name: string, args: Record<string, unknown> = {}): 
   return data as T;
 }
 
-/** Gọi máy chủ tính điểm thi đấu 2D */
-export async function playCall<T>(body: Record<string, unknown>): Promise<T> {
+async function invoke<T>(name: string, body: Record<string, unknown>): Promise<T> {
   if (!supabase) throw new SocialError('OFF');
-  const { data, error } = await supabase.functions.invoke('play', { body });
+  const { data, error } = await supabase.functions.invoke(name, { body });
   if (error) throw new SocialError('NETWORK');
   if (data?.error) throw new SocialError(data.error);
   return data as T;
 }
+
+/** Gọi máy chủ tính điểm thi đấu 2D */
+export const playCall = <T>(body: Record<string, unknown>) => invoke<T>('play', body);
+/** Xin đường dẫn trang trả thẻ cho một đơn đã tạo */
+export const cardPage = (order: string) => invoke<{ url: string }>('billing', { order });

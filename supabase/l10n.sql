@@ -268,7 +268,7 @@ begin
         where v is not null and k in ('country', 'locale_requested', 'locale_resolved', 'entity_id', 'version', 'category', 'local_global', 'app_version', 'from', 'count')),
       least(now(), greatest(now() - interval '7 days', coalesce(to_timestamp((x ->> 't')::float8 / 1000), now())))
     from jsonb_array_elements(p_events) with ordinality a(x, o)
-    where x ->> 'name' in ('locale_selector_opened', 'preferences_changed', 'translation_fallback', 'video_impression', 'video_play_attempt', 'video_source_opened', 'translation_issue_reported', 'feed_local_supply_shortage', 'share_click', 'copy_success', 'share_open', 'paywall_view')
+    where x ->> 'name' in ('locale_selector_opened', 'preferences_changed', 'translation_fallback', 'video_impression', 'video_play_attempt', 'video_source_opened', 'translation_issue_reported', 'feed_local_supply_shortage', 'share_click', 'copy_success', 'share_open', 'paywall_view', 'plan_select', 'checkout_start', 'purchase_success', 'purchase_failed', 'trial_start')
     order by o limit greatest(0, least(left_, 50));
   get diagnostics n = row_count;
   return n;
