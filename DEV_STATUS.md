@@ -20,7 +20,7 @@ Thêm mục mới ngay dưới phần "Chưa kiểm được", mới nhất ở 
 - File chính: `lib/premiumRules.ts`, `lib/premium.tsx`, `components/Paywall`, `Locked`, `ShareButton`, `watch/[id]`, `locale`, `academy.sql`, `l10n.sql`, `social.sql`.
 - Kiểm thử: chín bộ kiểm thử, `tsc`, `lint` đạt. Đã bấm thử trên bản xem trước với Free, thành viên, quản trị viên và khách; vuốt 20 lượt tới và 20 lượt lùi không nhảy video.
 - Còn tồn: buổi Newbie 4 đến 12, bài nhanh và sân 2D mới khóa ở giao diện. Chưa thử trên điện thoại thật và với trình phát YouTube thật. Link chia sẻ chưa có ảnh xem trước trên mạng xã hội. Mất vị trí đang xem khi quay lại video trước.
-- Khi phát hành: chạy `academy.sql`, `l10n.sql`, `social.sql` theo đúng thứ tự này rồi mới gộp vào `main`.
+- Khi phát hành: chạy `social.sql`, `academy.sql`, `l10n.sql` theo đúng thứ tự này rồi mới gộp vào `main`.
 
 ## Quy tắc phát triển và tài liệu dùng chung, 01/01/2027
 - Đã xong: thêm `CLAUDE.md`, `PROJECT_MAP.md`, `BUSINESS_RULES.md`, `TASKS.md`, `DEV_STATUS.md`. Không đổi mã app.
